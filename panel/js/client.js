@@ -24,7 +24,9 @@ import {
   time,
 } from "./core.js";
 import { renderHome } from "./home.js";
-import { qualityTable, tabInfo, versionsCard } from "./info.js";
+import { qualityTable } from "./build-tab.js";
+import { tabInfo } from "./info.js";
+import { versionsCard } from "./versions.js";
 import { runAgent, runTask, startPolling } from "./jobs.js";
 import { tabProposal } from "./proposal.js";
 import { setStatus } from "./router.js";

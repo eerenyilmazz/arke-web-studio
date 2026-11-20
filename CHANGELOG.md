@@ -2,6 +2,19 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.11: Panel screens in smaller files (behaviour unchanged)
+
+The two largest panel screens were split by what they show; the panel looks and works the same.
+
+- **Client Details** (`info.js`, 603 lines): `info.js` keeps the information tabs (texts, answers, questions);
+  `versions.js` the earlier versions and "go back"; `build-tab.js` the build tab and the quality report in plain
+  Turkish; `publish-tab.js` approvals and publishing.
+- **Quick Edit** (`edit.js`, 574 lines): `edit.js` keeps the overview and opens the editors; `edit-colors.js` the
+  palette with its readability check; `edit-pages.js` pages, an extra page and a blog post; `edit-services.js`
+  services and prices.
+- No file imports back into the one it came from, every function and constant is defined once, and the click test
+  (every control on every screen) passes.
+
 ## 2.4.10: Agent jobs in three files (behaviour unchanged)
 
 `src/panel/jobs.ts` (683 lines) held three things; each now has its own file, and what the panel and the agent do is
