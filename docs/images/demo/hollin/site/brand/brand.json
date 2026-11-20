@@ -1,0 +1,41 @@
+{
+  "concept": "A bakery that starts in the dark: the oven door opening at four, scored crusts splitting into ears, flour dust in the first light over Chapel Allerton.",
+  "personality": ["warm", "patient", "neighbourly", "plain-spoken"],
+  "palette": {
+    "flour": "#F7F0E3",
+    "oat": "#EFE3CC",
+    "rye": "#2E1D12",
+    "crust": "#8A4B16",
+    "butter": "#E3A24A"
+  },
+  "fonts": {
+    "heading": "Fraunces",
+    "body": "Instrument Sans"
+  },
+  "visualLanguage": "Round loaves with a single score, a warm oven-light circle behind them, hand-set times like a baker's chalkboard, flour dust and thin crust lines.",
+  "voice": "Short, warm sentences; says when the bread comes out and what is in it, never more.",
+  "animations": [
+    {
+      "id": "loaf-rise",
+      "idea": "The hero loaf rises from the tray, its score draws open and a curl of steam lifts off",
+      "trigger": "load"
+    },
+    {
+      "id": "oven-light",
+      "idea": "The warm circle behind the loaf brightens slowly as the page scrolls, like an oven door opening",
+      "trigger": "scroll"
+    },
+    {
+      "id": "chalk-time",
+      "idea": "Bake times are written in as if chalked on the board",
+      "trigger": "scroll"
+    }
+  ],
+  "tagline": "Slow bread, baked before Leeds wakes up.",
+  "signature": {
+    "id": "loaf-rise",
+    "name": "Morning Rise",
+    "idea": "The loaf rises on its tray, the score opens along one line and a single curl of steam lifts away: the moment the first bake comes out."
+  },
+  "typeSample": "Thirty hours of rye, one deck oven and a 4 a.m. start."
+}

@@ -2,6 +2,21 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.13: README images in English, made by a script
+
+The README is in English, but its images showed the Turkish panel, Turkish diagrams and captions, and mixed light and
+dark screenshots.
+
+- **Every image is new and English:** the hero, the client's journey, the architecture, the phones, nine panel
+  screenshots and the client's admin screen. Each comes in a light and a dark version, and the README shows the one
+  that matches the reader's GitHub theme.
+- **A fictional English demo:** Hollin & Rye Bakehouse in Leeds with a designed site that passes the factory's checks
+  (`docs/images/demo/`), Northgate Joinery with a design plan waiting for approval, and two more UK clients.
+- **`scripts/readme-images.ts`** makes all of it: it starts a panel with the demo clients, builds the site, takes the
+  screenshots, and renders the drawings from `docs/images/src/*.html`. Run it in WSL with Chromium:
+  `npx tsx scripts/readme-images.ts` (`ARKE_IMAGES_ONLY=hero,flow` for some of them).
+- **English panel:** "3 services" under Services and Prices was shown in Turkish ("3 hizmet").
+
 ## 2.4.12: No comments in code
 
 - **All comments removed** from the project's own code (1,831 in 267 files: TypeScript, panel JavaScript, ready-made

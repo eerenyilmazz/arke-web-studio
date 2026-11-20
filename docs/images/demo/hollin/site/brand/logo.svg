@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Hollin &amp; Rye Bakehouse">
+  <circle cx="32" cy="32" r="31" fill="#8A4B16"/>
+  <path d="M12 40c0-11 9-19 20-19s20 8 20 19c0 2-1 3-3 3H15c-2 0-3-1-3-3z" fill="#F7F0E3"/>
+  <path d="M21 33c5-6 15-7 22-2" fill="none" stroke="#8A4B16" stroke-width="3" stroke-linecap="round"/>
+  <path d="M14 47h36" stroke="#F7F0E3" stroke-width="3" stroke-linecap="round"/>
+</svg>

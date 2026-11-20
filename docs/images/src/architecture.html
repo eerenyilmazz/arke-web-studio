@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  :root { --bg: #F4F1EA; --zone: #EFEBE2; --card: #FFFFFF; --ink: #1B1A17; --muted: #5E5A52; --line: #DDD6C8; --arrow: #8C867B; --warm: #F1E4D6; --warm-line: #C9956D; --accent: #B5835A; --sandbox: #FBF1E8; --dark: #1B1A17; --dark-ink: #F4F1EA; --dark-muted: #C9C3B8; }
+  html[data-theme="dark"] { --bg: #121212; --zone: #181818; --card: #1F1F1F; --ink: #F2EFE8; --muted: #A9A398; --line: #34312C; --arrow: #7D776C; --warm: #33271E; --warm-line: #8A5E3F; --accent: #D9A27A; --sandbox: #221A14; --dark: #F2EFE8; --dark-ink: #121212; --dark-muted: #4A463F; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1040px; height: 760px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: Manrope, system-ui, sans-serif; position: relative; }
+  .zone { position: absolute; border: 1px solid var(--line); border-radius: 26px; background: var(--zone); }
+  .zone > span { position: absolute; left: 20px; top: 18px; font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
+  .box { position: absolute; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; }
+  .box b { display: block; font-size: 16px; letter-spacing: -.01em; }
+  .box small { display: block; font-size: 12px; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+  .box.warm { background: var(--warm); border-color: var(--warm-line); }
+  .box.dark { background: var(--dark); color: var(--dark-ink); border-color: var(--dark); }
+  .box.dark small { color: var(--dark-muted); }
+  .sandbox { position: absolute; border: 1.5px dashed var(--warm-line); border-radius: 18px; background: var(--sandbox); }
+  .sandbox > span { position: absolute; left: 16px; top: 14px; font-size: 12px; font-weight: 800; letter-spacing: .14em; color: var(--accent); }
+  .label { position: absolute; font-size: 12px; color: var(--muted); font-weight: 600; background: var(--bg); padding: 0 4px; }
+  svg { position: absolute; inset: 0; }
+  svg path { fill: none; stroke: var(--arrow); stroke-width: 1.6; }
+  svg path.hot { stroke: var(--accent); stroke-width: 2.4; }
+  svg path.dash { stroke-dasharray: 5 5; }
+</style>
+</head>
+<body>
+  <div class="zone" style="left: 24px; top: 24px; width: 560px; height: 712px"><span>THE OPERATOR'S COMPUTER · WSL</span></div>
+  <div class="zone" style="left: 612px; top: 24px; width: 404px; height: 420px"><span>CLOUDFLARE · THE OPERATOR'S ACCOUNT</span></div>
+  <div class="zone" style="left: 612px; top: 470px; width: 404px; height: 266px"><span>THE CLIENT</span></div>
+
+  <div class="box" style="left: 50px; top: 62px; width: 230px; height: 66px"><b>Panel</b><small>in the browser · 127.0.0.1 only</small></div>
+  <div class="box warm" style="left: 322px; top: 62px; width: 236px; height: 66px"><b>⌘ Approval code</b><small>in the terminal; the operator types it</small></div>
+
+  <div class="sandbox" style="left: 306px; top: 168px; width: 268px; height: 154px"><span>CLAUDE CODE SANDBOX</span></div>
+  <div class="box" style="left: 50px; top: 206px; width: 230px; height: 84px"><b>Panel server</b><small>jobs · approvals · publishing · backup · team</small></div>
+  <div class="box" style="left: 322px; top: 206px; width: 236px; height: 100px"><b>Agent</b><small>Claude Code or Codex · shell, file writes and publishing off</small></div>
+
+  <div class="box" style="left: 50px; top: 390px; width: 230px; height: 84px"><b>Client folders</b><small>site · plan · versions · approvals (.factory)</small></div>
+  <div class="box" style="left: 322px; top: 390px; width: 236px; height: 84px"><b>arke-web MCP server</b><small>validation · path checks · audit log</small></div>
+
+  <div class="box warm" style="left: 50px; top: 560px; width: 230px; height: 84px"><b>Accounts</b><small>Cloudflare token · AES-256-GCM · the agent cannot read it</small></div>
+  <div class="box" style="left: 322px; top: 560px; width: 236px; height: 84px"><b>Checks</b><small>security · contrast · SEO · language · legal · screenshots</small></div>
+
+  <div class="box" style="left: 636px; top: 62px; width: 160px; height: 66px"><b>Preview</b><small>its own Worker</small></div>
+  <div class="box dark" style="left: 836px; top: 62px; width: 160px; height: 66px"><b>Live site</b><small>Worker · domain</small></div>
+  <div class="box" style="left: 836px; top: 170px; width: 72px; height: 44px"><b>D1</b></div>
+  <div class="box" style="left: 924px; top: 170px; width: 72px; height: 44px"><b>R2</b></div>
+  <div class="box" style="left: 636px; top: 300px; width: 360px; height: 76px"><b>Client portal</b><small>Worker + KV · what arrives is deleted from the portal once the panel takes it</small></div>
+
+  <div class="box" style="left: 636px; top: 512px; width: 168px; height: 84px"><b>Details form</b><small>from a phone, with files</small></div>
+  <div class="box" style="left: 828px; top: 512px; width: 168px; height: 84px"><b>Admin screen</b><small>app sites · TR / EN</small></div>
+  <div class="box" style="left: 636px; top: 620px; width: 168px; height: 84px"><b>Comments and OK</b><small>next to the preview</small></div>
+  <div class="box" style="left: 828px; top: 620px; width: 168px; height: 84px"><b>Visitors</b><small>no cookies, no trackers</small></div>
+
+  <svg viewBox="0 0 1040 760">
+    <path d="M318 95h-30m6-5l-6 5 6 5"/>
+    <path d="M165 135v64m-5-58l5-6 5 6m-10 52l5 6 5-6"/>
+    <path d="M286 248h30m-6-5l6 5-6 5"/>
+    <path d="M165 296v86m-5-6l5 6 5-6"/>
+    <path d="M440 312v70m-5-6l5 6 5-6"/>
+    <path d="M318 432h-30m6-5l-6 5 6 5"/>
+    <path d="M440 480v72m-5-6l5 6 5-6"/>
+    <path class="dash" d="M42 248v352h0m0 0h6m-6 0l6-5m-6 5l6 5"/>
+    <path class="hot" d="M590 95h40m-8-6l8 6-8 6"/>
+    <path class="hot" d="M802 95h28m-8-6l8 6-8 6"/>
+    <path d="M872 134v30m-5-6l5 6 5-6M960 134v30m-5-6l5 6 5-6"/>
+    <path d="M590 338h40m-34-6l-6 6 6 6m28-12l6 6-6 6"/>
+    <path d="M720 506v-124m-5 6l5-6 5 6"/>
+    <path d="M1004 662h4v-562h-4m6 0l-6 0m6 0"/>
+  </svg>
+  <div class="label" style="left: 46px; top: 506px">live</div>
+  <div class="label" style="left: 289px; top: 228px">job</div>
+  <div class="label" style="left: 446px; top: 338px">MCP tools only</div>
+  <div class="label" style="left: 446px; top: 508px">build_site</div>
+  <div class="label" style="left: 588px; top: 70px">publish</div>
+  <div class="label" style="left: 576px; top: 312px">panel takes</div>
+  <div class="label" style="left: 726px; top: 446px">form · comment · OK</div>
+</body>
+</html>

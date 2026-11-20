@@ -11,3 +11,5 @@ vendor/
 .claude/skills/design-system/
 # Code graph built by graphify in a developer's own Claude Code (not part of a release)
 graphify-out/
+
+docs/images/src/shots/
