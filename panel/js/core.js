@@ -38,7 +38,7 @@ export const STEPS = [
 ];
 
 export const PLAIN = {
-  "collecting-answers": { text: "Bilgiler eksik", tone: "you" },
+  "collecting-answers": { text: "Bilgiler eksik", tone: "client" },
   design: { text: "Oluşturuluyor", tone: "you" },
   content: { text: "Oluşturuluyor", tone: "you" },
   build: { text: "Oluşturulmayı bekliyor", tone: "you" },

@@ -8,8 +8,108 @@ export interface SeoFacts {
   readonly domain: string | null;
 }
 
-const BUSINESS_TYPES =
-  /"@type"\s*:\s*\[?\s*"(LocalBusiness|Organization|ProfessionalService|Store|Restaurant|HairSalon|BarberShop|BeautySalon|Dentist|LegalService|[A-Z][A-Za-z]+Business|[A-Z][A-Za-z]+Store)"/;
+export const BUSINESS_TYPE_NAMES = [
+  "LocalBusiness",
+  "Organization",
+  "AnimalShelter",
+  "AutoBodyShop",
+  "AutoDealer",
+  "AutoRental",
+  "AutoRepair",
+  "AutoWash",
+  "GasStation",
+  "MotorcycleDealer",
+  "MotorcycleRepair",
+  "ChildCare",
+  "Dentist",
+  "DryCleaningOrLaundry",
+  "EmploymentAgency",
+  "AmusementPark",
+  "ArtGallery",
+  "ComedyClub",
+  "MovieTheater",
+  "NightClub",
+  "FinancialService",
+  "AccountingService",
+  "BankOrCreditUnion",
+  "InsuranceAgency",
+  "FoodEstablishment",
+  "Bakery",
+  "BarOrPub",
+  "Brewery",
+  "CafeOrCoffeeShop",
+  "Distillery",
+  "FastFoodRestaurant",
+  "IceCreamShop",
+  "Restaurant",
+  "Winery",
+  "BarberShop",
+  "BeautySalon",
+  "DaySpa",
+  "HairSalon",
+  "HealthClub",
+  "NailSalon",
+  "TattooParlor",
+  "Electrician",
+  "GeneralContractor",
+  "HousePainter",
+  "Locksmith",
+  "MovingCompany",
+  "Plumber",
+  "RoofingContractor",
+  "InternetCafe",
+  "LegalService",
+  "Attorney",
+  "Notary",
+  "BedAndBreakfast",
+  "Campground",
+  "Hostel",
+  "Hotel",
+  "Motel",
+  "Resort",
+  "MedicalClinic",
+  "Optician",
+  "Pharmacy",
+  "Physician",
+  "Physiotherapy",
+  "VeterinaryCare",
+  "ProfessionalService",
+  "RealEstateAgent",
+  "RecyclingCenter",
+  "SelfStorage",
+  "BowlingAlley",
+  "ExerciseGym",
+  "GolfCourse",
+  "SportsClub",
+  "TennisComplex",
+  "Store",
+  "Florist",
+  "TouristInformationCenter",
+  "TravelAgency",
+  "EducationalOrganization",
+  "MedicalOrganization",
+  "SportsOrganization",
+  "NGO",
+] as const;
+const BUSINESS_TYPE = new RegExp(`^(?:${BUSINESS_TYPE_NAMES.join("|")}|[A-Z][A-Za-z]+(?:Business|Store|Organization))$`);
+
+function typesOf(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(typesOf);
+  if (typeof node !== "object" || node === null) return [];
+  const own = (node as { "@type"?: unknown })["@type"];
+  const types = typeof own === "string" ? [own] : Array.isArray(own) ? own.filter((t): t is string => typeof t === "string") : [];
+  return [...types, ...typesOf((node as { "@graph"?: unknown })["@graph"])];
+}
+
+function isBusinessBlock(block: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(block);
+  } catch {
+    return [...block.matchAll(/"@type"\s*:\s*"([A-Za-z]+)"/g)].some((m) => BUSINESS_TYPE.test(m[1] ?? ""));
+  }
+  return typesOf(parsed).some((t) => BUSINESS_TYPE.test(t));
+}
 
 function htmlFiles(distDir: string): string[] {
   return readdirSync(distDir, { recursive: true, withFileTypes: true })
@@ -33,7 +133,7 @@ export function checkSeo(distDir: string, facts: SeoFacts): CheckResult {
 
 function structuredDataProblems(home: string, facts: SeoFacts): string[] {
   const blocks = [...home.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]!);
-  const business = blocks.find((b) => BUSINESS_TYPES.test(b));
+  const business = blocks.find(isBusinessBlock);
   if (!business) return ["index.html: no JSON-LD LocalBusiness (or Organization) block"];
   const out: string[] = [];
   try {
