@@ -26,6 +26,7 @@ These files are the single source of the rules. A job's prompt names the files t
 | `rules/privacy.md` | Privacy notices (KVKK, UK GDPR, GDPR): the facts to state and the templates |
 | `rules/local-seo.md` | Titles, local facts, structured data, images |
 | `rules/design-rules.md`, `rules/legacy-templates.md` | Template sites only (older clients) |
+| `rules/jobs.md` | The rules every panel job carries; they are already in each job's prompt, so there is no need to read it |
 
 ## Kinds of site
 
