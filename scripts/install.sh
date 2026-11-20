@@ -5,7 +5,7 @@
 #   From the internet:  curl -fsSL https://raw.githubusercontent.com/<owner>/<repo>/main/scripts/install.sh | bash -s -- https://github.com/<owner>/<repo>.git
 #
 # What it does, in order (safe to run again; it never deletes anything and never installs system packages):
-#   1. checks git and Node.js (>= 22.12) and tells you the command to run if one is missing;
+#   1. checks git and Node.js (>= 22.23) and tells you the command to run if one is missing;
 #   2. clones the repository into ~/projects/arke-web-studio (ARKE_HOME to change it), unless it runs inside a clone;
 #   3. runs scripts/setup-wsl.sh: folders (../arke-clients, ../arke-inbox), npm ci, build, tests, design skills;
 #   4. adds two commands to your shell: arke-panel (start the panel) and arke-update (update Arke Web Studio).
@@ -14,7 +14,7 @@ set -euo pipefail
 REPO="${1:-${ARKE_REPO:-}}"
 HOME_DIR="${ARKE_HOME:-$HOME/projects/arke-web-studio}"
 MIN_NODE_MAJOR=22
-MIN_NODE_MINOR=12
+MIN_NODE_MINOR=23
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'Kurulum durdu: %s\n' "$*" >&2; exit 1; }

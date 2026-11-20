@@ -34,7 +34,7 @@ rollback, removal, backup and restore. The bugs found were fixed in 2.4.2.
 | --- | --- | --- | --- |
 | 1.1 | Verify 2.4.2 with a real job: Custom Request, preview, `/brand/` files not being published, fonts served from the site itself, honesty of the agent summary | — | open |
 | 1.2 | Move the showcase-specific design rules out of the shared files into `rules/products/showcase.md` (content unchanged, only its location) | kind | ✅ 2.4.3 |
-| 1.3 | Triage the `npm audit` warnings (5 of them); update the safe ones, do not use `--force` | core | open |
+| 1.3 | Triage the `npm audit` warnings (5 of them); update the safe ones, do not use `--force` | core | ✅ 2.4.5 |
 | 1.4 | Lawyer review of the privacy text templates (`rules/privacy.md`) and of cross-border transfer | — | before sale |
 | 1.5 | Decision on remote access to the panel (suggestion: Tailscale with password sign-in) | core | decision pending |
 | 1.6 | Per-client selection in team sync | core | open |

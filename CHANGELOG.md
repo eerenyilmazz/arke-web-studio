@@ -2,6 +2,17 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.5: Security updates for dependencies
+
+- **`npm audit` is clean** in the factory and both templates (previously 7 warnings in the factory, 2 of them high, and
+  3 in each template). Wrangler 4.165 brings the fixed `undici`, `hono` and `fast-uri`; the templates move to Astro
+  7.4.13 (XSS via dynamic tag names). No `--force` was needed.
+- **Node.js 22.23 or newer is now required** (Astro 7.4 needs Node ≥ 22.23.4). `install.sh`, `setup-wsl.sh`, the README
+  and `engines` say the same. With an older Node 22: `nvm install 22`.
+- **Dependabot:** weekly dependency updates as pull requests for the factory and both templates, monthly for GitHub
+  Actions.
+- The README states that native Windows is not supported (Linux, macOS or WSL2).
+
 ## 2.4.4: Code layout (behaviour unchanged)
 
 Files were reorganised to make the code easier to manage; what the panel and the agent do is unchanged.

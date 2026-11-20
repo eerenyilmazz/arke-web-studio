@@ -8,9 +8,9 @@
 <br>
 
 [![CI](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.4.4-d6a584)
+![Version](https://img.shields.io/badge/version-2.4.5-d6a584)
 ![Tests](https://img.shields.io/badge/tests-vitest%20%2B%20Playwright-2f7a4f)
-![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.12-3c873a)
+![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.23-3c873a)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Agent](https://img.shields.io/badge/agent-Claude%20Code%20%7C%20Codex-191918)
 ![Hosting](https://img.shields.io/badge/hosting-Cloudflare%20Workers-f38020)
@@ -204,7 +204,7 @@ themes, and the images on this page follow your GitHub theme.
 | | |
 | --- | --- |
 | Operating system | Linux, macOS, or **WSL2 (Ubuntu)** on Windows |
-| Tools | `git`, **Node.js ≥ 22.12** |
+| Tools | `git`, **Node.js ≥ 22.23** (Linux, macOS or WSL2; native Windows is not supported) |
 | Agent | [Claude Code](https://docs.claude.com/en/docs/claude-code) (recommended) or the Codex CLI, installed **inside WSL** and signed in |
 | Hosting | A free Cloudflare account (asked for on first publish) |
 
