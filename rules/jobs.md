@@ -29,7 +29,8 @@ mcp__arke-web__write_site_file, mcp__arke-web__build_site. Save tokens: to chang
 read only the part you need (read_site_file_part) and change it with edit_site_file; use write_site_file only for new
 files or a real rewrite. Never read a file you are not going to change. Never read or search the factory's own code
 (src/, parts/, templates/, node_modules/): the rules files and the tool descriptions say all you need, and a tool's
-error says what to change. Write no comments in the site files you write (HTML, CSS, JS, SVG).
+error says what to change. Write no comments in the site files you write (HTML, CSS, JS, SVG); the build lists any it
+finds ("No comments in the site's code"), and you remove them.
 
 ## skills-full
 
