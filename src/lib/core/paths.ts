@@ -3,7 +3,6 @@ import path from "node:path";
 import { SLUG_PATTERN } from "../../schema/site-config.js";
 import { FactoryError } from "./errors.js";
 
-/** Validates a client slug. Every path and Cloudflare Worker name is derived from it. */
 export function assertSlug(slug: string): string {
   if (!SLUG_PATTERN.test(slug)) {
     throw new FactoryError(`Invalid slug "${slug.slice(0, 60)}".`, "Use 3–40 lowercase letters, digits and hyphens, e.g. willow-thread.");
@@ -11,11 +10,6 @@ export function assertSlug(slug: string): string {
   return slug;
 }
 
-/**
- * Joins `parts` onto `base` and guarantees the result stays inside `base`,
- * including after resolving symlinks of the deepest existing ancestor.
- * This is the only way tools build file paths from agent-supplied input.
- */
 export function safeJoin(base: string, ...parts: string[]): string {
   const root = path.resolve(base);
   for (const part of parts) {
@@ -26,7 +20,6 @@ export function safeJoin(base: string, ...parts: string[]): string {
   const target = path.resolve(root, ...parts);
   assertInside(root, target);
 
-  // Symlink check: the real location of the nearest existing ancestor must also be inside.
   let probe = target;
   while (!existsSync(probe) && probe !== root) probe = path.dirname(probe);
   if (existsSync(probe) && existsSync(root)) {

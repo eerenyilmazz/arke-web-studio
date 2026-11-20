@@ -1,4 +1,3 @@
-// Client page, Düzenleme tab: preparing the site, requests, and the banners above them.
 import { locale } from "./i18n.js";
 import { planCard, planWaiting } from "./design-plan.js";
 import { $, api, guarded, h, ICON, ignoreOptional, isBusy, state, svg } from "./core.js";
@@ -8,16 +7,13 @@ import { runAgent } from "./jobs.js";
 import { rankedDesigns } from "./library.js";
 import { infoGuide } from "./new-client.js";
 
-/** Düzenleme: the information box until the site exists, quick forms, then free requests (Özel Talep). */
 export async function tabWork(body, d) {
   const slug = d.status.slug;
   const PREPARE = ["collecting-answers", "design", "content", "build"];
   const approvedSite = ["content", "visual"].every((k) => d.approvals.find((x) => x.kind === k)?.valid);
-  // While a plan waits, its card is the only next step (the information form would start the design again).
   if (planWaiting(d)) body.append(planCard(d));
   else if (!d.distReady || (PREPARE.includes(d.status.stage) && !approvedSite && !d.distReady)) body.append(prepareCard(d));
   if (d.distReady) {
-    // The open editor is kept per client, so a redraw (a job finishing, a tab switch) opens it again.
     const setOpen = async (id) => {
       state.editForm = { ...(state.editForm || {}), [slug]: id };
       const next = h("div", { class: "tab-body" });
@@ -33,7 +29,6 @@ export async function tabWork(body, d) {
   body.append(requestCard(d));
 }
 
-/** Free requests to the assistant and the record of past work (the former chat), kept below the forms. */
 export function requestCard(d) {
   const slug = d.status.slug;
   const feed = h("div", { class: "feed", id: "feed" });
@@ -54,8 +49,6 @@ export function requestCard(d) {
       composer.focus();
       return;
     }
-    // Cleared before the job starts: starting it redraws the page, and the new box is filled from state.
-    // If the job does not start, the text comes back so nothing typed is lost.
     state.composer[slug] = "";
     composer.value = "";
     if (!(await runAgent(slug, "revise", { request: text }))) {
@@ -95,7 +88,6 @@ export function requestCard(d) {
   );
 }
 
-/** Older sites can move to the newest template (animated, sector motif). Shown only when they are behind. */
 export function upgradeBanner(d) {
   if (!d.template || !d.latestTemplate || d.template === d.latestTemplate) return null;
   const slug = d.status.slug;
@@ -114,7 +106,6 @@ export function upgradeBanner(d) {
   );
 }
 
-/** Paste what you know, press one button; the agent does answers, design, text and build. */
 export function prepareCard(d) {
   const slug = d.status.slug;
   const busy = isBusy();
@@ -151,7 +142,6 @@ export function prepareCard(d) {
     fileCount.textContent = `${total} dosya eklendi`;
   });
 
-  // The operator's rule: research and questions before design. Unticked = the agent decides open design choices itself.
   const askFirst = h("input", {
     type: "checkbox",
     id: "prep-ask",
@@ -159,7 +149,6 @@ export function prepareCard(d) {
     disabled: working,
     onchange: (e) => (draft.askFirst = e.target.checked),
   });
-  // "Research first" only reaches the web when web research is on in Settings; say so instead of failing silently.
   const researchOff = h("p", { class: "small warn-text", hidden: true });
   if (!working)
     api("GET", "/api/settings")
@@ -172,7 +161,6 @@ export function prepareCard(d) {
         researchOff.hidden = false;
       })
       .catch(ignoreOptional);
-  // Optional starting point from the design library (custom sites); used once, on this run.
   const startFrom = h("select", { id: "prep-lib", disabled: working }, h("option", { value: "" }, "Başlangıç tasarımı: yeni tasarım"));
   if (d.template === "custom")
     api("GET", "/api/library")
@@ -204,7 +192,6 @@ export function prepareCard(d) {
         ? "Bilgiler kaydediliyor, tasarım hazırlanıyor ve sayfalar oluşturuluyor. İşlem birkaç dakika sürer; ilerlemeyi aşağıdan takip edebilirsiniz."
         : "Bilgileri yapıştırınız, varsa logo ve görselleri ekleyiniz. Eksik bilgi olursa size sorulur.",
     }),
-    // While the job runs, the card only says what is happening: no box to type into, no buttons.
     working ? null : h("label", { for: "prep-text", class: "sr-only" }, "Müşteri bilgileri"),
     working ? null : box,
     working ? null : infoGuide(box, (v) => (draft.freeText = v)),
@@ -232,7 +219,6 @@ export function prepareCard(d) {
   );
 }
 
-/** The logo changed after the brand was made, or it is another client's logo: say so before any design job. */
 export function logoBanner(d) {
   const slug = d.status.slug;
   if (d.sharedLogo) {
@@ -268,7 +254,6 @@ export function logoBanner(d) {
   return null;
 }
 
-/** Payment day passed and not paid: shown on the client page, with the unpublish action at hand. */
 export function paymentBanner(d) {
   const b = d.businessTracking;
   const today = new Date().toISOString().slice(0, 10);

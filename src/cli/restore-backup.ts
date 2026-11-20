@@ -1,9 +1,3 @@
-/**
- * Restores a backup into a new folder: npm run restore-backup -- <backup.tar.gz> <new-folder>
- *
- * Never writes over the current clients: the target folder must not exist. The command checks every restored
- * client and prints how to switch to the restored copy.
- */
 import { loadFactoryConfig } from "../config.js";
 import { restoreBackup } from "../panel/backup.js";
 

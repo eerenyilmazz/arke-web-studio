@@ -30,23 +30,15 @@ import { effectiveFormAction } from "../lib/site/form.js";
 import { preparePublishDir } from "../deploy/publish-dir.js";
 import { WRANGLER_COMPAT_DATE, PREVIEW_SUFFIX, DEPLOYS_FILE, clientEnvPrefix, cloudflareCredentials, formActionUrl } from "./shared.js";
 
-/** Deploy and unpublish on Cloudflare, and the Cloudflare status shown in the panel. */
-
-// ---------------------------------------------------------------- deploy
-
 export async function deploy(
   factory: FactoryConfig,
   args: {
     slug: string;
     target: "preview" | "production";
     dryRun?: boolean;
-    /** App sites: The operator confirmed migrations that delete or overwrite data, for this publish only (panel only). */
     allowDestructive?: boolean;
-    /** Progress lines for the panel's job log. */
     log?: (line: string) => void;
-    /** Tests replace the command runner. */
     runner?: Runner;
-    /** Tests shorten the wait before the one retry. */
     retryDelayMs?: number;
   },
 ) {
@@ -62,8 +54,6 @@ export async function deploy(
     );
   }
 
-  // Preview is its own Worker on workers.dev (never the custom domain), so the client can review it
-  // while production stays untouched, and a first-ever preview works without an existing Worker.
   const baseWorker = baseWorkerName(config);
   const workerName = args.target === "preview" ? `${baseWorker}${PREVIEW_SUFFIX}` : baseWorker;
   const routes = args.target === "production" && config.site.domain ? [{ pattern: config.site.domain, custom_domain: true }] : undefined;
@@ -88,12 +78,10 @@ export async function deploy(
     );
   }
 
-  // Local wrangler (pinned in package.json), run through node: no download at deploy time, no Windows .cmd shim.
   const wranglerJs = path.join(FACTORY_ROOT, "node_modules", "wrangler", "bin", "wrangler.js");
   if (!existsSync(wranglerJs)) throw new FactoryError("wrangler is not installed.", "Run npm install in the factory folder.");
   const runner = args.runner ?? run;
   if (app) {
-    // App sites: resources, backup, migrations and secrets before the Worker itself (src/deploy/app.ts).
     const plan = appPlanFor(PRODUCTS[product.product], product, config.business.country);
     let resources = readResources(paths)[args.target] ?? {};
     if (!args.dryRun && creds) {
@@ -113,7 +101,6 @@ export async function deploy(
       assertSecrets(plan, secrets);
       resources = await ensureResources(ctx);
       await migrate(ctx, resources, args.allowDestructive === true);
-      // Written before the secrets: wrangler needs the Worker's config, and a first deploy creates the Worker.
       writeAppWranglerConfig(paths.wranglerConfig, workerName, routes, plan, resources, assetsDir);
       await pushSecrets(ctx, workerName, secrets);
     } else {
@@ -136,7 +123,6 @@ export async function deploy(
     worker: workerName,
     url,
     customDomain: routes ? config.site.domain : null,
-    // Full output only when it is needed: a dry run, or no URL could be read from it.
     outputTail: args.dryRun || url === null ? output.slice(-1200) : undefined,
     next:
       args.target === "preview"
@@ -147,7 +133,6 @@ export async function deploy(
   };
 }
 
-/** Variables for wrangler: the account's credentials when there are any, never metrics. */
 function wranglerEnv(creds: { token: string; accountId: string } | null): Record<string, string> {
   return creds
     ? { CLOUDFLARE_API_TOKEN: creds.token, CLOUDFLARE_ACCOUNT_ID: creds.accountId, WRANGLER_SEND_METRICS: "false" }
@@ -155,7 +140,6 @@ function wranglerEnv(creds: { token: string; accountId: string } | null): Record
 }
 
 const DEPLOY_RETRY_DELAY_MS = 5_000;
-/** Network and Cloudflare-side failures worth one more try; a wrong token or config is not (it would fail again). */
 const TRANSIENT_DEPLOY =
   /asset upload|upload(?:ing)? (?:failed|error)|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|fetch failed|timed? ?out|\b(?:500|502|503|504)\b|Internal Server Error|Service Unavailable/i;
 const PERMANENT_DEPLOY = /Authentication|10000|\b(?:401|403)\b|Invalid (?:token|config)/i;
@@ -164,7 +148,6 @@ export function isTransientDeployError(output: string): boolean {
   return TRANSIENT_DEPLOY.test(output) && !PERMANENT_DEPLOY.test(output);
 }
 
-/** Uploading the same files again is safe; a passing network or Cloudflare error usually goes away on a second try. */
 async function withOneRetry<R extends { code: number | null; stdout: string; stderr: string }>(
   publish: () => Promise<R>,
   log: ((line: string) => void) | undefined,
@@ -177,10 +160,6 @@ async function withOneRetry<R extends { code: number | null; stdout: string; std
   return publish();
 }
 
-/**
- * Why a deploy may not run: the current content must have a passing build whose output is untouched, with the
- * human approvals for exactly that content and output. Empty = allowed. The approvals gate lives here.
- */
 export function deployBlockers(
   target: "preview" | "production",
   build: BuildRecord | undefined,
@@ -234,10 +213,6 @@ function writeAppWranglerConfig(
   writeText(file, `// Generated by Arke Web Studio (app site). Do not edit.\n${JSON.stringify(config, null, 2)}\n`);
 }
 
-/**
- * The live site's address before publishing, for its sitemap: the custom domain, else the workers.dev address the
- * last production publish showed. Null before the first production publish of a site without a domain.
- */
 export function liveAddress(factoryDir: string, domain: string | null | undefined): string | null {
   if (domain) return `https://${domain}`;
   const deploys = readJsonIfExists(path.join(factoryDir, DEPLOYS_FILE)) as { production?: { url?: unknown } } | undefined;
@@ -245,7 +220,6 @@ export function liveAddress(factoryDir: string, domain: string | null | undefine
   return typeof url === "string" && /^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(url) ? url.replace(/\/+$/, "") : null;
 }
 
-/** last-deploy.json holds the most recent deploy; deploys.json the latest address of each target. */
 function recordDeploy(paths: { lastDeploy: string; factoryDir: string }, record: DeployRecord, address: string | null): void {
   writeJson(paths.lastDeploy, record);
   const deploysFile = path.join(paths.factoryDir, DEPLOYS_FILE);
@@ -253,22 +227,16 @@ function recordDeploy(paths: { lastDeploy: string; factoryDir: string }, record:
   writeJson(deploysFile, { ...deploys, [record.target]: { url: address, at: record.at } });
 }
 
-/** The client's Worker name: the one set in its config, else "arke-<slug>". */
 export function baseWorkerName(config: { slug: string; hosting: { workerName?: string | null } }): string {
   return config.hosting.workerName ?? `${WORKER_PREFIX}${config.slug}`;
 }
 const WORKER_PREFIX = "arke-";
 
-/** The Worker a target publishes to: the production name, or the same name with "-preview". */
 function workerFor(config: { slug: string; hosting: { workerName?: string | null } }, target: "preview" | "production"): string {
   const base = baseWorkerName(config);
   return target === "preview" ? `${base}${PREVIEW_SUFFIX}` : base;
 }
 
-/**
- * Runs one wrangler command on a client's Worker by name, in an empty folder (so no wrangler config can change
- * which Worker is meant), with the client's Cloudflare credentials and the token hidden from any output.
- */
 async function wranglerOnWorker(
   factory: FactoryConfig,
   config: { slug: string; hosting: { model: "managed" | "client" } },
@@ -300,16 +268,10 @@ async function wranglerOnWorker(
   }
 }
 
-/**
- * Removes a client's preview or live Worker from Cloudflare. The client's files, versions and approvals stay;
- * it can be published again. Panel only, never an MCP tool.
- */
 export async function undeploy(factory: FactoryConfig, args: { slug: string; target: "preview" | "production" }, runner: typeof run = run) {
   const { paths, config } = loadValidClient(factory, assertSlug(args.slug));
   const workerName = workerFor(config, args.target);
-  // --force: no interactive question (the panel already asked the operator).
   const { code, output } = await wranglerOnWorker(factory, config, ["delete", workerName, "--force"], runner);
-  // Already gone (deleted in the Cloudflare dashboard, or never published) is the wanted end state.
   const missing = /10007|does not exist|not found/i.test(output);
   if (code !== 0 && !missing) throw new FactoryError(`wrangler exited with ${code}:\n${output.slice(-1500)}`, "Check the token has Workers Scripts: Edit.");
   const last = readJsonIfExists(paths.lastDeploy) as DeployRecord | undefined;
@@ -323,17 +285,10 @@ export async function undeploy(factory: FactoryConfig, args: { slug: string; tar
   return { target: args.target, worker: workerName, alreadyRemoved: code !== 0 && missing };
 }
 
-/**
- * Puts the version that was live before the last publish back on the client's Worker (Cloudflare keeps the
- * earlier versions). For a publish that went wrong: the site returns to its previous state within seconds.
- * The files on this machine do not change; deploys.json notes the rollback so the report can say the live site
- * is older than the files. Panel only, never an MCP tool.
- */
 export async function rollback(factory: FactoryConfig, args: { slug: string; target: "preview" | "production"; by: string }, runner: typeof run = run) {
   const { paths, config } = loadValidClient(factory, assertSlug(args.slug));
   const workerName = workerFor(config, args.target);
   const message = `Arke Web Studio: rolled back by ${args.by}`.slice(0, 100);
-  // No version id: wrangler takes the version before the current one. --yes: the panel already asked the operator.
   const { code, output } = await wranglerOnWorker(factory, config, ["rollback", "--name", workerName, "--message", message, "--yes"], runner);
   if (code !== 0) {
     const hint = /no previous|only one|at least two|cannot rollback/i.test(output)
@@ -348,7 +303,6 @@ export async function rollback(factory: FactoryConfig, args: { slug: string; tar
   return { target: args.target, worker: workerName, at };
 }
 
-/** Which Cloudflare settings are present (never their values), for the panel's setup page. */
 export function cloudflareStatus() {
   const wranglerJs = path.join(FACTORY_ROOT, "node_modules", "wrangler", "bin", "wrangler.js");
   const account = cloudflareAccountStatus();
@@ -360,7 +314,6 @@ export function cloudflareStatus() {
   };
 }
 
-/** Checks the managed token works (wrangler whoami). Returns only ok and a short, token-free message. */
 export async function cloudflareTest(factory: FactoryConfig, given: { token: string; accountId: string } | null = null) {
   const creds = given ?? cloudflareCredentials("managed", "x");
   if (!creds) return { ok: false, message: "Token ya da hesap kimliği tanımlı değil." };

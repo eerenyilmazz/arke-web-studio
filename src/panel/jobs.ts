@@ -7,15 +7,6 @@ import { agentEnv, claudeArgs, codexArgs, defaultMaxTurns, serverEnvFrom } from 
 import { emptyUsage, PACKAGE_LABELS, weighted, type AgentPolicy, type Usage } from "./budget.js";
 import { handleClaudeLine, handleCodexLine, type JobSink, type Phase } from "./job-events.js";
 
-/*
- * Jobs are long-running work started from the panel: agent runs (Claude Code in headless mode) and
- * factory tasks such as build and deploy. One job runs at a time, so two writers never touch the same
- * client folder, and the operator sees a single live log.
- *
- * This file runs jobs and keeps their records. What an agent may do and how its process starts is in
- * agent-permissions.ts; how its output becomes log lines, phases and token counts is in job-events.ts.
- */
-
 export {
   AGENT_ALLOWED_TOOLS,
   AGENT_DENIED_READS,
@@ -38,34 +29,26 @@ export interface LogLine {
 }
 
 export interface Job {
-  /** Who started it (the computer's user name), so records stay attributable when more people use the factory. */
   readonly by?: string;
-  /** Which agent ran it (agent jobs only). */
   provider?: "claude" | "codex";
   readonly id: string;
   readonly slug: string;
   readonly kind: string;
   readonly title: string;
-  /** What the operator asked for, shown as their message in the conversation. */
   readonly request?: string;
   readonly startedAt: string;
   status: JobStatus;
   endedAt?: string;
   log: LogLine[];
   summary?: string;
-  /** Plain-language stage of an agent job, worked out from the tools it calls (see phaseOf). */
   phase?: Phase;
-  /** Site files written so far (custom sites). */
   filesWritten?: number;
-  /** Design skills the agent loaded (Skill tool), shown in the panel. */
   skillsUsed?: string[];
-  /** Budget used so far (agent jobs): Claude's own token counts, plus the model and the cap that applied. */
   usage?: Usage;
   tokens?: number;
   model?: string;
   mode?: string;
   tokenCap?: number;
-  /** Not serialised. */
   child?: ChildProcess;
 }
 
@@ -74,7 +57,6 @@ const MAX_TEXT = 4000;
 
 export type SpawnFn = (command: string, args: readonly string[], options: SpawnOptions) => ChildProcess;
 
-/** What is kept of a finished job (the full log is not): enough to show it in the conversation later. */
 export interface JobRecord {
   readonly id: string;
   readonly by?: string;
@@ -119,7 +101,6 @@ export function toRecord(job: Job): JobRecord {
 
 export class JobRunner {
   private readonly jobs = new Map<string, Job>();
-  /** The log and the job's end, as the event handlers (job-events.ts) see them. */
   private readonly sink: JobSink = {
     push: (job, kind, text) => this.push(job, kind, text),
     finish: (job, status) => this.finish(job, status),
@@ -129,11 +110,7 @@ export class JobRunner {
     private readonly factoryRoot: string,
     private readonly spawn: SpawnFn = nodeSpawn,
     private readonly claudeBin: string = process.env.ARKE_CLAUDE_BIN ?? "claude",
-    /** Called once when a job ends (used to keep the conversation history in the client folder). */
-    private readonly onFinish: (slug: string, record: JobRecord) => void = () => {
-      /* nothing to do unless the panel passes a hook */
-    },
-    /** Read at the start of every job, so the setting applies from the next job on. */
+    private readonly onFinish: (slug: string, record: JobRecord) => void = () => undefined,
     private readonly webResearch: () => boolean = () => false,
     private readonly readDirs: readonly string[] = [],
     private readonly codexBin: string = process.env.ARKE_CODEX_BIN ?? "codex",
@@ -186,7 +163,6 @@ export class JobRunner {
     }
   }
 
-  /** Runs a factory function (build, deploy…) as a job. */
   startTask(slug: string, kind: string, title: string, fn: (log: (text: string) => void) => Promise<string>, request?: string): Job {
     const job = this.create(slug, kind, title, request);
     fn((text) => this.push(job, "info", text))
@@ -204,7 +180,6 @@ export class JobRunner {
     return job;
   }
 
-  /** Runs Claude Code headless in the factory folder with the restricted tool set. */
   startAgent(slug: string, kind: string, title: string, prompt: string, request?: string, policy?: AgentPolicy): Job {
     const job = this.create(slug, kind, title, request);
     job.usage = emptyUsage();
@@ -227,7 +202,6 @@ export class JobRunner {
     try {
       const web = policy ? policy.research : this.webResearch();
       if (codex) {
-        // An empty folder as Codex's workspace: nothing to read there, nothing it may write.
         workDir = mkdtempSync(path.join(os.tmpdir(), "arke-codex-"));
         const args = codexArgs({ factoryRoot: this.factoryRoot, workDir, model: policy?.model || undefined, web, serverEnv: serverEnvFrom(process.env) });
         child = this.spawn(this.codexBin, args, { cwd: workDir, env: agentEnv(process.env), stdio: ["pipe", "pipe", "pipe"] });

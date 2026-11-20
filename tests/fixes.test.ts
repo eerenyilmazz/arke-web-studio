@@ -18,7 +18,6 @@ async function readyClient() {
   return { f, paths: clientPaths(f.clientsRoot, SLUG) };
 }
 
-/** Stub template variant that writes the given env var into the page, or edits content mid-build. */
 function overrideStubBuild(templatesDir: string, script: string): void {
   writeFileSync(path.join(templatesDir, "stub-v1", "build.mjs"), script);
 }
@@ -28,7 +27,6 @@ describe("unknown fields are rejected, not silently saved", () => {
     const { f, paths } = await readyClient();
     const before = readFileSync(paths.config, "utf8");
     expect(() => tools.updateClientConfig(f, { slug: SLUG, patch: { contakt: { email: "a@b.co.uk" } } })).toThrow(/Unknown field\(s\): contakt/);
-    // The error names the fields that do exist there, so the agent's next try is right (no second guess).
     expect(() => tools.updateClientConfig(f, { slug: SLUG, patch: { whatsapp: { enabled: true } } })).toThrow(
       /whatsapp\.enabled \(fields there: number, floatingButton\)/,
     );
@@ -75,7 +73,6 @@ fs.writeFileSync(path.join(out, "index.html"), '<!doctype html><html lang="en"><
   it("fails when inputs change while the build runs, and records the pre-build hash", async () => {
     const { f, paths } = await readyClient();
     const hashBefore = contentHash(paths.root);
-    // The stub edits content mid-build, simulating a parallel save_content call.
     overrideStubBuild(
       f.templatesDir,
       `import fs from "node:fs"; import path from "node:path";
@@ -111,7 +108,6 @@ describe("Impeccable findings", () => {
     );
     expect(warn.status).toBe("warn");
     expect(warn.detail).toMatch(/^3 finding\(s\): cream-palette ×2, side-tab ×1\. Where: /);
-    // Each finding says where it is, grouped across pages, so the agent can find it.
     const placed = summariseImpeccable(
       JSON.stringify([
         { antipattern: "gray-on-color", severity: "warning", file: "/d/about/index.html", snippet: "text #b9c0d0 on bg #172544" },

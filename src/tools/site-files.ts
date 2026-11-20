@@ -22,14 +22,6 @@ import { effectiveFormAction } from "../lib/site/form.js";
 import { allowedBeforeApproval, DesignPlanSchema, planState, previousPlans, savePlan } from "../lib/client/design-plan.js";
 import type { ClientPaths } from "../lib/core/paths.js";
 
-/** Tools for custom sites: reading and writing site files, the site map, design knowledge, research notes. */
-
-// ---------------------------------------------------------------- custom site files
-
-/**
- * New designs wait for the operator's approval of the design plan: until then only the signature preview may be written,
- * so no tokens go into pages the operator has not agreed to.
- */
 function assertPlanAllows(paths: ClientPaths, rel: string): void {
   const state = planState(paths);
   if (state === "not-required" || state === "approved" || allowedBeforeApproval(rel)) return;
@@ -43,11 +35,9 @@ function assertPlanAllows(paths: ClientPaths, rel: string): void {
   );
 }
 
-/** System and generic families: not a brand's heading face. */
 const GENERIC_FONTS =
   /^(system-ui|-apple-system|blinkmacsystemfont|segoe ui|roboto|arial|helvetica( neue)?|verdana|tahoma|times( new roman)?|georgia|sans-serif|serif|monospace|ui-[a-z-]+|inherit)$/i;
 
-/** The agent's design plan for a new design (rules/custom/plan.md). Saving it never approves it. */
 export function saveDesignPlanTool(factory: FactoryConfig, args: { slug: string; plan: unknown }) {
   const paths = openClient(factory, assertSlug(args.slug));
   const parsed = DesignPlanSchema.safeParse(args.plan);
@@ -59,7 +49,6 @@ export function saveDesignPlanTool(factory: FactoryConfig, args: { slug: string;
         .join("; ")}`,
       "Fields: concept, source, tone[2–4], palette[3–6]{name,hex,role}, fonts{heading,body,mono?}, hero, pages[]{name,sections[]{name,purpose}}, signature{name,idea,trigger,beats[3–8]{atMs,durationMs,what,easing},totalMs,reducedMotion}, animations[]{name,trigger,what}, differs?",
     );
-  // The heading font carries the brand: a real typeface, never the system stack.
   const heading = parsed.data.fonts.heading
     .split(",")[0]!
     .trim()
@@ -69,7 +58,6 @@ export function saveDesignPlanTool(factory: FactoryConfig, args: { slug: string;
       `Plan not saved: the heading font "${heading}" is a system font.`,
       "Choose a typeface with character for the headings (a Google Font that fits the concept), and say why in the plan.",
     );
-  // The operator judges the motion by watching it: the live demo comes before the plan.
   if (!existsSync(path.join(paths.root, "site", SIGNATURE_FILE)))
     throw new FactoryError(
       "Plan not saved: the signature motion has no live demo yet.",
@@ -108,7 +96,6 @@ export function writeSiteFileTool(factory: FactoryConfig, args: { slug: string; 
   return withProblems(written, args.path, args.content, paths.factoryDir);
 }
 
-/** Write results carry the file's safety problems right away, so they are fixed before a build. */
 function withProblems<T extends object>(result: T, rel: string, content: string, factoryDir: string) {
   const problems = fileProblems(rel, content, effectiveFormAction(factoryDir), isAppSite(readProductRecord({ factoryDir })));
   return problems.length ? { ...result, problems, fix: "The build will fail on these. Fix them now with edit_site_file." } : result;
@@ -123,7 +110,6 @@ export function editSiteFileTool(factory: FactoryConfig, args: { slug: string; p
   return withProblems(r, args.path, readSiteFile(paths, args.path).content, paths.factoryDir);
 }
 
-/** A few passages of design knowledge (rules and skills) for one question; see lib/site/knowledge.ts. */
 export function searchDesignKnowledge(args: { query: string; k?: number }) {
   const hits = searchKnowledge(FACTORY_ROOT, args.query, args.k ?? 4);
   return {
@@ -132,7 +118,6 @@ export function searchDesignKnowledge(args: { query: string; k?: number }) {
   };
 }
 
-/** Research notes for a client (verified facts with sources, sector examples), reused by later jobs. */
 export function saveResearchNotes(factory: FactoryConfig, args: { slug: string; notes: string }) {
   const paths = openClient(factory, assertSlug(args.slug));
   writeFileSync(path.join(paths.root, RESEARCH_FILE), `${args.notes.trim()}\n`);

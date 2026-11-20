@@ -1,13 +1,10 @@
-// Hızlı Düzenleme → Hizmetler: the services and prices, added, edited, removed and reordered.
 import { h, ICON, svg } from "./core.js";
 import { editorShell, submitEdit } from "./edit-core.js";
 import { actionBar } from "./ui-kit.js";
 
-const MAX_SERVICES = 12; // src/panel/api/edit.ts MAX_SERVICES
+const MAX_SERVICES = 12;
 
 export const servicesOf = (d) => d.content?.[d.defaultLocale]?.services || [];
-
-// ---------------------------------------------------------------- services
 
 const normService = (x) => ({ title: (x.title || "").trim(), price: (x.price || "").trim(), description: (x.description || "").trim() });
 
@@ -147,7 +144,6 @@ export function servicesEditor(d, back) {
   });
 }
 
-/** How many rows differ (added, removed, edited or moved), for the counter in the bar. */
 function diffCount(a, b) {
   let n = Math.abs(a.length - b.length);
   for (let i = 0; i < Math.min(a.length, b.length); i++) if (JSON.stringify(a[i]) !== JSON.stringify(b[i])) n++;

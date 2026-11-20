@@ -2,19 +2,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { CheckResult } from "./quality.js";
 
-/**
- * Languages on a custom site, checked on the built pages: every page of the default language has its translation,
- * the language link on a page leads to the same page in the other language, and the links inside a translation stay
- * in that language. A translation that has not been written at all yet is a warning (the translation job runs after
- * the design job); a half-written one is an error.
- */
-
-/** Pages that are not translated: the error page and the standalone motion demo. */
 const SKIP = /^(404\.html$|brand\/)/;
 
 const toPosix = (p: string) => p.split(path.sep).join("/");
 
-/** "about/index.html" → "/about/", "index.html" → "/", "menu.html" → "/menu.html" (with an optional locale prefix). */
 export function pageUrl(rel: string, locale = ""): string {
   const prefix = locale ? `/${locale}` : "";
   if (rel === "index.html") return `${prefix}/`;
@@ -22,9 +13,7 @@ export function pageUrl(rel: string, locale = ""): string {
   return `${prefix}/${rel}`;
 }
 
-/** The page a site-internal href points to, as a path under dist ("about/index.html"), or null for files/outside. */
 function targetPage(raw: string, domain: string | null = null): string | null {
-  // A full address on the site's own domain (https://arkelabs.dev/en/about/) is the same page as /en/about/.
   const own = domain ? new RegExp(`^https?://(www\\.)?${domain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=/|$)`, "i") : null;
   const href = own ? raw.replace(own, "") || "/" : raw;
   if (!href.startsWith("/") || href.startsWith("//")) return null;
@@ -60,7 +49,6 @@ export function checkLanguages(distDir: string, defaultLocale: string, locales: 
       problems.push(`${l}: ${missing.length} of ${basePages.length} pages not translated (${missing.map((m) => pageUrl(m, l)).join(", ")})`);
   }
 
-  // The language link: from a page to the same page in the other language (only where that page exists).
   const counterpart = (rel: string, from: string, to: string): string => {
     const bare = from === defaultLocale ? rel : rel.slice(from.length + 1);
     return to === defaultLocale ? bare : `${to}/${bare}`;
@@ -80,7 +68,6 @@ export function checkLanguages(distDir: string, defaultLocale: string, locales: 
           problems.push(`${pageUrl(rel)}: the ${lang.toUpperCase()} link goes to ${href}, not ${pageUrl(want)}`);
         continue;
       }
-      // Inside a translation, menu and text links stay in that language when the translated page exists.
       if (from !== defaultLocale) {
         const target = targetPage(href, domain);
         if (target && !target.startsWith(`${from}/`) && !SKIP.test(target) && exists.has(`${from}/${target}`))

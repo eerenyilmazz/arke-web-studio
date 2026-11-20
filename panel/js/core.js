@@ -1,4 +1,3 @@
-// Shared constants and helpers: stages, packages, DOM helpers, the API call, dialogs and printing.
 import { locale } from "./i18n.js";
 
 export const STAGES = [
@@ -20,7 +19,6 @@ export const TABS = [
   ["bilgiler", "Müşteri Bilgileri"],
 ];
 
-/** Old tab links (bookmarks, earlier versions) land on the tab that now holds that content. */
 export const OLD_TABS = {
   sohbet: "duzenle",
   akis: "duzenle",
@@ -32,7 +30,6 @@ export const OLD_TABS = {
   metinler: "bilgiler",
 };
 
-/** Four steps the operator thinks in; the nine internal stages map onto them. */
 export const STEPS = [
   { label: "Müşteri Bilgileri", stages: ["collecting-answers"] },
   { label: "Site Oluşturuluyor", stages: ["design", "content", "build"] },
@@ -40,14 +37,11 @@ export const STEPS = [
   { label: "Yayında", stages: ["live"] },
 ];
 
-/** Plain status per stage for lists and cards. tone: who acts next (you / client / agent / done). */
 export const PLAIN = {
-  // Required facts are still missing from the config (the agent may already be planning or building meanwhile).
   "collecting-answers": { text: "Bilgiler eksik", tone: "you" },
   design: { text: "Oluşturuluyor", tone: "you" },
   content: { text: "Oluşturuluyor", tone: "you" },
   build: { text: "Oluşturulmayı bekliyor", tone: "you" },
-  // Each approval named: the texts come before the first build, so a bare "Onay bekleniyor" read as "site ready".
   "awaiting-content-approval": { text: "İçerik onayı bekleniyor", tone: "you" },
   "awaiting-visual-approval": { text: "Görsel onay bekleniyor", tone: "you" },
   "awaiting-production-approval": { text: "Yayın onayı bekleniyor", tone: "you" },
@@ -74,8 +68,6 @@ export const POLL_MS = 1500;
 export const STATUS_POLL_MS = 5000;
 
 export const state = { clients: [], detail: null, running: null, logSince: 0, pollTimer: null, drafts: {}, composer: {}, search: "" };
-
-// ---------------------------------------------------------------- DOM helpers
 
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -122,7 +114,6 @@ export const ICON = {
   check: ["m5 12 4 4L19 6"],
   plus: ["M12 5v14M5 12h14"],
   eye: ["M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],
-  // Quick edit, settings and the new-client form (lucide-style outlines, 24px grid).
   palette: ["M12 22a10 10 0 1 1 10-10c0 2.2-1.8 3-3.5 3H16a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z", "M7.5 10.5h.01M10.5 7h.01M15 7.5h.01M17 11h.01"],
   pages: ["M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"],
   list: ["M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"],
@@ -223,9 +214,6 @@ export const stageInfo = (id) => STAGES.find((s) => s.id === id) || { id, label:
 
 export const isBusy = () => Boolean(state.running && state.running.status === "running");
 
-// ---------------------------------------------------------------- budget
-
-/** The three packages (budget modes economy / balanced / premium in the code) as the operator and their clients see them. */
 export const PACKAGE_NAMES = { economy: "Temel", balanced: "Standart", premium: "Premium" };
 
 export const fmtTokens = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n || 0));
@@ -246,18 +234,10 @@ export const usageLine = (job) =>
       )
     : null;
 
-/**
- * For data a screen can do without (a dropdown of library designs, saved settings shown as defaults): the screen
- * stays usable, and the reason is left in the browser console instead of being dropped silently.
- */
 export function ignoreOptional(error) {
   console.debug("[panel] optional data not loaded:", error);
 }
 
-/**
- * The panel's own confirmation dialog (instead of the browser's confirm/prompt, which ignore the theme).
- * Resolves true when confirmed. With `typeToConfirm`, the button stays disabled until that text is typed.
- */
 export function ask({ title, body = "", confirm = "Devam", cancel = "Vazgeç", danger = false, typeToConfirm = null, image = null }) {
   return new Promise((resolve) => {
     const dialog = h("dialog", { class: "ask-dialog", "aria-labelledby": "ask-title" });
@@ -305,24 +285,18 @@ export function ask({ title, body = "", confirm = "Devam", cancel = "Vazgeç", d
   });
 }
 
-/**
- * Prints one document (proposal, work report, brand board) as a clean A4 PDF: a copy of it is placed alone at the
- * top of the page and everything else is taken out of the layout (not just hidden), so nothing pushes it down or
- * splits it. Text edited on screen (contenteditable) is kept, because the copy is made at the moment of printing.
- */
 export function printDoc(el, { landscape = false, title = "" } = {}) {
   const root = document.createElement("div");
   root.id = "print-root";
   if (landscape) root.classList.add("landscape");
   const copy = el.cloneNode(true);
-  // Live demos (iframes) would print blank: the copy keeps the description instead.
   for (const f of copy.querySelectorAll("iframe")) f.remove();
   for (const n of copy.querySelectorAll("[contenteditable]")) n.removeAttribute("contenteditable");
   root.append(copy);
   document.body.append(root);
   document.documentElement.classList.add("printing");
   const before = document.title;
-  if (title) document.title = title; // the browser suggests it as the PDF file name
+  if (title) document.title = title;
   const done = () => {
     root.remove();
     document.documentElement.classList.remove("printing");
@@ -330,7 +304,6 @@ export function printDoc(el, { landscape = false, title = "" } = {}) {
     window.removeEventListener("afterprint", done);
   };
   window.addEventListener("afterprint", done);
-  // Logos are images: print once they are loaded, so they are not missing from the PDF.
   const images = [...root.querySelectorAll("img")].filter((i) => !i.complete);
   Promise.all(
     images.map(
@@ -343,8 +316,4 @@ export function printDoc(el, { landscape = false, title = "" } = {}) {
   ).then(() => window.print());
 }
 
-/**
- * Colour names are upper-cased by CSS, which follows the page's language: in a Turkish panel "drawing-paper"
- * would become "DRAWİNG-PAPER". A name without Turkish letters is marked English so it upper-cases as written.
- */
 export const nameLang = (name) => (/[çğıöşüÇĞİÖŞÜ]/.test(String(name || "")) ? {} : { lang: "en" });

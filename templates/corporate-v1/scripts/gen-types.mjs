@@ -1,5 +1,3 @@
-// Generates TypeScript types from the factory's JSON Schema (the template contract).
-// `--check` fails if the committed types are out of date, so template code never drifts from the schema.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,19 +17,20 @@ for (const [schemaFile, typeName, outFile] of targets) {
   const schema = JSON.parse(readFileSync(path.join(schemaDir, schemaFile), "utf8"));
   delete schema.$schema;
   const ts = await compile(schema, typeName, {
-    bannerComment: `/* Generated from schema/${schemaFile} by scripts/gen-types.mjs. Do not edit. */`,
+    bannerComment: "",
     additionalProperties: false,
     maxItems: -1,
     style: { singleQuote: false },
   });
+  const types = ts.replace(/^[ \t]*\/\*\*[\s\S]*?\*\/\n/gm, "").replace(/^\n+/, "");
   const target = path.join(outDir, outFile);
   if (check) {
-    if (!existsSync(target) || readFileSync(target, "utf8") !== ts) {
+    if (!existsSync(target) || readFileSync(target, "utf8") !== types) {
       console.error(`out of date: src/generated/${outFile} (run npm run types)`);
       stale = true;
     }
   } else {
-    writeFileSync(target, ts);
+    writeFileSync(target, types);
     console.log(`wrote src/generated/${outFile}`);
   }
 }

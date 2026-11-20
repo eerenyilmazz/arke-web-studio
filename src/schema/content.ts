@@ -1,15 +1,8 @@
 import { z } from "zod";
 
-/**
- * Per-locale client text: content/<locale>.json.
- * Every sentence a visitor reads comes from here, so the template never contains client text.
- * Interface strings (nav labels, "Send", cookie banner) belong to the template's own locale files.
- */
-
 const assetPath = z.string().regex(/^assets\/[a-z0-9][a-z0-9._-]{0,80}$/);
 const shortText = (max: number) => z.string().trim().min(1).max(max);
 
-/** Service icons available in corporate-v2 (stroke icons drawn by the template). */
 export const ICONS = [
   "code",
   "mobile",
@@ -58,9 +51,7 @@ export const ContentSchema = z.object({
       z.object({
         title: shortText(60),
         description: shortText(300),
-        /** Free text so "from £30" or "on request" both work; only shown if set. */
         price: z.string().trim().max(40).optional(),
-        /** corporate-v2 icon; older templates ignore it. */
         icon: z.enum(ICONS).optional(),
       }),
     )
@@ -82,12 +73,10 @@ export const ContentSchema = z.object({
     title: shortText(60),
     intro: shortText(300),
   }),
-  /** corporate-v2 "how it works" steps: only steps the business really follows. */
   process: z
     .array(z.object({ title: shortText(50), description: shortText(220) }))
     .max(6)
     .default([]),
-  /** corporate-v2 strip of short facts (e.g. "NHS & private", "Same-week appointments"). Facts only. */
   highlights: z
     .array(z.object({ title: shortText(40), text: shortText(80) }))
     .max(4)

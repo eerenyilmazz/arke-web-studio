@@ -16,10 +16,6 @@ import {
 } from "../parts/install.js";
 import { PRODUCTS } from "../products/registry.js";
 
-/**
- * The panel's side of the ready-made parts: installs them for app sites and keeps the secrets they need. The
- * session key is made here once (nobody types it); the admin password is set by the operator and only its hash is kept.
- */
 export function prepareAppParts(paths: ClientPaths, slug: string): InstallResult {
   const module = PRODUCTS[readProductRecord(paths).product];
   const result = installParts(paths, module);
@@ -38,7 +34,6 @@ export function setNotifyWebhook(slug: string, url: string): void {
   saveClientSecret(slug, NOTIFY_WEBHOOK_SECRET, url.trim());
 }
 
-/** What the client page shows: the parts, and which keys are set (never their values). */
 export function appPartsView(paths: ClientPaths, slug: string) {
   const record = readProductRecord(paths);
   const module = PRODUCTS[record.product];

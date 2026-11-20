@@ -1,18 +1,11 @@
 import { z } from "zod";
 
-/**
- * Extras the operator sells on top of the base site, chosen per client (Business Tracking, or the new-client form).
- * The list decides two things: the proposal (a line and a price each) and what the agent builds. A client with no
- * list at all (made before 1.19.0) keeps the old behaviour: the agent follows rules/custom-site.md as before.
- */
 export const ADDON_IDS = ["language", "theme", "blog", "whatsapp", "booking"] as const;
 export type AddonId = (typeof ADDON_IDS)[number];
 
 export const AddonSchema = z.object({
   id: z.enum(ADDON_IDS),
-  /** In the client's currency; null = included without a separate price. */
   price: z.number().nonnegative().max(10_000_000).nullable().default(null),
-  /** For "language": the second language's code (en, tr, de…). */
   value: z
     .string()
     .regex(/^[a-z]{2}$/)
@@ -36,7 +29,6 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   ar: "Arabic",
 };
 
-/** What the agent is told for each extra: when it was sold, and when it was not. */
 const INSTRUCTIONS: Readonly<Record<AddonId, { included: (a: Addon) => string; excluded: string }>> = {
   language: {
     included: (a) =>
@@ -63,10 +55,6 @@ const INSTRUCTIONS: Readonly<Record<AddonId, { included: (a: Addon) => string; e
   },
 };
 
-/**
- * The part of an agent prompt that says what the operator sold. Null for a client without a list (old clients), so their
- * jobs run exactly as before.
- */
 export function addonsNote(addons: readonly Addon[] | undefined): string | null {
   if (!addons) return null;
   const chosen = new Map(addons.map((a) => [a.id, a]));
@@ -77,7 +65,6 @@ export function addonsNote(addons: readonly Addon[] | undefined): string | null 
   return ["What the operator sold to this client (it overrides the custom-site rules on these points; build exactly this, nothing more):", ...lines].join("\n");
 }
 
-/** Sum of the extras' prices (those without a price count as 0). */
 export function addonsTotal(addons: readonly Addon[] | undefined): number {
   return (addons ?? []).reduce((sum, a) => sum + (a.price ?? 0), 0);
 }

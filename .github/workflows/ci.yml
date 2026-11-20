@@ -1,5 +1,3 @@
-# Every push and pull request: lint, type check, build and the test suite (the browser end-to-end tests are left out:
-# they need a desktop browser; run them locally with npm run test:e2e).
 name: CI
 on:
   push:

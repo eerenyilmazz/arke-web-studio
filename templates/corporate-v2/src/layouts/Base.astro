@@ -13,7 +13,6 @@ interface Props {
   readonly ctx: PageContext;
   readonly title: string;
   readonly description: string;
-  /** Page is not one of the site's pages (404): no canonical, no alternates. */
   readonly standalone?: boolean;
 }
 const { ctx, title, description, standalone = false } = Astro.props;
@@ -21,7 +20,6 @@ const { config, site, locale, page, t } = ctx;
 const p = config.design.palette;
 const darkMode = config.design.darkMode === "auto";
 
-/** Colour variables for one palette. The ink surface is the strongly contrasting band (footer, quotes). */
 function colourVars(c: Palette, dark: boolean): string {
   const cta = readableAccent(c.accent, c.text, null);
   const ink = dark ? mix(c.background, "#FFFFFF", 0.07) : c.text;
@@ -29,7 +27,6 @@ function colourVars(c: Palette, dark: boolean): string {
     `--c-primary:${c.primary}`, `--c-on-primary:${readableOn(c.primary, c.text)}`,
     `--c-secondary:${c.secondary}`, `--c-on-secondary:${readableOn(c.secondary, c.text)}`,
     `--c-accent:${c.accent}`, `--c-on-accent:${readableOn(c.accent, c.text)}`,
-    // Accent for buttons/blocks with text on it, and for accent-coloured text on the page background.
     `--c-cta:${cta}`, `--c-on-cta:${readableOn(cta, c.text)}`,
     `--c-accent-ink:${readableAccent(c.accent, c.text, c.background, dark ? "lighten" : "darken")}`,
     `--c-background:${c.background}`, `--c-text:${c.text}`,
@@ -37,10 +34,8 @@ function colourVars(c: Palette, dark: boolean): string {
   ].join(";");
 }
 const dark = darkPalette(p);
-// Brand secondary stays the same in both themes: decoration on the always-dark hero uses it.
 const fontVars = `--f-heading:${fontStack(config.design.fonts.heading)};--f-body:${fontStack(config.design.fonts.body)};--c-brand-secondary:${p.secondary}`;
 const darkVars = `${colourVars(dark, true)};color-scheme:dark;--card-shadow:none`;
-// Values are validated hex colours and sanitised font names, so this block cannot carry client markup.
 const themeCss = [
   `:root{${colourVars(p, false)};${fontVars}}`,
   darkMode ? `@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${darkVars}}}` : "",
@@ -65,7 +60,6 @@ const wa = config.whatsapp;
     <meta name="theme-color" content={p.primary} />
     {darkMode && <meta name="theme-color" media="(prefers-color-scheme: dark)" content={dark.background} />}
     <style is:inline set:html={themeCss} />
-    {/* Applies a saved light/dark choice before the first paint, so the page does not flash. */}
     {darkMode && <script is:inline>try{var t=localStorage.getItem("arke-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>}
     {site.baseUrl && canonical && <link rel="canonical" href={canonical} />}
     {alternates.length > 1 && alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.href} />)}

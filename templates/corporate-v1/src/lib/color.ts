@@ -1,4 +1,3 @@
-/** WCAG 2.x contrast helpers, used to pick readable text on brand colours. */
 function luminance(hex: string): number {
   const channel = (i: number) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -14,7 +13,6 @@ export function contrast(a: string, b: string): number {
 
 const WHITE = "#FFFFFF";
 
-/** White or the site's text colour, whichever reads better on `background` (build_site already checks ≥ 4.5:1). */
 export function readableOn(background: string, textColor: string): string {
   return contrast(WHITE, background) >= contrast(textColor, background) ? WHITE : textColor;
 }

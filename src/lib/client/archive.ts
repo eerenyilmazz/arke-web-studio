@@ -5,7 +5,6 @@ import type { FactoryConfig } from "../../config.js";
 import { FactoryError } from "../core/errors.js";
 import { assertSlug, clientPaths, safeJoin } from "../core/paths.js";
 
-/** Archived clients live here; list_clients ignores it because it has no site.config.json. */
 export const ARCHIVE_DIR = "_archive";
 
 export interface ArchiveResult {
@@ -18,12 +17,6 @@ function stamp(now: Date): string {
   return now.toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
 }
 
-/**
- * Removes a client from the factory without destroying anything: its folder (own git repo, approvals,
- * audit log) and its inbox folder move under _archive/<slug>-<timestamp>. Restoring = moving the folder back.
- * Not exposed as an MCP tool, so the agent can never archive a client; only the operator via the panel.
- * The live website is not touched (Cloudflare keeps serving it).
- */
 export function archiveClient(factory: FactoryConfig, slug: string, now = new Date()): ArchiveResult {
   const paths = clientPaths(factory.clientsRoot, assertSlug(slug));
   if (!existsSync(paths.config)) throw new FactoryError(`Client "${slug}" does not exist.`);
@@ -46,7 +39,6 @@ export function archiveClient(factory: FactoryConfig, slug: string, now = new Da
   return { slug, archivedTo: target, inboxArchivedTo: inboxTarget };
 }
 
-/** "<slug>-YYYYMMDD-HHMMSS", as archiveClient names the folders. */
 const ARCHIVE_ID = /^([a-z0-9][a-z0-9-]{1,38}[a-z0-9])-(\d{8})-(\d{6})$/;
 
 export interface ArchivedClient {
@@ -55,7 +47,6 @@ export interface ArchivedClient {
   readonly name: string;
   readonly industry: string;
   readonly archivedAt: string;
-  /** A client with the same short name exists again: restoring would clash. */
   readonly slugTaken: boolean;
 }
 
@@ -86,7 +77,6 @@ export function listArchived(factory: FactoryConfig): ArchivedClient[] {
   return out.sort((a, b) => b.archivedAt.localeCompare(a.archivedAt));
 }
 
-/** Moves an archived client (and its inbox) back. Refused while a client with the same short name exists. */
 export function restoreArchived(factory: FactoryConfig, id: string): { slug: string } {
   const { slug } = parseId(id);
   const from = safeJoin(factory.clientsRoot, ARCHIVE_DIR, id);
@@ -100,11 +90,6 @@ export function restoreArchived(factory: FactoryConfig, id: string): { slug: str
   return { slug };
 }
 
-/**
- * Deletes an archived client for good (folder, its version history and its inbox). Only archived clients can be
- * deleted, so a live client always goes through the archive first; the panel asks for the short name again.
- * The website on Cloudflare is not touched: take it down first with "Yayından kaldır".
- */
 export function deleteArchived(factory: FactoryConfig, id: string): void {
   parseId(id);
   const dir = safeJoin(factory.clientsRoot, ARCHIVE_DIR, id);

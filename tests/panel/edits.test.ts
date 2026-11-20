@@ -1,4 +1,3 @@
-// Panel API tests: structured and direct edits, texts, extra pages and earlier inputs.
 import { describe, expect, it } from "vitest";
 import { COMPLETE_CONTENT, COMPLETE_PATCH, PNG_1PX } from "../helpers.js";
 import { fakeSpawn, start, waitFor, usePanelCleanup, type SpawnCall } from "./harness.js";
@@ -170,7 +169,6 @@ describe("1.13: archive, texts by id, extra page, logo checks", () => {
     const before = (await listVersions(clientPaths(factory.clientsRoot, "text-co").root)).find((v) => v.message.startsWith("Önce: Metin"))!;
     const old = execFileSync("git", ["show", `${before.id}:site/index.html`], { cwd: clientPaths(factory.clientsRoot, "text-co").root, encoding: "utf8" });
     expect(old).toContain(">Text Co</h1>");
-    // Stale edit (the page changed since it was opened): nothing written.
     expect(
       (
         await fetch(`${base}/api/clients/text-co/edit/text`, {
@@ -227,7 +225,6 @@ describe("1.13: archive, texts by id, extra page, logo checks", () => {
   it("stops another client's logo, and marks the brand stale when the logo changes", async () => {
     const calls: SpawnCall[] = [];
     const { base, json, auth } = await customCo(calls, "barber-co", "Barber Co");
-    // A second client whose logo is the same file.
     await fetch(`${base}/api/clients`, {
       method: "POST",
       headers: json,
@@ -257,7 +254,6 @@ describe("1.13: archive, texts by id, extra page, logo checks", () => {
     };
     expect(detail.brandStale).toBeTruthy();
     expect(detail.sharedLogo?.slug).toBe("pickle-co");
-    // A design job is not started with another client's logo unless the operator confirms it.
     const job = await fetch(`${base}/api/clients/barber-co/agent/redesign`, { method: "POST", headers: json, body: "{}" });
     expect(job.status).toBe(409);
     expect(calls.length).toBe(0);
@@ -279,7 +275,7 @@ describe("quick edit", () => {
     expect(normalisePhone("087 123 4567", "IE")).toBe("+353871234567");
     expect(normalisePhone("030 1234567", "DE")).toBe("+49301234567");
     expect(normalisePhone("(212) 555-0142", "US")).toBe("+12125550142");
-    expect(normalisePhone("0612345678", "XX")).toBe("0612345678"); // unknown market: kept as typed
+    expect(normalisePhone("0612345678", "XX")).toBe("0612345678");
   });
 });
 

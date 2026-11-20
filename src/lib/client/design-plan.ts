@@ -5,15 +5,6 @@ import { z } from "zod";
 import { readJsonIfExists, writeJson } from "../core/files.js";
 import type { ClientPaths } from "../core/paths.js";
 
-/**
- * Design plan: before a new design is built, the agent describes how it will design the site (concept, palette,
- * type, hero, pages, the signature motion as a timed storyboard) and stops. The operator reads it in the panel and either
- * approves it (then the site is built exactly to it) or asks for a new idea with notes.
- *
- * The plan lives in the client folder (design-plan.json, never published). The approval is written by the panel in
- * .factory/, which the agent cannot write, together with the plan's hash: a plan edited after approval is no longer
- * approved. The gate applies only to clients the panel marked (new designs from 1.24.0 on); older sites are untouched.
- */
 export const PLAN_FILE = "design-plan.json";
 const HISTORY_DIR = "design-plans";
 const APPROVAL_FILE = "design-plan-approval.json";
@@ -24,9 +15,7 @@ const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "a #RRGGBB colour");
 
 export const DesignPlanSchema = z
   .object({
-    /** One or two sentences: the idea the whole design grows from. */
     concept: text(600),
-    /** Where the idea comes from: the logo's shapes, the craft's material, the place. */
     source: text(300),
     tone: z.array(text(40)).min(2).max(4),
     palette: z
@@ -34,7 +23,6 @@ export const DesignPlanSchema = z
       .min(3)
       .max(6),
     fonts: z.object({ heading: text(60), body: text(60), mono: text(60).optional() }).strict(),
-    /** The first screen: what fills it, where the signature plays, how the headline sits. */
     hero: text(700),
     pages: z
       .array(
@@ -52,11 +40,9 @@ export const DesignPlanSchema = z
       .max(8),
     signature: z
       .object({
-        /** Formal, descriptive name in the site's main language (e.g. "Katmanlı Açılış", "Layered Reveal"). */
         name: text(40),
         idea: text(300),
         trigger: z.enum(["load", "scroll", "hover", "pointer"]),
-        /** The storyboard: what moves, when, for how long and on which curve. */
         beats: z
           .array(
             z.object({ atMs: z.number().int().min(0).max(6000), durationMs: z.number().int().min(80).max(4000), what: text(200), easing: text(60) }).strict(),
@@ -71,7 +57,6 @@ export const DesignPlanSchema = z
       .array(z.object({ name: text(40), trigger: z.enum(["load", "scroll", "hover", "pointer", "focus"]), what: text(200) }).strict())
       .max(4)
       .default([]),
-    /** After a "new idea" request: how this plan differs from the earlier ones. */
     differs: text(400).optional(),
   })
   .strict();
@@ -86,7 +71,7 @@ function readSafe(file: string): unknown {
   try {
     return readJsonIfExists(file);
   } catch {
-    return undefined; // a broken file counts as no plan / no approval
+    return undefined;
   }
 }
 
@@ -96,7 +81,6 @@ export function readPlan(p: ClientPaths): DesignPlan | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** Earlier plans (newest first), so a new idea is really new. */
 export function previousPlans(p: ClientPaths): DesignPlan[] {
   const dir = path.join(p.root, HISTORY_DIR);
   if (!existsSync(dir)) return [];
@@ -109,7 +93,6 @@ export function previousPlans(p: ClientPaths): DesignPlan[] {
     .map((r) => r.data as DesignPlan);
 }
 
-/** Saves a new plan (the previous one moves to design-plans/) and drops the earlier approval. */
 export function savePlan(p: ClientPaths, plan: DesignPlan): void {
   const file = planPath(p);
   if (existsSync(file)) {
@@ -118,7 +101,6 @@ export function savePlan(p: ClientPaths, plan: DesignPlan): void {
     renameSync(file, path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}.json`));
   }
   writeJson(file, plan);
-  // A new plan is never approved by itself: an approval of the earlier plan no longer applies.
   rmSync(path.join(p.factoryDir, APPROVAL_FILE), { force: true });
 }
 
@@ -126,7 +108,6 @@ export function planRequired(p: ClientPaths): boolean {
   return existsSync(path.join(p.factoryDir, REQUIRED_FILE));
 }
 
-/** Panel only: new designs from now on go through a plan first. */
 export function requirePlan(p: ClientPaths): void {
   if (!planRequired(p)) writeJson(path.join(p.factoryDir, REQUIRED_FILE), { since: new Date().toISOString() });
 }
@@ -140,17 +121,14 @@ export function planState(p: ClientPaths): PlanState {
   return approval.hash === hashOf(readFileSync(file, "utf8")) ? "approved" : "changed";
 }
 
-/** Panel only: a redesign starts over with a new plan (the old approval no longer counts). */
 export function resetPlanApproval(p: ClientPaths): void {
   rmSync(path.join(p.factoryDir, APPROVAL_FILE), { force: true });
 }
 
-/** Panel only: The operator chose a full design proposal (3 proposals) themselves; that choice is the approval. */
 export function waivePlan(p: ClientPaths): void {
   rmSync(path.join(p.factoryDir, REQUIRED_FILE), { force: true });
 }
 
-/** Panel only (the operator's click): approves the plan as it is now. */
 export function approvePlan(p: ClientPaths, by: string): { hash: string } {
   const file = planPath(p);
   if (!readPlan(p)) throw new Error("Onaylanacak bir tasarım planı yok.");
@@ -159,12 +137,10 @@ export function approvePlan(p: ClientPaths, by: string): { hash: string } {
   return { hash };
 }
 
-/** Site files the agent may write before the plan is approved: only the signature preview, to show the motion. */
 export function allowedBeforeApproval(rel: string): boolean {
   return rel.replaceAll("\\", "/") === "brand/signature.html";
 }
 
-/** What get_client_status tells the agent about the plan. */
 export function planStatus(p: ClientPaths): { state: PlanState; next: string | null } {
   const state = planState(p);
   const next: Record<PlanState, string | null> = {

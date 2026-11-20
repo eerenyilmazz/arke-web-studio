@@ -1,10 +1,7 @@
-// Starting agent and factory jobs, their progress, polling and the finished-job notifications.
 import { askAccount } from "./account.js";
 import { $, api, ask, guarded, h, ignoreOptional, POLL_MS, state, toast } from "./core.js";
 import { appendLiveLines, STATUS_BADGE } from "./feed.js";
 import { render, route, setStatus } from "./router.js";
-
-// ---------------------------------------------------------------- job progress and notifications
 
 export const PHASE_LABELS = {
   reading: "Bilgileri okuyor",
@@ -23,7 +20,6 @@ export function fmtDuration(secs) {
   return m ? `${m} dk ${s.toString().padStart(2, "0")} sn` : `${s} sn`;
 }
 
-/** Where a running agent job is: plain stages, elapsed time and a rough estimate from earlier runs. */
 export function jobProgress(job) {
   const typical = (state.typical || {})[job.kind];
   const now = PHASE_ORDER.indexOf(job.phase);
@@ -43,8 +39,6 @@ export function jobProgress(job) {
   );
   return el;
 }
-
-/** Ticks the elapsed time and the bar once a second while a job runs. */
 
 export function askNotifyPermission() {
   if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(ignoreOptional);
@@ -66,12 +60,9 @@ export function chime(ok) {
       o.start(ctx.currentTime + i * 0.18);
       o.stop(ctx.currentTime + i * 0.18 + 0.32);
     });
-  } catch {
-    /* no audio */
-  }
+  } catch {}
 }
 
-/** A finished job: sound, a system notification when the panel is in the background, and the tab title. */
 export function announceFinished(job) {
   const ok = job.status === "succeeded";
   const name = state.clients.find((c) => c.slug === job.slug)?.name || job.slug;
@@ -93,7 +84,6 @@ export function announceFinished(job) {
   }
 }
 
-/** Jobs that design with the client's logo: worth one look at the logo before paying for them. */
 const LOGO_JOBS = new Set(["create-site", "redesign", "from-library", "choose-concept", "brand-board", "concepts", "upgrade-template", "design-content"]);
 
 export async function runAgent(slug, kind, payload) {
@@ -136,7 +126,6 @@ export async function runTask(slug, kind, payload) {
   try {
     job = await api("POST", `/api/clients/${slug}/${kind}`, payload);
   } catch (e) {
-    // No Cloudflare account yet: ask for it right here, then carry on with the same publish.
     if (e.data?.code === "no-cloudflare-account") {
       if (await askAccount()) return runTask(slug, kind, payload);
       return;
@@ -151,8 +140,7 @@ export async function jobStarted(job) {
   state.running = job;
   setStatus(job);
   const r = route();
-  if (r.slug === job.slug && r.tab !== "duzenle")
-    location.hash = `#/musteri/${job.slug}/duzenle`; // the job feed is on Düzenleme
+  if (r.slug === job.slug && r.tab !== "duzenle") location.hash = `#/musteri/${job.slug}/duzenle`;
   else await render();
 }
 

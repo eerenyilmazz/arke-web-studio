@@ -1,4 +1,3 @@
-// The new-client form and the what-to-paste guide.
 import { addonLabel } from "./addons.js";
 import { api, ask, guarded, h, ICON, LANG_NAMES, svg, toast } from "./core.js";
 import { locale } from "./i18n.js";
@@ -31,7 +30,6 @@ export function slugify(name) {
     .slice(0, 40);
 }
 
-/** Uploads the chosen files into the new client's inbox and sets the logo. False when the logo could not be set. */
 async function uploadMedia(slug, logo, photos) {
   for (const file of [logo, ...photos].filter(Boolean)) {
     await guarded(() => api("PUT", `/api/clients/${slug}/inbox/${encodeURIComponent(file.name)}`, file, true));
@@ -55,7 +53,6 @@ async function uploadMedia(slug, logo, photos) {
   }
 }
 
-/** The last step: everything chosen so far in groups (each with a way back to its step), what is missing, the two buttons. */
 function reviewStep(box, f, submit, go) {
   const { name, industry, country, lang, pkg, library, media, info, hosting, pricing, deadline, kind } = f;
   const logo = media.logo();
@@ -70,7 +67,6 @@ function reviewStep(box, f, submit, go) {
       [
         ["Site türü", kind.label()],
         ["İşletme", `${name.value.trim()} (${industry.value.trim()})`, true],
-        // The option texts are already in the panel language.
         ["Ülke ve dil", `${country.selectedOptions[0]?.textContent}, ${lang.selectedOptions[0]?.textContent}`, true],
         ["Barındırma", LABEL_HOSTING[hosting.value()]],
         ...(library.select.value ? [["Başlangıç tasarımı", library.label()]] : []),
@@ -132,7 +128,6 @@ function reviewStep(box, f, submit, go) {
   );
 }
 
-/** The five steps: title, one line under it, the fields, which inputs must be valid, and the line in the left column. */
 function wizardSteps(f) {
   const { name, slug, industry, info, country, lang, kind, hosting, pkg, library, pricing, deadline, media, found, totalLine } = f;
   const { price } = pricing;
@@ -224,7 +219,6 @@ function wizardSteps(f) {
   ];
 }
 
-/** Saves the client, its business record and media; starts the first job when asked and the logo is in place. */
 async function saveClient(f, start) {
   const { name, slug, industry, info, country, lang, kind, hosting, pkg, library, pricing, deadline, media, currency } = f;
   const { price } = pricing;
@@ -254,16 +248,10 @@ async function saveClient(f, start) {
   const mediaOk = await uploadMedia(res.slug, media.logo(), media.photos());
   toast("Müşteri kaydedildi.");
   location.hash = `#/musteri/${res.slug}/duzenle`;
-  // Without the right logo no design job starts; the client page shows what to fix.
   if (!start || !mediaOk) return;
   await runAgent(res.slug, "create-site", { freeText: info.value.trim(), ...(library.select.value ? { libraryId: library.select.value } : {}) });
 }
 
-/**
- * New client, step by step: business, package and price, logo and photos, information, then a summary. Nothing is
- * saved and no resources are used until the last step, where the operator sees everything and decides whether the site
- * starts now or later. The left column shows the steps with what each holds so far, and what starting still needs.
- */
 export function renderNew() {
   const name = h("input", { type: "text", id: "nc-name", required: true, maxlength: 80, autocomplete: "off", placeholder: "ör. Mavi Kapı Fırın" });
   const slug = h("input", { type: "text", id: "nc-slug", required: true, maxlength: 40, pattern: "[a-z0-9][a-z0-9\\-]{1,38}[a-z0-9]", spellcheck: "false" });
@@ -307,7 +295,6 @@ export function renderNew() {
   const valid = (i) => steps[i].fields.every((x) => x.checkValidity());
   const go = (i) => {
     if (i < 0 || i >= steps.length) return;
-    // Forward only through valid steps; back is always allowed.
     for (let k = current; k < i; k++) {
       if (!valid(k)) {
         current = k;
@@ -393,9 +380,6 @@ export function renderNew() {
   return form;
 }
 
-// ---------------------------------------------------------------- what to paste
-
-/** What the agent can use from a pasted text. "need" = the site cannot be finished without it. */
 export const INFO_GROUPS = [
   {
     title: "İşletme",
@@ -470,7 +454,6 @@ export const INFO_TEMPLATE = [
   "Alan adı: ",
 ].join("\n");
 
-/** Collapsible checklist under a paste box, with a button that drops a fill-in template into it. */
 export function infoGuide(textarea, onChange) {
   const fill = () => {
     textarea.value = textarea.value.trim() ? `${textarea.value.trimEnd()}\n\n${INFO_TEMPLATE}` : INFO_TEMPLATE;

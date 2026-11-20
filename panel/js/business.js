@@ -1,4 +1,3 @@
-// Business tracking: price, payment, due date, costs and profit for one client.
 import { locale, t } from "./i18n.js";
 import { api, fmtTokens, guarded, h, PACKAGE_NAMES, toast } from "./core.js";
 import { addonsEditor } from "./addons.js";
@@ -12,7 +11,6 @@ export const CURRENCY_SIGNS = { TRY: "₺", GBP: "£", EUR: "€", USD: "$" };
 
 export const money = (n, cur) => `${CURRENCY_SIGNS[cur] || ""}${Number(n).toLocaleString(locale(), { maximumFractionDigits: 2 })}`;
 
-/** One line for a client card: price, payment and delivery date (red when late and unpaid). */
 export function businessLine(b) {
   if (!b) return null;
   const parts = [];
@@ -24,11 +22,9 @@ export function businessLine(b) {
     late = due < new Date() && b.payment !== "paid";
     parts.push(`Teslim ${due.toLocaleDateString(locale(), { day: "numeric", month: "short" })}`);
   }
-  // Each part is translated on its own: the joined line as a whole has no dictionary entry.
   return h("span", { class: `biz ${late ? "late" : ""} pay-${b.payment}`, text: parts.map((p) => t(p)).join(" · ") });
 }
 
-/** Price − own costs − agent cost, with what is missing for the calculation. */
 export function profitLine(p) {
   if (!p) return null;
   const agent = p.agentCost !== null ? money(p.agentCost, p.currency) : `$${p.agentUsd.toFixed(2)}`;
@@ -71,7 +67,6 @@ export function businessForm(d) {
     h("option", { value: "" }, "Varsayılan paket"),
     ...Object.entries(PACKAGE_NAMES).map(([k, v]) => h("option", { value: k, selected: b.budgetMode === k }, v)),
   );
-  // The operator's own costs for this client (same currency as the price): domain, stock photos, a form plan…
   const costRows = h("div", { class: "cost-rows" });
   const addCost = (c = { label: "", amount: "" }) => {
     const row = h(
@@ -84,8 +79,6 @@ export function businessForm(d) {
     costRows.append(row);
   };
   (b.costs || []).forEach((c) => addCost(c));
-  // Extras: a client from before extras existed has none recorded; the list is saved only once the operator touches it,
-  // so opening and saving the form never changes what the agent builds for that client.
   const mainLang = d.defaultLocale || (d.country === "TR" ? "tr" : "en");
   const extras = addonsEditor(b.addons || [], { prices: true, currencySign: CURRENCY_SIGNS[b.currency] || "", mainLang, idPrefix: "biz-ad" });
   let extrasTouched = Boolean(b.addons);
@@ -133,7 +126,6 @@ export function businessForm(d) {
           }),
         );
         if (r) {
-          // A package only changes how the next jobs run; the site as it is stays the same until a design job.
           const packageChanged = (b.budgetMode || "") !== bmode.value;
           toast(
             packageChanged

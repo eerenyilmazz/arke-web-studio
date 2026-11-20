@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-/* Client colours and fonts arrive as CSS variables on <html> (from design in site.config.json).
-   Nothing here names a client colour or font. */
 @theme inline {
   --color-primary: var(--c-primary);
   --color-on-primary: var(--c-on-primary);
@@ -20,7 +18,7 @@
     font-family: var(--f-body);
     background: var(--c-background);
     color: var(--c-text);
-    font-size: 106.25%; /* 17px body */
+    font-size: 106.25%;
     line-height: 1.65;
     -webkit-text-size-adjust: 100%;
   }

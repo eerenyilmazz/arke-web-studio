@@ -1,5 +1,3 @@
-// The person's own accounts (Ayarlar → Hesabım). Everyone uses the panel with their own Cloudflare account; the
-// token is typed once, checked with Cloudflare, kept encrypted on this computer and never shown again.
 import { api, ask, guarded, h, time, toast } from "./core.js";
 
 const TOKEN_PAGE = "https://dash.cloudflare.com/profile/api-tokens";
@@ -28,7 +26,6 @@ function steps() {
   );
 }
 
-/** Account ID + token fields; `onSaved` gets the new status. Nothing typed is kept in the page after saving. */
 function accountForm(onSaved, idPrefix) {
   const accountId = h("input", {
     id: `${idPrefix}-id`,
@@ -87,7 +84,6 @@ function statusLine(st) {
   );
 }
 
-/** Ayarlar → Hesabım: the Cloudflare account card. */
 export function accountCard() {
   const card = h("section", { class: "card stack account-card", id: "account-cloudflare" }, h("p", { class: "muted", text: "Yükleniyor…" }));
   const draw = (st) => {
@@ -146,7 +142,6 @@ export function accountCard() {
         text: "Herkes kendi hesabıyla yayın yapar. Token Cloudflare ile denenip bu bilgisayarda şifreli saklanır, bir daha gösterilmez ve agent'a hiçbir zaman verilmez.",
       }),
       statusLine(st),
-      // replaceChildren() prints a null as text, so the row is always a node (empty when there is no account).
       st?.configured ? h("div", { class: "row" }, testBtn, st.source === "panel" ? remove : null) : document.createDocumentFragment(),
       test,
       replace,
@@ -160,7 +155,6 @@ export function accountCard() {
   return card;
 }
 
-/** Asked at publish time when no account is set: resolves true once one is saved. */
 export function askAccount() {
   return new Promise((resolve) => {
     const dialog = h("dialog", { class: "ask-dialog account-dialog", "aria-labelledby": "acc-dlg-title" });

@@ -7,7 +7,6 @@ export type AssetKind = (typeof ASSET_KINDS)[number];
 
 type ImageType = "png" | "jpg" | "webp" | "avif" | "svg";
 
-/** Detects the real file type from its bytes; the extension the client used is ignored. */
 export function sniffImageType(bytes: Buffer): ImageType | null {
   if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
@@ -18,10 +17,6 @@ export function sniffImageType(bytes: Buffer): ImageType | null {
   return null;
 }
 
-/**
- * SVGs are code. Rather than trying to clean them, anything that can run script,
- * load external resources or abuse the XML parser is rejected outright.
- */
 const SVG_FORBIDDEN: ReadonlyArray<[RegExp, string]> = [
   [/<script[\s>]/i, "<script> element"],
   [/\son[a-z]+\s*=/i, "event-handler attribute (onload, onclick, …)"],
@@ -44,10 +39,6 @@ export interface SavedAsset {
   readonly bytes: number;
 }
 
-/**
- * Copies one file from the inbox into the client's assets folder after checking
- * size, real type and (for SVG) content. The caller has already confined both paths.
- */
 export function saveAsset(params: { sourceAbs: string; assetsDir: string; kind: AssetKind; name: string; maxBytes: number }): SavedAsset {
   const stat = lstatSync(params.sourceAbs, { throwIfNoEntry: false });
   if (!stat) throw new FactoryError("Source file not found in the inbox.", "Put the file in the inbox folder first.");

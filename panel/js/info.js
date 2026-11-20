@@ -1,4 +1,3 @@
-// The Müşteri Bilgileri tab: links, missing facts, texts, files and questionnaires.
 import { appPartsCard } from "./app-parts.js";
 import { MISSING_TR, tabBuild } from "./build-tab.js";
 import { businessForm } from "./business.js";
@@ -8,11 +7,7 @@ import { uploadCard } from "./media.js";
 import { portalCard } from "./portal.js";
 import { tabPublish } from "./publish-tab.js";
 
-// ---------------------------------------------------------------- tab: information
-
-/** What the agent knows: the texts on the site, the answers and files, and the optional questionnaire. */
 export async function tabInfo(body, d) {
-  // Sections one at a time, chosen from a row of tabs (no long scrolling page). The last one opened is remembered.
   const sections = [];
   const section = (key, title, sub) => {
     const el = h(
@@ -51,9 +46,7 @@ export async function tabInfo(body, d) {
     for (const b of nav.children) b.setAttribute("aria-selected", String(b.dataset.key === pick));
     try {
       localStorage.setItem(INFO_TAB_KEY, pick);
-    } catch {
-      /* private window */
-    }
+    } catch {}
   };
   nav.append(
     ...sections.map((x) => h("button", { type: "button", role: "tab", "data-key": x.key, id: `info-tab-${x.key}`, onclick: () => show(x.key) }, x.title)),
@@ -62,10 +55,7 @@ export async function tabInfo(body, d) {
   let first = "";
   try {
     first = localStorage.getItem(INFO_TAB_KEY) || "";
-  } catch {
-    /* private window */
-  }
-  // Without a remembered choice: publishing when the site waits for approval or is live, else the business details.
+  } catch {}
   const atPublishing =
     ["awaiting-visual-approval", "awaiting-production-approval", "ready-to-deploy", "live"].includes(d.status.stage) ||
     (d.status.stage === "awaiting-content-approval" && Boolean(d.status.lastBuild?.passed));
@@ -73,8 +63,6 @@ export async function tabInfo(body, d) {
   show(first);
 }
 const INFO_TAB_KEY = "arke-info-tab";
-
-// ---------------------------------------------------------------- tab: questions
 
 export function tabQuestions(body, d, { compact = false } = {}) {
   const slug = d.status.slug;
@@ -116,8 +104,6 @@ export function tabQuestions(body, d, { compact = false } = {}) {
     );
   }
 }
-
-// ---------------------------------------------------------------- tab: answers
 
 export async function tabAnswers(body, d, { compact = false } = {}) {
   const slug = d.status.slug;
@@ -166,7 +152,6 @@ export async function tabAnswers(body, d, { compact = false } = {}) {
   free.placeholder =
     "Müşterinin e-postasını, WhatsApp mesajını ya da kendi notlarını olduğu gibi yapıştır. Sıra, dil ve biçim önemli değil.\n\nÖr: Kuaför, adı Bella Hair. Kadın kesim 35£, boya 60£'dan başlıyor. Tel 07700 900123, Kingston'da. Renkleri pembe-gri olsun. Instagram @bellahair";
 
-  // DOM append() writes null as the text "null"; an empty string adds nothing visible.
   body.append(
     compact
       ? ""
@@ -219,8 +204,6 @@ export async function tabAnswers(body, d, { compact = false } = {}) {
     ),
   );
 }
-
-// ---------------------------------------------------------------- tab: content review
 
 export function tabContent(body, d) {
   const section = h("section", { class: "card content-view stack" });

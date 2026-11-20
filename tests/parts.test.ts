@@ -3,12 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-// The ready-made parts are plain JavaScript for Cloudflare Workers; they run in Node too (fetch, crypto.subtle).
-// @ts-expect-error plain JS module without types
+// @ts-expect-error
 import catalog from "../parts/app/catalog.js";
-// @ts-expect-error plain JS module without types
+// @ts-expect-error
 import { createApp, purge, verifyPassword } from "../parts/app/core.js";
-// @ts-expect-error plain JS module without types
+// @ts-expect-error
 import inbox from "../parts/app/inbox.js";
 import { readProductRecord, writeProductRecord, WORKER_FIRST, appWranglerConfig } from "../src/deploy/app.js";
 import { privacyProfile } from "../src/lib/client/privacy.js";
@@ -16,7 +15,6 @@ import { fileProblems } from "../src/lib/site/custom-site.js";
 import { hashAdminPassword, installParts, isFactorySiteScript, PARTS_DIR, SITE_PARTS_JS, workerSource } from "../src/parts/install.js";
 import { PRODUCTS } from "../src/products/registry.js";
 
-/** A small D1 stand-in over node:sqlite (prepare/bind/first/all/run/batch, as the parts use them). */
 function d1() {
   const db = new DatabaseSync(":memory:");
   for (const f of readdirSync(path.join(PARTS_DIR, "migrations")).sort()) db.exec(readFileSync(path.join(PARTS_DIR, "migrations", f), "utf8"));
@@ -99,7 +97,6 @@ describe("ready-made parts: the app Worker", () => {
     const wrong = { method: "POST", body: JSON.stringify({ password: "yanlis-parola" }), headers: { "Content-Type": "application/json" } };
     for (let i = 0; i < 5; i++) expect((await call("/api/admin/login", wrong)).status).toBe(401);
     expect((await call("/api/admin/login", wrong)).status).toBe(429);
-    // The right password is refused too while locked; another address is not affected.
     expect((await call("/api/admin/login", { ...wrong, body: JSON.stringify({ password: PASSWORD }) })).status).toBe(429);
     expect((await call("/api/admin/login", { ...wrong, body: JSON.stringify({ password: PASSWORD }), ip: "2.2.2.2" })).status).toBe(200);
   });
@@ -141,7 +138,7 @@ describe("ready-made parts: the app Worker", () => {
     expect(((await (await call("/api/catalog")).json()) as { items: unknown[] }).items).toHaveLength(2);
     await call(`/api/admin/catalog/categories/${cat.id}`, send(cookie, {}, "DELETE"));
     const after = (await (await call("/api/catalog")).json()) as { items: Array<{ category: string | null }> };
-    expect(after.items.map((i) => i.category)).toEqual([null, null]); // items stay, without the category
+    expect(after.items.map((i) => i.category)).toEqual([null, null]);
     expect((await call("/api/admin/catalog/items/999", send(cookie, {}, "DELETE"))).status).toBe(404);
   });
 
@@ -191,7 +188,7 @@ describe("ready-made parts: the app Worker", () => {
       });
       expect(urlencoded.status).toBe(201);
       const rows = env.DB.raw.prepare("SELECT COUNT(*) AS n FROM inbox").get() as { n: number };
-      expect(rows.n).toBe(10); // the honeypot entry was never stored
+      expect(rows.n).toBe(10);
       const cookie = await signIn();
       const list = (await (await call("/api/admin/inbox", { headers: { Cookie: cookie } })).json()) as {
         unread: number;
@@ -216,7 +213,6 @@ describe("ready-made parts: the app Worker", () => {
     await post({ name: "Ayşe Yılmaz", contact: "ayse@example.com", message: "Randevu almak istiyorum" });
     await post({ name: "Ayşe Y.", contact: "+90 534 985 63 19", message: "Fiyat?" });
     await post({ name: "Can", contact: "can@example.com", message: "Merhaba" });
-    // Rate limits never keep the visitor's address itself.
     const buckets = (env.DB.raw.prepare("SELECT bucket FROM rate_hits").all() as Array<{ bucket: string }>).map((r) => r.bucket);
     expect(buckets.length).toBeGreaterThan(0);
     expect(buckets.join(" ")).not.toContain("203.0.113.9");
@@ -225,24 +221,21 @@ describe("ready-made parts: the app Worker", () => {
     const get = (p: string) => call(p, { headers: { Cookie: cookie } });
     const info = (await (await get("/api/admin/privacy")).json()) as { law: string; requestDays: number; retentionDays: { messages: number } };
     expect(info).toMatchObject({ law: "KVKK", requestDays: 30, retentionDays: { messages: 365 } });
-    expect((await get("/api/admin/privacy/find?q=ay")).status).toBe(400); // too short to search safely
+    expect((await get("/api/admin/privacy/find?q=ay")).status).toBe(400);
     const byMail = (await (await get("/api/admin/privacy/find?q=AYSE@example.com")).json()) as { results: Array<{ id: number; part: string }> };
     expect(byMail.results).toHaveLength(1);
-    // A phone number matches without spaces or the plus sign.
     const byDigits = (await (await get("/api/admin/privacy/find?q=0534 985 63 19")).json()) as { results: Array<{ id: number; part: string }> };
     expect(byDigits.results).toHaveLength(1);
     const exported = await get("/api/admin/privacy/export?q=ay%C5%9Fe");
     expect(exported.headers.get("Content-Disposition")).toContain("attachment");
     expect(((await exported.json()) as { records: unknown[] }).records).toHaveLength(2);
 
-    // Erasing needs a session and a request from the site, like every change.
     const items = [...byMail.results, ...byDigits.results].map((r) => ({ part: r.part, id: r.id }));
     expect((await call("/api/admin/privacy/erase", { method: "POST", body: JSON.stringify({ items }) })).status).toBe(401);
     const erased = (await (await call("/api/admin/privacy/erase", send(cookie, { items }))).json()) as { erased: number };
     expect(erased.erased).toBe(2);
     expect(env.DB.raw.prepare("SELECT name FROM inbox").all()).toEqual([{ name: "Can" }]);
 
-    // The daily clean-up deletes what is past retention and logs only how many.
     env.DB.raw.prepare("UPDATE inbox SET created_at = ?").run(new Date(Date.now() - 400 * 86_400_000).toISOString());
     await post({ name: "Yeni", contact: "yeni@example.com", message: "x" }, "198.51.100.1");
     expect(await purge(env, [inbox])).toBe(1);
@@ -293,7 +286,6 @@ describe("ready-made parts: installing into a client", () => {
       secrets: ["ADMIN_PASSWORD_HASH", "SESSION_SECRET"],
       optionalSecrets: ["NOTIFY_WEBHOOK_URL"],
     });
-    // Idempotent: nothing is rewritten the second time.
     expect(installParts(shop, PRODUCTS.booking).written).toEqual([]);
     expect(workerSource([])).toContain("parts: []");
   });
@@ -330,7 +322,6 @@ describe("ready-made parts: installing into a client", () => {
       resources: {},
     });
     expect(cfg.assets.run_worker_first).toEqual([...WORKER_FIRST]);
-    // Türkiye: KVKK, no EU region; the retention reaches the Worker.
     expect(cfg.r2_buckets?.[0]).not.toHaveProperty("jurisdiction");
     expect(cfg.vars).toMatchObject({ ARKE_PRIVACY_LAW: "KVKK", ARKE_RETENTION_ORDERS_DAYS: String(3 * 365) });
   });
@@ -347,6 +338,6 @@ describe("ready-made parts: installing into a client", () => {
     const h = hashAdminPassword(PASSWORD);
     expect(h).toMatch(/^pbkdf2-sha256\$100000\$/);
     expect(h).not.toContain(PASSWORD);
-    expect(hashAdminPassword(PASSWORD)).not.toBe(h); // salted
+    expect(hashAdminPassword(PASSWORD)).not.toBe(h);
   });
 });

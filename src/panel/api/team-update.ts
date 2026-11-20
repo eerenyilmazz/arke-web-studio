@@ -6,7 +6,6 @@ import { isClientSlug, remoteClients, safeRemote, syncTeam, teamStatus, validRem
 import { applyUpdate, checkForUpdate, type Runner, updateProgress } from "../updater.js";
 import { type ApiDeps, type Route, JSON_LIMIT, SLUG } from "./common.js";
 
-/** Updating Arke Web Studio from the panel, and team sharing of clients through one Git repository. */
 export const teamUpdateRoutes: Route[] = [
   { method: "GET", pattern: /^\/api\/update$/, handler: getUpdate },
   { method: "POST", pattern: /^\/api\/update$/, handler: postUpdate },
@@ -49,7 +48,6 @@ async function getTeam(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse
   sendJson(res, 200, { ...status, profileName: me(deps).name });
 }
 
-/** Shares a client with the team again, or keeps it on this panel only. Nothing is sent or deleted here. */
 async function putTeamClient(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, params: string[]): Promise<void> {
   const slug = params[0] ?? "";
   if (!isClientSlug(slug)) throw new HttpError(400, "Geçersiz müşteri adı.");
@@ -76,7 +74,6 @@ async function putTeam(deps: ApiDeps, req: IncomingMessage, res: ServerResponse)
 }
 
 function deleteTeam(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse): void {
-  // Only this panel stops syncing; the team repository and every local client stay as they are.
   writeSettings(deps.factory, { team: { remote: "" } });
   sendJson(res, 200, { remote: null });
 }

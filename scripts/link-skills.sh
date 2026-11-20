@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Copies the UI UX Pro Max skills from the pinned vendor checkout into .claude/skills/, next to the
-# skills that ship with the factory (impeccable, taste-skill), so the agent can load all of them.
-# Safe to run again: it only replaces the copied folders. update.sh and setup-wsl.sh run it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SRC="vendor/ui-ux-pro-max/.claude/skills"

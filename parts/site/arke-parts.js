@@ -1,13 +1,3 @@
-/* Arke Web Studio ready-made part: the site side of the catalogue and the inbox forms (js/arke-parts.js).
-   Factory-owned: replaced by the factory at every build; the agent places the markup and never edits this file.
-
-   Catalogue:  <div data-arke-catalog [data-category="slug"] [data-limit="6"]>
-                 <button data-arke-filter="">All</button> <button data-arke-filter="slug">…</button>   (optional)
-                 <template data-arke-item> …elements with data-field="name|description|price|image|category|duration"… </template>
-                 <p data-arke-empty hidden>…</p>
-               </div>
-   Form:       <form data-arke-inquiry [data-sent="…"] [data-error="…"]> name, contact, [subject], [message] fields,
-               a submit button and <p data-arke-status role="status"></p> </form>                                   */
 (() => {
   "use strict";
   const lang = document.documentElement.lang || "tr";

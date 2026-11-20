@@ -1,6 +1,3 @@
-// English wording of the panel, keyed by the Turkish source text (the panel is written in Turkish).
-// "patterns" hold texts with variable parts: {} in the Turkish text matches anything and is put back, in order,
-// where {} stands in the English. Missing entries simply stay Turkish. Generated once, then edited by hand.
 export const EN = {
   exact: {
     "Yönetim ekranı İngilizce açılır; müşteri ekrandaki düğmeyle Türkçe ve İngilizce arasında geçebilir.":

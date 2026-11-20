@@ -14,7 +14,6 @@ import { readHistory } from "../history.js";
 import { serialiseJob } from "../jobs.js";
 import { type ApiDeps, type Route, JSON_LIMIT } from "./common.js";
 
-/** Panel-wide endpoints: jobs, settings, usage, profit, backups, Cloudflare status and meta. */
 export const systemRoutes: Route[] = [
   { method: "GET", pattern: /^\/api\/profit$/, handler: (d, _r, res) => sendJson(res, 200, profitSummary(d.factory)) },
   {
@@ -78,7 +77,6 @@ export const systemRoutes: Route[] = [
     },
   },
   { method: "GET", pattern: /^\/api\/products$/, handler: (_d, _r, res) => sendJson(res, 200, { products: productList() }) },
-  // The person's own Cloudflare account (Ayarlar → Hesabım): only a masked summary ever leaves this process.
   { method: "GET", pattern: /^\/api\/account$/, handler: (_d, _r, res) => sendJson(res, 200, { cloudflare: cloudflareAccountStatus() }) },
   { method: "PUT", pattern: /^\/api\/account\/cloudflare$/, handler: saveAccount },
   {
@@ -112,7 +110,6 @@ function meta(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse): void {
   sendJson(res, 200, { locales: LOCALES, running: deps.jobs.running() ? serialiseJob(deps.jobs.running()!, 0) : null, typicalSeconds: typicalSeconds(deps) });
 }
 
-/** Rough time a job of each kind takes here: median of recent successful runs across clients, else a default. */
 const DEFAULT_SECONDS: Readonly<Record<string, number>> = {
   "create-site": 900,
   "upgrade-template": 900,
@@ -161,13 +158,11 @@ function cancelJob(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [i
   sendJson(res, 200, { cancelled: deps.jobs.cancel(id!) });
 }
 
-/** Cloudflare's answer for an account (the given one, or the one in use). */
 function checkCloudflare(d: ApiDeps, account: { token: string; accountId: string } | null) {
   if (account && d.verifyCloudflare) return d.verifyCloudflare(account);
   return tools.cloudflareTest(d.factory, account);
 }
 
-/** Saves the person's Cloudflare account only after Cloudflare accepts it; the token is never sent back. */
 async function saveAccount(d: ApiDeps, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const body = await readJsonBody(req, JSON_LIMIT);
   let account: { token: string; accountId: string };

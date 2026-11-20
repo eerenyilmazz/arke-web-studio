@@ -14,7 +14,7 @@ Load the script once per page that uses a part: `<script src="/js/arke-parts.js"
 
 ```html
 <section data-arke-catalog data-category="tatlilar" data-limit="6">
-  <div class="filters">                         <!-- optional -->
+  <div class="filters">
     <button type="button" data-arke-filter="">Tümü</button>
     <button type="button" data-arke-filter="tatlilar">Tatlılar</button>
   </div>
@@ -32,7 +32,7 @@ Load the script once per page that uses a part: `<script src="/js/arke-parts.js"
 
 - You design the `<template>` freely. Fields: `name`, `description`, `price` (formatted for the page language), `image`, `category`, `duration` (services, in minutes). An empty field hides itself; an item without an image drops its `<img>`.
 - The rendered items go into one wrapper `<div>` after the template. `data-list-class` sets that wrapper's class, so it is your grid.
-- `data-category` (a category slug) and `data-limit` are optional. Filter buttons get `aria-pressed`; style `[aria-pressed="true"]`.
+- `data-category` (a category slug), `data-limit` and the filter buttons are optional. Filter buttons get `aria-pressed`; style `[aria-pressed="true"]`.
 - Always write the empty state (`data-arke-empty`) in the page language. It also shows when the catalogue cannot load.
 - Style the loading moment with CSS, e.g. a min-height on the wrapper. No skeleton scripts.
 
@@ -42,14 +42,14 @@ Load the script once per page that uses a part: `<script src="/js/arke-parts.js"
 <form data-arke-inquiry data-sent="Teşekkürler, size döneceğiz." data-error="Gönderilemedi, lütfen arayın.">
   <label>Adınız <input name="name" required maxlength="120" autocomplete="name"></label>
   <label>Telefon veya e-posta <input name="contact" required maxlength="160"></label>
-  <label>Konu <input name="subject" maxlength="160"></label>            <!-- optional -->
+  <label>Konu <input name="subject" maxlength="160"></label>
   <label>Mesajınız <textarea name="message" maxlength="4000"></textarea></label>
   <button type="submit">Gönder</button>
   <p data-arke-status role="status"></p>
 </form>
 ```
 
-- Use only these field names: `name`, `contact`, `subject`, `message`. Write `data-sent` and `data-error` in the page language.
+- Use only these field names: `name`, `contact`, `subject` (optional), `message`. Write `data-sent` and `data-error` in the page language.
 - Do not add an `action` attribute: the script sends the form.
 - The form gets `data-state="sent"` or `data-state="error"`; style those states.
 - Keep the phone, e-mail and WhatsApp buttons next to the form.

@@ -1,4 +1,3 @@
-// Archived clients: see them, bring one back, or delete it for good.
 import { api, ask, guarded, h, time, toast } from "./core.js";
 import { loadClients, render } from "./router.js";
 

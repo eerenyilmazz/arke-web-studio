@@ -1,5 +1,3 @@
-/* Generated from schema/content.schema.json by scripts/gen-types.mjs. Do not edit. */
-
 export interface Content {
   tagline: string;
   hero: {
@@ -11,10 +9,6 @@ export interface Content {
     title: string;
     body: string;
   };
-  /**
-   * @minItems 1
-   * @maxItems 12
-   */
   services: [
     {
       title: string;
@@ -77,23 +71,14 @@ export interface Content {
         | "star";
     }[]
   ];
-  /**
-   * @maxItems 24
-   */
   gallery?: {
     src: string;
     alt: string;
   }[];
-  /**
-   * @maxItems 8
-   */
   testimonials?: {
     quote: string;
     author: string;
   }[];
-  /**
-   * @maxItems 12
-   */
   faq?: {
     question: string;
     answer: string;
@@ -102,16 +87,10 @@ export interface Content {
     title: string;
     intro: string;
   };
-  /**
-   * @maxItems 6
-   */
   process?: {
     title: string;
     description: string;
   }[];
-  /**
-   * @maxItems 4
-   */
   highlights?: {
     title: string;
     text: string;

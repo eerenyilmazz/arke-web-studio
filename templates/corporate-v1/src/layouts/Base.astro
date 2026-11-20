@@ -13,7 +13,6 @@ interface Props {
   readonly ctx: PageContext;
   readonly title: string;
   readonly description: string;
-  /** Page is not one of the site's pages (404): no canonical, no alternates. */
   readonly standalone?: boolean;
 }
 const { ctx, title, description, standalone = false } = Astro.props;

@@ -21,6 +21,7 @@ These files are the single source of the rules. A job's prompt names the files t
 | `rules/custom/build.md` | Writing the site, factory parts, languages, layout hygiene, build and fix |
 | `rules/custom/changes.md` | Design proposals and later changes |
 | `rules/products/<kind>.md` | Per kind of site: its pages and what each holds (`showcase.md` today) |
+| `rules/site-kit.md` | The factory's site kit on every custom site: `css/base.css`, `js/kit.js`, `js/motion.js` |
 | `rules/parts.md` | App sites (e-commerce, booking, restaurant): placing the factory's ready-made parts |
 | `rules/markets.md` | Per market: language, spelling, currency, formats, legal pages and privacy law |
 | `rules/privacy.md` | Privacy notices (KVKK, UK GDPR, GDPR): the facts to state and the templates |
@@ -100,6 +101,9 @@ The same tools work in a Claude Code session in this folder:
   client sites or anywhere outside this repository. Client sites get only their own pages and the installed parts.
 - **No impersonation.** Never build a site that pretends to be a real business the operator does not work for.
   Test data uses fictional businesses.
+- **No comments in code.** Write no comments in anything you write: client sites (HTML, CSS, JS, SVG) and, when you
+  work on this repository, the factory's own code. Names and small functions explain the code; reasons go in the
+  commit message, the CHANGELOG or `docs/`. Only tool directives stay (`biome-ignore`, `@ts-expect-error`).
 
 ## Writing content
 

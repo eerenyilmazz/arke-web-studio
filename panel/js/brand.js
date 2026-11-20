@@ -1,10 +1,7 @@
-// Brand board (Marka Kimliği).
 import { api, ask, guarded, h, isBusy, nameLang, printDoc, toast } from "./core.js";
 import { runAgent } from "./jobs.js";
 import { libraryControls } from "./library.js";
 import { conceptsCard } from "./concepts.js";
-
-// ---------------------------------------------------------------- brand board (Marka Atölyesi)
 
 export const PALETTE_TR = { primary: "Ana renk", secondary: "İkincil", accent: "Vurgu", background: "Zemin", text: "Yazı" };
 
@@ -19,13 +16,11 @@ export const FONT_NAME = /^[A-Za-z0-9 ]{2,60}$/;
 
 export const HEX6 = /^#[0-9a-f]{6}$/i;
 
-/** Relative luminance, to pick readable text on a brand colour. */
 export function luminance(hex) {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 
-/** Dark or light text, whichever has the higher contrast on this colour. */
 export function inkOn(hex) {
   const l = luminance(hex);
   const dark = (l + 0.05) / (luminance("#151719") + 0.05);
@@ -33,7 +28,6 @@ export function inkOn(hex) {
   return dark >= light ? "#151719" : "#F4F3EF";
 }
 
-/** Loads the brand's Google Fonts into the panel (names are checked: letters, digits and spaces only). */
 export function loadBoardFonts(names) {
   const families = [...new Set(names.filter((n) => typeof n === "string" && FONT_NAME.test(n)))];
   if (!families.length) return;
@@ -44,14 +38,8 @@ export function loadBoardFonts(names) {
 
 export const fontStack = (name, fallback) => (typeof name === "string" && FONT_NAME.test(name) ? `"${name}", ${fallback}` : fallback);
 
-/**
- * The signature demo, written by the agent, runs in a sandboxed frame: scripts yes, same origin no (it cannot
- * read the panel, its cookie or its API), and a CSP that blocks every network request except Google Fonts.
- */
 export function signatureFrame(html, title) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:">`;
-  // The policy goes first, before anything in the file (a script placed before <head> would otherwise run
-  // without it); the browser moves the meta into <head> itself.
   const doc = `<!doctype html>${csp}${html.replace(/^\s*<!doctype[^>]*>/i, "")}`;
   return h("iframe", { class: "sig-frame", title, sandbox: "allow-scripts", referrerpolicy: "no-referrer", srcdoc: doc });
 }
@@ -62,7 +50,6 @@ export function boardLabel(text) {
 
 const TRIGGER_TR = { load: "açılışta", scroll: "kaydırınca", hover: "üstüne gelince", pointer: "fareyle", click: "tıklayınca" };
 
-/** Everything the board shows, worked out once from the /brand response (custom brand or template config). */
 function brandView(b) {
   const custom = b.source === "custom";
   const brand = b.brand || {};
@@ -86,7 +73,6 @@ function brandView(b) {
     bodyFont: fontStack(fonts.body, "Manrope Variable, sans-serif"),
     monoFont: fontStack(mono, "ui-monospace, monospace"),
     main: palette[0]?.hex || "#F58255",
-    // The client's own logo wins over a drawn one; both are shown as images (nothing in them can run).
     logoUri: b.clientLogo || (b.logoSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.logoSvg)}` : null),
     missing: custom ? b.missing.map((m) => BOARD_MISSING_TR.find(([re]) => re.test(m))?.[1] || "Marka temeli") : [],
     signature,
@@ -275,7 +261,6 @@ function boardActions(v, slug) {
   );
 }
 
-/** Notes above the board: what is missing, or why a template site has no brand of its own; who drew the logo. */
 function boardNotes(v, b, slug) {
   const notice =
     v.custom && v.missing.length > 0

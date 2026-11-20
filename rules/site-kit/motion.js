@@ -1,30 +1,3 @@
-/*
- * Arke Web Studio motion kit (provided by the factory; do not rewrite it). Load it where motion is used:
- *   <script src="/js/motion.js" defer></script>
- * Tested parts to compose the signature motion and the supporting animations from, instead of writing them anew.
- *
- * Call it from your own script after the kit has loaded:
- *   document.addEventListener("DOMContentLoaded", function () { ArkeMotion.sequence([...]); });
- * brand/signature.html may load this file too (the only script file it may use; everything else inline).
- *
- * ArkeMotion.sequence(steps, root?) plays a storyboard with the Web Animations API, beat by beat like the design plan:
- *   ArkeMotion.sequence([
- *     { target: ".mark-base", keyframes: [{ transform: "scaleY(0)" }, { transform: "none" }], at: 0, duration: 500, easing: ArkeMotion.ease.out },
- *     { target: ".mark-line", draw: true, at: 300, duration: 700 },
- *     { target: ".headline .word", keyframes: [{ opacity: 0, transform: "translateY(0.6em)" }, { opacity: 1, transform: "none" }], at: 700, duration: 450, stagger: 60 },
- *   ]);
- *   `target` is a selector (all matches) or an element; `draw: true` draws an SVG stroke; `stagger` delays each match.
- *   Returns a Promise that resolves when the last beat ends. Under reduced motion every target jumps to its end.
- *
- * Declarative parts (start when the element comes into view):
- *   data-reveal="up|down|left|right|fade|scale|clip"  [data-delay="ms"]; a parent with data-stagger="ms" spaces its children
- *   data-draw   on an SVG path/line/polyline/circle/rect: draws the stroke  [data-duration] [data-delay]
- *   data-split="words|chars": splits the text and reveals it in order  [data-stagger]
- *   data-scene: sets --p from 0 to 1 while the element crosses the screen; use it in CSS, e.g.
- *               transform: translateY(calc((1 - var(--p)) * 40px)) rotate(calc(var(--p) * 8deg));
- *   data-count="1250": counts up to the number (only for real figures)  [data-duration]
- * Easing presets: ArkeMotion.ease.out, .inOut, .spring (also as CSS variables --ease-out, --ease-in-out, --ease-spring in base.css).
- */
 (function () {
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var ease = {
@@ -81,7 +54,6 @@
     return Promise.all(ends);
   }
 
-  // ---- declarative parts
   function splitText(el) {
     var mode = el.getAttribute("data-split") === "chars" ? "chars" : "words";
     var gap = Number(el.getAttribute("data-stagger")) || (mode === "chars" ? 25 : 60);

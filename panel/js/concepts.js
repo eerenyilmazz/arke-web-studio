@@ -1,8 +1,6 @@
-// Design concepts: three brand proposals from the agent as cards; choosing one builds the site with it.
 import { api, ask, h, isBusy } from "./core.js";
 import { runAgent } from "./jobs.js";
 
-/** Three brand proposals from the agent, shown as cards; choosing one builds the site with it. */
 export function conceptsCard(d) {
   const slug = d.status.slug;
   const busy = isBusy();
@@ -32,7 +30,6 @@ export function conceptsCard(d) {
         ...options.map((o) => {
           const b = o.brand || {};
           const colours = Object.entries(b.palette || {}).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(String(v)));
-          // The logo is shown as an image (data URI): nothing in it can run in the panel.
           const logo = o.logoSvg
             ? h("img", {
                 class: "concept-logo",

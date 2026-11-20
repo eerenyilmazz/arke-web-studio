@@ -1,9 +1,3 @@
-/**
- * Read-only factory report: npm run report -- [folder] [--no-network]
- *
- * Writes arke-report-<date>.md into the folder (default: the current folder) and prints a short summary. Token and
- * secret values are never written. --no-network skips the live checks of published addresses and the portal.
- */
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { loadFactoryConfig } from "../config.js";

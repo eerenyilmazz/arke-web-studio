@@ -23,7 +23,7 @@ describe("corporate-v2 fields", () => {
     const config = JSON.parse(readFileSync(paths.config, "utf8"));
     expect(config.design.personality).toBe("friendly");
     expect(config.design.motif).toBe("jar");
-    expect(config.design.palette).toBeTruthy(); // the rest of design is kept
+    expect(config.design.palette).toBeTruthy();
     expect(() => tools.updateClientConfig(f, { slug: SLUG, patch: { design: { motif: "pickle" } } })).toThrow();
     expect(() => tools.updateClientConfig(f, { slug: SLUG, patch: { design: { personality: "loud" } } })).toThrow();
   });
@@ -163,10 +163,8 @@ describe("taking a site off Cloudflare (panel only)", () => {
       expect(r).toMatchObject({ worker: "arke-off-co-preview", alreadyRemoved: false });
       expect(calls[0]!.args.slice(1)).toEqual(["delete", "arke-off-co-preview", "--force"]);
       expect(calls[0]!.env?.CLOUDFLARE_API_TOKEN).toBe("test-token");
-      // The preview link is no longer shown as published.
       expect(existsSync(paths.lastDeploy)).toBe(false);
 
-      // Already deleted in the dashboard: that is the wanted end state, not an error.
       const gone = (async () => ({ code: 1, stdout: "", stderr: "This Worker does not exist on your account. [code: 10007]" })) as unknown as Parameters<
         typeof tools.undeploy
       >[2];

@@ -1,15 +1,9 @@
-/* Generated from schema/site.config.schema.json by scripts/gen-types.mjs. Do not edit. */
-
 export interface SiteConfig {
   schemaVersion: 1;
   slug: string;
   template: string;
   i18n: {
     defaultLocale: "en" | "tr" | "de" | "fr" | "es" | "it" | "pl" | "ar";
-    /**
-     * @minItems 1
-     * @maxItems 3
-     */
     locales: [
       "en" | "tr" | "de" | "fr" | "es" | "it" | "pl" | "ar",
       ...("en" | "tr" | "de" | "fr" | "es" | "it" | "pl" | "ar")[]
@@ -25,13 +19,7 @@ export interface SiteConfig {
   brief: {
     audience: string;
     tone: "formal" | "friendly" | "premium" | "energetic" | "calm";
-    /**
-     * @maxItems 5
-     */
     references?: string[];
-    /**
-     * @maxItems 10
-     */
     avoid?: string[];
   };
   brand: {
@@ -80,17 +68,11 @@ export interface SiteConfig {
       | "none";
     darkMode?: "auto" | "off";
   };
-  /**
-   * @minItems 1
-   */
   pages: [
     "home" | "about" | "services" | "gallery" | "contact",
     ...("home" | "about" | "services" | "gallery" | "contact")[]
   ];
   sections: {
-    /**
-     * @minItems 1
-     */
     [k: string]: [
       (
         | "hero"

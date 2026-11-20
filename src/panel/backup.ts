@@ -6,15 +6,9 @@ import { promisify } from "node:util";
 import type { FactoryConfig } from "../config.js";
 import { readSettings } from "./settings.js";
 
-/**
- * Backups of everything the operator cannot rebuild: client folders (with their version history), the design library
- * and the panel settings, as one .tar.gz in a folder the operator chose (e.g. a OneDrive folder). The inbox is included
- * because uploads may not be saved yet. Old backups beyond KEEP are removed; nothing else is ever deleted.
- */
 const run = promisify(execFile);
 const PREFIX = "arke-web-studio-yedek-";
 const KEEP = 10;
-/** After jobs: at most one automatic backup in this window. */
 const AUTO_MIN_INTERVAL_MS = 30 * 60 * 1000;
 let lastAuto = 0;
 let running: Promise<BackupResult> | null = null;
@@ -25,7 +19,6 @@ export interface BackupResult {
   readonly at: string;
 }
 
-/** The backup folder must be an existing absolute directory outside the client folders. */
 export function checkBackupDir(dir: string, factory: FactoryConfig): string {
   if (!dir) throw new Error("Önce Ayarlar'dan bir yedek klasörü seç.");
   if (!path.isAbsolute(dir)) throw new Error("Yedek klasörü tam yol olmalı (ör. /mnt/c/Users/<kullanıcı>/OneDrive/Yedek).");
@@ -46,7 +39,6 @@ export function listBackups(dir: string): BackupResult[] {
     .sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** yyyymmdd-hhmm in the machine's own time, so the file name matches the time the panel shows. */
 export function localStamp(d: Date): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}`;
@@ -83,13 +75,7 @@ export async function backupNow(factory: FactoryConfig): Promise<BackupResult> {
   }
 }
 
-/** Called when a job ends: backs up quietly when a folder is set and the last backup is old enough. */
-export function autoBackup(
-  factory: FactoryConfig,
-  log: (msg: string) => void = () => {
-    /* silent unless the caller passes a logger */
-  },
-): void {
+export function autoBackup(factory: FactoryConfig, log: (msg: string) => void = () => undefined): void {
   if (!readSettings(factory).backupDir || Date.now() - lastAuto < AUTO_MIN_INTERVAL_MS) return;
   backupNow(factory).then(
     (r) => log(`Yedek alındı: ${r.file}`),
@@ -99,7 +85,6 @@ export function autoBackup(
 
 export interface BackupCheck {
   readonly ok: boolean;
-  /** Clients found in the backup (folders with a readable site.config.json). */
   readonly clients: string[];
   readonly files: number;
   readonly problems: string[];
@@ -107,7 +92,6 @@ export interface BackupCheck {
 
 const BACKUP_NAME = /^arke-web-studio-yedek-[0-9-]+\.tar\.gz$/;
 
-/** A backup file in the chosen folder, by name only (no paths from the request). */
 function backupPath(factory: FactoryConfig, file: string): string {
   if (!BACKUP_NAME.test(file)) throw new Error("Geçersiz yedek adı.");
   const full = path.join(checkBackupDir(readSettings(factory).backupDir, factory), file);
@@ -119,7 +103,6 @@ function countFiles(dir: string): number {
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).length;
 }
 
-/** Looks at an extracted backup: the clients folder, each client's config, the settings file. */
 function inspect(root: string, clientsName: string): BackupCheck {
   const problems: string[] = [];
   const clientsDir = path.join(root, clientsName);
@@ -140,10 +123,6 @@ function inspect(root: string, clientsName: string): BackupCheck {
   return { ok: problems.length === 0, clients: clients.sort(), files: countFiles(root), problems };
 }
 
-/**
- * Proves a backup can be restored: unpacks it into a temporary folder, checks every client in it, and removes the
- * folder again. Nothing in the real client folders is touched.
- */
 export async function verifyBackup(factory: FactoryConfig, file: string): Promise<BackupCheck> {
   const archive = backupPath(factory, file);
   const tmp = mkdtempSync(path.join(os.tmpdir(), "arke-backup-check-"));
@@ -157,10 +136,6 @@ export async function verifyBackup(factory: FactoryConfig, file: string): Promis
   }
 }
 
-/**
- * Unpacks a backup into a NEW folder (it must not exist), never over the current clients. To switch to the
- * restored copy, the operator renames the folders themselves (the README explains it); until then nothing changes.
- */
 export async function restoreBackup(factory: FactoryConfig, archive: string, target: string): Promise<BackupCheck & { folder: string }> {
   const dest = path.resolve(target);
   if (existsSync(dest)) throw new Error("Hedef klasör zaten var. Var olan hiçbir şeyin üzerine yazılmaz; yeni bir klasör adı ver.");

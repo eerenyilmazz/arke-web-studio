@@ -16,7 +16,6 @@ export function sendJson(res: ServerResponse, status: number, body: unknown): vo
   res.end(text);
 }
 
-/** Reads the request body up to `limit` bytes; larger bodies are rejected before they fill memory. */
 export async function readBody(req: IncomingMessage, limit: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -39,7 +38,6 @@ export async function readJsonBody(req: IncomingMessage, limit: number): Promise
   }
 }
 
-/** Errors the operator can act on keep their message; anything else is logged and shown generically. */
 export function sendError(res: ServerResponse, error: unknown): void {
   if (error instanceof HttpError) return sendJson(res, error.status, { error: error.message });
   if (error instanceof FactoryError) return sendJson(res, 400, { error: error.message, hint: error.hint });

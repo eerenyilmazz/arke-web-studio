@@ -1,7 +1,3 @@
-/**
- * Writes schema/*.schema.json from the Zod definitions.
- * The JSON files exist only for editors and templates; Zod stays the source of truth.
- */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";

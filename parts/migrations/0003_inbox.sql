@@ -1,5 +1,3 @@
--- Arke Web Studio ready-made part: notifications inbox (form messages, later orders and bookings).
--- Factory-owned; never edited once applied.
 CREATE TABLE IF NOT EXISTS inbox (
   id INTEGER PRIMARY KEY,
   kind TEXT NOT NULL,

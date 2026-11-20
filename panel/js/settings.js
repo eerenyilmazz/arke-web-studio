@@ -1,4 +1,3 @@
-// Settings page: sections, navigation and which cards each section shows (the cards live in settings-*.js).
 import { api, copyButton, guarded, h, ICON, svg, toast } from "./core.js";
 import { askNotifyPermission, chime } from "./jobs.js";
 import { portalSettingsCard } from "./portal.js";
@@ -8,9 +7,6 @@ import { teamCard, updateCard } from "./team-update.js";
 import { agentsCard, budgetCard, profitSettingsCard, webResearchCard } from "./settings-usage.js";
 import { backupCard, languageCard, senderCard } from "./settings-general.js";
 
-// ---------------------------------------------------------------- settings: publishing setup
-
-/** Settings: the person's own account first, then general, usage, publishing and backups. Secrets are never shown. */
 export async function renderSettings() {
   const st = await guarded(() => api("GET", "/api/cloudflare"));
   const ok = (b) => h("span", { class: `badge ${b ? "ok" : "warn"}`, text: b ? "tamam" : "eksik" });
@@ -111,7 +107,6 @@ export async function renderSettings() {
       h("button", { class: "btn btn-sm", type: "button", onclick: () => chime(true) }, "Sesi Dene"),
     ),
   );
-  // One section at a time (the nav works as tabs); the last one opened is remembered in this browser.
   const showTab = (id) => {
     const groups = page.querySelectorAll(".settings-group");
     const known = [...groups].some((g) => g.id === `ayar-${id}`);
@@ -123,9 +118,7 @@ export async function renderSettings() {
     }
     try {
       localStorage.setItem(TAB_KEY, tab);
-    } catch {
-      /* private window: the first tab opens next time */
-    }
+    } catch {}
   };
   const page = h(
     "div",
@@ -153,7 +146,6 @@ export async function renderSettings() {
       ),
     ),
   );
-  // Links inside the page to another section (e.g. "(Hesabım)") open that tab.
   page.addEventListener("click", (e) => {
     const a = e.target.closest?.('a[href^="#ayar-"]');
     if (!a || nav.contains(a)) return;
@@ -164,24 +156,17 @@ export async function renderSettings() {
   let first = "hesap";
   try {
     first = localStorage.getItem(TAB_KEY) || "hesap";
-  } catch {
-    /* private window */
-  }
+  } catch {}
   showTab(first);
   return page;
 }
 const TAB_KEY = "arke-settings-tab";
 const RAIL_QUERY = "(min-width: 861px)";
 
-/**
- * On wide screens the section list sits in the main menu, under "Ayarlar", so there is one navigation column; on
- * phones (where the main menu is a single bar) it stays at the top of the page. The router removes it on leaving.
- */
 function placeNav(nav, page) {
   const media = window.matchMedia(RAIL_QUERY);
   const place = () => {
     const anchor = document.querySelector('.main-nav a[data-nav="settings"]');
-    // A list left by an earlier draw of the page goes.
     for (const other of document.querySelectorAll(".main-nav .settings-nav")) if (other !== nav) other.remove();
     if (media.matches && anchor) {
       nav.classList.add("in-rail");
@@ -192,7 +177,6 @@ function placeNav(nav, page) {
     }
   };
   media.addEventListener("change", () => (page.isConnected ? place() : nav.remove()));
-  // The page is put on screen by the router after this returns; wait for it (a few frames at most).
   const whenShown = (tries = 0) => {
     if (page.isConnected) place();
     else if (tries < 30) requestAnimationFrame(() => whenShown(tries + 1));
@@ -235,17 +219,12 @@ const SECTION_NOTES = {
   guncelleme: "Arke Web Studio sürümü ve güncellemeler.",
 };
 
-/** Is this element an action row (only buttons, perhaps a status line)? Those become the panel's footer. */
 const isActions = (el) =>
   el.tagName === "DIV" &&
   el.children.length > 0 &&
   [...el.children].every((c) => c.matches("button, .btn, a.btn, label.btn, span, input[type=file]")) &&
   el.querySelector("button, .btn");
 
-/**
- * Gives a settings card a header (title, note, badge), a body and a footer for its buttons, without changing what the
- * card does: its nodes are moved, never rebuilt. Cards that redraw themselves later are restructured again.
- */
 function asPanel(card, sectionTitle) {
   card.classList.add("set-panel");
   const shape = () => {
@@ -254,7 +233,6 @@ function asPanel(card, sectionTitle) {
     while (items.length && (items[0].tagName === "H2" || (items[0].matches(".row, div") && items[0].querySelector(":scope > h2")))) head.push(items.shift());
     while (head.length && items.length && items[0].matches("p.muted.small") && head.length < 3) head.push(items.shift());
     const foot = items.length > 1 && isActions(items.at(-1)) ? items.pop() : null;
-    // A card named like its section ("Yedek" under "Yedek") keeps its title for screen readers only.
     const title = head.find((x) => x.tagName === "H2") || head[0]?.querySelector?.(":scope > h2");
     title?.classList.toggle("sr-only", title.textContent.trim() === sectionTitle);
     observer.disconnect();

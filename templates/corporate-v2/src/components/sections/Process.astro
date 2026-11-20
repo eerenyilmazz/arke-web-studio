@@ -1,7 +1,6 @@
 ---
 import type { PageContext } from "../../lib/site";
 
-/* How working with the client goes, in their own steps. Empty = hidden. */
 interface Props { readonly ctx: PageContext }
 const { ctx } = Astro.props;
 const { process: steps } = ctx.content;

@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Yönetim</title>
-<!-- Arke Web Studio ready-made part: the client's admin screen. Factory-owned; the agent never writes it. -->
 <style nonce="{{NONCE}}">
 :root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f22;--muted:#5d636b;--line:#dcd9d2;--accent:#d9a521;--accent-ink:#1b1505;--bad:#b3261e;--ok:#1f7a4d;color-scheme:light dark;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#141517;--panel:#1d1f22;--ink:#ecebe8;--muted:#a3a7ad;--line:#33363b;--accent:#e3b23c}}
@@ -137,8 +136,6 @@ th{font-size:12px;color:var(--muted);font-weight:600}
 <script nonce="{{NONCE}}">
 (() => {
   const $ = (id) => document.getElementById(id);
-  // ------------------------------------------------ language: Turkish and English. The site's market decides where it
-  // starts (the session says); the switch in the header changes it and is remembered in this browser.
   const DICT = {
     tr: {
       adminTitle: "Yönetim ekranı", admin: "Yönetim", password: "Parola", signIn: "Giriş yap", signOut: "Çıkış", sections: "Bölümler",
@@ -204,7 +201,7 @@ th{font-size:12px;color:var(--muted);font-weight:600}
   }
   for (const n of document.querySelectorAll("[data-lang-switch]")) n.addEventListener("click", () => {
     lang = lang === "tr" ? "en" : "tr";
-    try { localStorage.setItem(LANG_KEY, lang); } catch { /* private window */ }
+    try { localStorage.setItem(LANG_KEY, lang); } catch { }
     applyStatic();
     if (current) show(current);
     $("item-title").textContent = t(state.editing ? "editRecord" : "newRecord");
@@ -272,15 +269,12 @@ th{font-size:12px;color:var(--muted);font-weight:600}
     if (part === "privacy") loadPrivacy().catch((e) => say(e.message, true));
   }
 
-  // ------------------------------------------------ catalogue
-  // A new record starts in the client's own currency, read from the screen's locale (en-GB → GBP).
   const REGION_CURRENCY = { TR: "TRY", GB: "GBP", US: "USD", IE: "EUR", DE: "EUR", NL: "EUR" };
   const defaultCurrency = () => REGION_CURRENCY[(locale.split("-")[1] || "").toUpperCase()] || "TRY";
   const money = (minor, cur) => minor == null ? "—" : new Intl.NumberFormat(locale, { style: "currency", currency: cur }).format(minor / 100);
   function toMinor(v) {
     const s = String(v || "").trim().replace(/\s/g, "");
     if (!s) return null;
-    // "1.249,90" and "1,249.90" both work: the last separator is the decimal one.
     const last = Math.max(s.lastIndexOf(","), s.lastIndexOf("."));
     const n = Number(last < 0 ? s : `${s.slice(0, last).replace(/[.,]/g, "")}.${s.slice(last + 1)}`);
     if (!Number.isFinite(n) || n < 0) throw new Error(t("badPrice"));
@@ -308,7 +302,6 @@ th{font-size:12px;color:var(--muted);font-weight:600}
         el("button", { type: "button", class: "danger", onclick: guard(async () => { if (!confirmText(t("confirmItem", { name: i.name }))) return; await api("DELETE", `/api/admin/catalog/items/${i.id}`); await loadCatalog(); say(t("deleted")); }), text: t("del") }))))));
   }
 
-  // A plain confirm: the admin screen is the client's own tool and works without extra libraries.
   function confirmText(q) { return window.confirm(q); }
 
   function edit(item) {
@@ -355,7 +348,6 @@ th{font-size:12px;color:var(--muted);font-weight:600}
     $("cat-name").value = ""; await loadCatalog(); say(t("categoryAdded"));
   }));
 
-  // ------------------------------------------------ inbox
   async function loadInbox() {
     const status = $("inbox-filter").value;
     const d = await api("GET", `/api/admin/inbox${status ? `?status=${status}` : ""}`);
@@ -374,7 +366,6 @@ th{font-size:12px;color:var(--muted);font-weight:600}
   }
   $("inbox-filter").addEventListener("change", guard(loadInbox));
 
-  // ------------------------------------------------ personal data requests
   let found = [];
   async function loadPrivacy() {
     const d = await api("GET", "/api/admin/privacy");
@@ -417,7 +408,6 @@ th{font-size:12px;color:var(--muted);font-weight:600}
     say(t("erased", { n: r.erased })); await loadPrivacy();
   }));
 
-  // ------------------------------------------------ sign-in
   $("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("login-msg").textContent = "";

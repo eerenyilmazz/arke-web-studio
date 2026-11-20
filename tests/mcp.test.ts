@@ -6,7 +6,6 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { installStubTemplate, tempFactory } from "./helpers.js";
 
-/** Talks to the compiled server over stdio, exactly as Claude Code does. */
 describe("MCP server over stdio", () => {
   const f = tempFactory();
   let client: Client;

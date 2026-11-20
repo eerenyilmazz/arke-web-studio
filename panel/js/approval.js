@@ -1,10 +1,6 @@
-// Approvals from the panel: the dialog that asks for the terminal code, and the terminal alternative.
 import { copyButton, h, toast } from "./core.js";
 import { render } from "./router.js";
 
-// ---------------------------------------------------------------- approval from the panel
-
-/** Folded terminal alternative under an approval button. */
 export function terminalFold(command) {
   return h(
     "details",
@@ -14,10 +10,6 @@ export function terminalFold(command) {
   );
 }
 
-/**
- * Asks for the one-time code printed in the panel's terminal and approves exactly what is on screen:
- * the content and build fingerprints go with the request, so a change in the meantime approves nothing.
- */
 export function approveDialog(d, kind) {
   const slug = d.status.slug;
   const what = kind === "site" ? "Siteyi onayla (metin + görünüm)" : "Yayın onayı";

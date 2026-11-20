@@ -26,7 +26,6 @@ describe("agent per kind of job (Claude Code or Codex)", () => {
     });
     expect(resolvePolicy(f, "x-co", "revise")).toMatchObject({ provider: "codex", model: "" });
     expect(resolvePolicy(f, "x-co", "redesign")).toMatchObject({ provider: "claude", model: "haiku", maxTurns: 90, tokenCap: 2_000_000 });
-    // A Claude model name is not passed to Codex.
     writeSettings(f, { agents: { edit: { provider: "codex", model: "sonnet", maxTurns: 0, tokenCap: 0 } } });
     expect(resolvePolicy(f, "x-co", "revise").model).toBe("");
     expect(() => writeSettings(f, { agents: { edit: { provider: "codex", model: "gpt; rm -rf /", maxTurns: 0, tokenCap: 0 } } })).toThrow();
@@ -145,7 +144,6 @@ describe("profit per client", () => {
   });
 });
 
-/** A fake agent process that prints the given events, then exits 0 (unless it was stopped). */
 function scriptedAgent(events: readonly unknown[]) {
   const killed: string[] = [];
   const spawn = (): ChildProcess => {

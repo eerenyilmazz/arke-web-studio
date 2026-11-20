@@ -16,13 +16,6 @@ import { readDraftConfig } from "../lib/client/client.js";
 import { dirHash, readJsonIfExists } from "../lib/core/files.js";
 import { clientPaths } from "../lib/core/paths.js";
 
-/**
- * A read-only health report of the whole factory, for the operator to send after a test run: versions and set-up, every
- * client's state (build, approvals, deploys, payment, portal, recent jobs, the agent's tool calls) and automatic
- * checks of the promises the factory makes (approvals human-only, the agent never publishes, no secret in any client
- * file, nothing left on the portal). Secrets are never written: settings show only whether a value is set, and every
- * line passes through mask() with the real secret values. Nothing is changed.
- */
 export type Verdict = "pass" | "warn" | "fail";
 export interface Check {
   readonly verdict: Verdict;
@@ -48,7 +41,6 @@ const AGENT_FORBIDDEN_TOOLS = new Set([
 const SCAN_SKIP = new Set(["node_modules", ".git", ".wrangler"]);
 const TEXT_FILE = /\.(json|jsonl|md|log|txt|html|css|js|svg|xml|jsonc)$/i;
 
-/** The secret values this machine holds (never printed): Cloudflare tokens from the environment, the portal secret. */
 export function knownSecrets(env: NodeJS.ProcessEnv = process.env): string[] {
   const fromEnv = Object.entries(env)
     .filter(([k, v]) => k.startsWith("ARKE_CF_") && k.endsWith("API_TOKEN") && typeof v === "string" && v.length >= 8)
@@ -58,7 +50,6 @@ export function knownSecrets(env: NodeJS.ProcessEnv = process.env): string[] {
   return [...fromEnv, ...(saved ? [saved.token] : []), ...(portal ? [portal.secret] : [])];
 }
 
-/** Hides the known secrets and anything that looks like a bearer token or an exported credential. */
 export function mask(text: string, secrets: readonly string[]): string {
   let out = text;
   for (const s of secrets) if (s) out = out.split(s).join("***");
@@ -80,7 +71,6 @@ function factoryVersion(): string {
   return (readJsonIfExists(path.join(FACTORY_ROOT, "package.json")) as { version?: string } | undefined)?.version ?? "?";
 }
 
-/** Files under a folder that may hold text, for the secret scan. */
 function textFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
   const out: string[] = [];
@@ -93,7 +83,6 @@ function textFiles(dir: string): string[] {
   return out;
 }
 
-/** Client files that contain a secret value (paths only). */
 export function filesWithSecrets(dirs: readonly string[], secrets: readonly string[]): string[] {
   if (!secrets.length) return [];
   return dirs
@@ -133,7 +122,6 @@ interface ClientSection {
   readonly checks: Check[];
 }
 
-/** Everything about one client, and the checks that concern it. */
 async function clientSection(factory: FactoryConfig, slug: string, username: string, fetcher: Fetcher | null): Promise<ClientSection> {
   const paths = clientPaths(factory.clientsRoot, slug);
   const checks: Check[] = [];
@@ -176,7 +164,6 @@ interface Ctx {
 
 function buildPart(c: Ctx): void {
   const { paths, lines, add } = c;
-  // Build: the last build, and whether dist/ is still its output.
   const build = c.status.lastBuild;
   if (build) {
     const distNow = existsSync(paths.distDir) ? dirHash(paths.distDir) : null;
@@ -194,7 +181,6 @@ function buildPart(c: Ctx): void {
 
 function approvalPart(c: Ctx): void {
   const { paths, lines, add, username } = c;
-  // Approvals: valid now, and who gave them (only the operator, from the panel or the terminal).
   const approvals = readApprovals(paths.approvals);
   const { valid } = approvalState(paths.root, paths.approvals, c.status.lastBuild?.distHash ?? null);
   c.valid = valid;
@@ -212,7 +198,6 @@ function approvalPart(c: Ctx): void {
 
 async function deployPart(c: Ctx): Promise<void> {
   const { factory, slug, paths, lines, add, fetcher } = c;
-  // Deploys and live checks.
   const deploys = (readJsonIfExists(path.join(paths.factoryDir, tools.DEPLOYS_FILE)) ?? {}) as Partial<
     Record<"preview" | "production", { url?: string | null; at?: string; rolledBackAt?: string; rolledBackBy?: string }>
   >;
@@ -237,7 +222,6 @@ async function deployPart(c: Ctx): Promise<void> {
 
 function paymentPart(c: Ctx): void {
   const { factory, slug, lines, add } = c;
-  // Payment.
   const biz = readBusiness(factory, slug);
   if (biz) {
     const overdue = biz.payment !== "paid" && biz.paymentDue && biz.paymentDue < new Date().toISOString().slice(0, 10);
@@ -248,7 +232,6 @@ function paymentPart(c: Ctx): void {
 
 function portalPart(c: Ctx): void {
   const { factory, slug, lines } = c;
-  // Portal.
   const links = listLinks(factory, slug);
   const msgs = portalMessages(factory, slug);
   if (links.length || msgs.intake.length || msgs.comments.length || msgs.approval) {
@@ -261,7 +244,6 @@ function portalPart(c: Ctx): void {
 
 function jobsPart(c: Ctx): void {
   const { factory, slug, lines, add } = c;
-  // Jobs, newest first, with the tools each agent job used.
   const history = readHistory(factory, slug).slice(-MAX_JOBS).reverse();
   if (history.length) {
     lines.push("- Son işler:");
@@ -283,7 +265,6 @@ function jobsPart(c: Ctx): void {
 
 function auditPart(c: Ctx): void {
   const { paths, lines, add } = c;
-  // The agent's own tool calls (MCP audit log): it must never have called deploy.
   const audit = readAudit(paths.auditLog);
   if (audit.length) {
     const errorsN = audit.filter((a) => !a.ok).length;
@@ -298,7 +279,6 @@ function auditPart(c: Ctx): void {
 }
 
 export interface ReportOptions {
-  /** Live checks of the published addresses and the portal (read-only requests). Off: no network at all. */
   readonly network: boolean;
   readonly fetcher?: Fetcher;
   readonly env?: NodeJS.ProcessEnv;
@@ -313,7 +293,6 @@ export async function buildReport(factory: FactoryConfig, opts: ReportOptions): 
   const add = (verdict: Verdict, area: string, text: string) => checks.push({ verdict, area, text });
   const fetcher = opts.network ? (opts.fetcher ?? (fetch as unknown as Fetcher)) : null;
 
-  // Set-up: only whether values are set, never the values.
   const saved = readCloudflare();
   const cf = { token: Boolean(saved ?? env.ARKE_CF_MANAGED_API_TOKEN), account: Boolean(saved ?? env.ARKE_CF_MANAGED_ACCOUNT_ID) };
   const portal = readPortal();
@@ -344,7 +323,6 @@ export async function buildReport(factory: FactoryConfig, opts: ReportOptions): 
     );
   }
 
-  // Clients.
   const { clients } = tools.listClients(factory);
   const body: string[] = [`## Müşteriler (${clients.length})`, ""];
   for (const c of clients) {
@@ -358,7 +336,6 @@ export async function buildReport(factory: FactoryConfig, opts: ReportOptions): 
     checks.push(...s.checks);
   }
 
-  // Secrets: no client file may contain a token or the portal secret.
   const leaked = filesWithSecrets([factory.clientsRoot, factory.inboxDir], secrets);
   if (leaked.length)
     add(
@@ -376,7 +353,6 @@ export async function buildReport(factory: FactoryConfig, opts: ReportOptions): 
       secrets.length ? `Müşteri klasörlerinde hiçbir gizli anahtar yok (${secrets.length} anahtar arandı).` : "Aranacak anahtar yok (token tanımlı değil).",
     );
 
-  // The portal keeps nothing once collected.
   if (portal && fetcher) {
     try {
       const res = await (fetcher as unknown as typeof fetch)(`${portal.url}/api/items`, {

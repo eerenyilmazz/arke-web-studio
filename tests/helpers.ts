@@ -4,7 +4,6 @@ import path from "node:path";
 import type { FactoryConfig } from "../src/config.js";
 import { writeSiteFileTool } from "../src/tools.js";
 
-/** A throwaway factory with its own clients/inbox/templates folders. */
 export function tempFactory(): FactoryConfig & { base: string } {
   const base = mkdtempSync(path.join(os.tmpdir(), "arke-test-"));
   const cfg = {
@@ -21,10 +20,6 @@ export function tempFactory(): FactoryConfig & { base: string } {
   return cfg;
 }
 
-/**
- * Minimal template honouring the contract: reads ARKE_CLIENT_DIR, writes ARKE_OUT_DIR.
- * Lets build_site be tested without Astro.
- */
 export function installStubTemplate(templatesDir: string, name = "stub-v1"): void {
   const dir = path.join(templatesDir, name);
   mkdirSync(path.join(dir, "node_modules"), { recursive: true });
@@ -72,12 +67,10 @@ export const COMPLETE_CONTENT = {
   seo: { home: { title: "Willow & Thread | Bridal alterations", description: "Bridal alterations in Kingston upon Thames." } },
 };
 
-/** A small custom site that passes the build (brand, motion, reduced motion, logo, contact page). */
 export function writePassingCustomSite(f: FactoryConfig, slug: string, name: string): void {
   for (const [p, content] of Object.entries(passingSiteFiles(name))) writeSiteFileTool(f, { slug, path: p, content });
 }
 
-/** The files of that site, by path inside site/ (the e2e test's fake agent writes them through the MCP server). */
 export function passingSiteFiles(name: string): Record<string, string> {
   const brand = {
     concept: "Bread from a wood oven: crust, flour dust and warm mornings.",
@@ -113,7 +106,6 @@ export function passingSiteFiles(name: string): Record<string, string> {
   };
 }
 
-/** A valid design plan (rules/custom/plan.md), as the agent saves it with save_design_plan. */
 export const SAMPLE_PLAN = {
   concept: "Ekmeğin fırında kabarması: katmanlar, kabuk ve sıcak ışık.",
   source: "Logodaki somun biçimi",

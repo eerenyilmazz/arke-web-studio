@@ -19,20 +19,14 @@ import { effectiveFormAction } from "../lib/site/form.js";
 import { type Fetcher, selfHostFonts } from "../lib/site/self-host-fonts.js";
 import { buildEnv } from "./shared.js";
 
-/** The build tool: checks inputs, builds the site (template or custom), runs the quality checks. */
-
-// ---------------------------------------------------------------- build
-
 export async function buildSite(factory: FactoryConfig, args: { slug: string; fontFetcher?: Fetcher }) {
   const { paths, config, content } = loadValidClient(factory, assertSlug(args.slug));
   const results: CheckResult[] = [{ name: "Config and content schema", status: "pass", detail: `locales: ${config.i18n.locales.join(", ")}` }];
   results.push(...checkInputs(paths.root, config, content));
 
-  // Pin the inputs before building: if they change while the build runs, the output no longer matches them.
   const hashBefore = contentHash(paths.root);
   let buildOutput = "";
   if (isCustom(config.template)) {
-    // The agent wrote the site itself: copy it, then check the code and the brand identity.
     const plan = planState(paths);
     if (plan !== "not-required")
       results.push(
@@ -111,7 +105,6 @@ export async function buildSite(factory: FactoryConfig, args: { slug: string; fo
     report: "quality-report.md",
     dist: record.passed ? paths.distDir : null,
     checks: results,
-    // Log only when something failed: it is long and costs tokens on every successful build.
     buildLogTail: !record.passed && buildOutput ? buildOutput.slice(-1500) : undefined,
     next: record.passed
       ? "Ask the operator to open dist/ locally and review it against the design checklist (visual approval)."
@@ -133,7 +126,6 @@ async function runImpeccable(distDir: string, prior: CheckResult[]): Promise<Che
     env: { IMPECCABLE_NO_TELEMETRY: "1", DO_NOT_TRACK: "1" },
     maxOutputChars: IMPECCABLE_MAX_OUTPUT,
   });
-  // Exit 0 = clean, 2 = findings (warnings included), 1 = could not scan.
   if (res.code === 0) return { name: "Impeccable design lint", status: "pass", detail: "No findings." };
   if (res.code !== 2) return { name: "Impeccable design lint", status: "warn", detail: `Could not scan: ${res.stderr.slice(-300)}` };
   return summariseImpeccable(res.stdout, distDir);
@@ -144,19 +136,13 @@ const IMPECCABLE_MAX_OUTPUT = 2_000_000;
 interface ImpeccableFinding {
   readonly antipattern?: string;
   readonly severity?: string;
-  /** Absolute path of the page or stylesheet, a line (0 when unknown) and what was measured ("text #b9c0d0 on bg #172544"). */
   readonly file?: string;
   readonly line?: number;
   readonly snippet?: string;
 }
 
-/** How many distinct places the build lists, so the agent can find them without the detail growing without end. */
 const IMPECCABLE_MAX_PLACES = 20;
 
-/**
- * Where each finding is: the same measurement on several pages is one line ("gray-on-color: text #b9c0d0 on bg
- * #172544 · about/, blog/"), so the agent can search the CSS for the exact colours or snippet instead of guessing.
- */
 function impeccablePlaces(findings: readonly ImpeccableFinding[], distDir: string | null): string {
   const groups = new Map<string, Set<string>>();
   for (const f of findings) {
@@ -169,10 +155,6 @@ function impeccablePlaces(findings: readonly ImpeccableFinding[], distDir: strin
   return lines.slice(0, IMPECCABLE_MAX_PLACES).join("; ") + (lines.length > IMPECCABLE_MAX_PLACES ? `; …and ${lines.length - IMPECCABLE_MAX_PLACES} more` : "");
 }
 
-/**
- * Design findings are advice, not proof the site is broken: warnings are reported (and the agent can act
- * on them), only findings marked "error" fail the build.
- */
 export function summariseImpeccable(stdout: string, distDir: string | null = null): CheckResult {
   let findings: ImpeccableFinding[];
   try {

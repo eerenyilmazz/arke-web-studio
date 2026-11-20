@@ -2,11 +2,6 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import type { CheckResult } from "./quality.js";
 
-/**
- * Search engines and AI assistants (Google, Bing, ChatGPT search…) read the same few things: structured data
- * saying what the business is, a sitemap, robots rules, one clear title and description per page, and link
- * previews. A warning only: a site is not blocked for it, but the panel shows what is missing.
- */
 export interface SeoFacts {
   readonly name: string;
   readonly phone: string | null;
@@ -16,7 +11,6 @@ export interface SeoFacts {
 const BUSINESS_TYPES =
   /"@type"\s*:\s*\[?\s*"(LocalBusiness|Organization|ProfessionalService|Store|Restaurant|HairSalon|BarberShop|BeautySalon|Dentist|LegalService|[A-Z][A-Za-z]+Business|[A-Z][A-Za-z]+Store)"/;
 
-/** The site's pages: not 404.html, and not brand/ (the motion demo and proposals are never published). */
 function htmlFiles(distDir: string): string[] {
   return readdirSync(distDir, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile() && e.name.endsWith(".html") && e.name !== "404.html")
@@ -37,7 +31,6 @@ export function checkSeo(distDir: string, facts: SeoFacts): CheckResult {
     : { name, status: "pass", detail: "JSON-LD, sitemap, robots, titles and previews in place." };
 }
 
-/** Structured data on the home page: the business, with its real name and phone. */
 function structuredDataProblems(home: string, facts: SeoFacts): string[] {
   const blocks = [...home.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]!);
   const business = blocks.find((b) => BUSINESS_TYPES.test(b));
@@ -55,7 +48,6 @@ function structuredDataProblems(home: string, facts: SeoFacts): string[] {
   return out;
 }
 
-/** robots.txt always; a sitemap (named in robots.txt) once the domain is known, as it needs absolute URLs. */
 function crawlerFileProblems(distDir: string, domain: string | null): string[] {
   const robots = path.join(distDir, "robots.txt");
   if (!existsSync(robots)) return domain && !existsSync(path.join(distDir, "sitemap.xml")) ? ["no robots.txt", "no sitemap.xml"] : ["no robots.txt"];
@@ -64,7 +56,6 @@ function crawlerFileProblems(distDir: string, domain: string | null): string[] {
   return /sitemap:/i.test(readFileSync(robots, "utf8")) ? [] : ["robots.txt does not point to the sitemap"];
 }
 
-/** Per page: a title of sensible length (not shared with another page), link previews, canonical with a domain. */
 function pageProblems(distDir: string, domain: string | null): string[] {
   const out: string[] = [];
   const titles = new Map<string, string[]>();
@@ -86,7 +77,6 @@ const IMAGE_FILE = /\.(png|jpe?g|webp|avif|gif)$/i;
 const MAX_IMAGE_KB = 500;
 const MAX_IMAGES_LISTED = 5;
 
-/** Photos are most of a page's weight (rules/local-seo.md, Images). A warning names the heaviest ones. */
 export function checkImages(distDir: string): CheckResult {
   const name = "Image weight and size attributes";
   if (!existsSync(path.join(distDir, "index.html"))) return { name, status: "skip", detail: "No build output." };
@@ -115,7 +105,6 @@ export function checkImages(distDir: string): CheckResult {
 const PRIVACY_LINK = /href=["'][^"']*(privacy|gizlilik|kvkk|aydinlatma|datenschutz)[^"']*["']/i;
 const IMPRESSUM_LINK = /href=["'][^"']*impressum[^"']*["']/i;
 
-/** The legal minimum per market (rules/markets.md): a privacy notice with a form, an Impressum in Germany. */
 export function checkLegal(distDir: string, country: string): CheckResult {
   const name = "Legal pages for the market";
   if (!existsSync(path.join(distDir, "index.html"))) return { name, status: "skip", detail: "No build output." };

@@ -16,10 +16,6 @@ const slug = z.string().regex(SLUG_PATTERN).describe("Client slug, e.g. willow-t
 
 type ToolResult = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
 
-/**
- * Wraps a tool: runs it, writes one audit line to the client's log, and turns
- * FactoryError into a readable error result. Unexpected errors are not echoed in full.
- */
 function handler<A extends Record<string, unknown>>(factory: FactoryConfig, name: string, fn: (args: A) => unknown) {
   return async (args: A): Promise<ToolResult> => {
     const started = Date.now();
@@ -29,7 +25,6 @@ function handler<A extends Record<string, unknown>>(factory: FactoryConfig, name
       if (logFile && existsSync(path.dirname(path.dirname(logFile)))) {
         audit(logFile, { tool: name, ok: true, ms: Date.now() - started, args: summariseArgs(args) });
       }
-      // Compact JSON: the agent parses it fine and indentation only adds tokens.
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     } catch (error) {
       const known = error instanceof FactoryError;
@@ -62,7 +57,6 @@ export function createServer(factory: FactoryConfig = loadFactoryConfig()): McpS
   return server;
 }
 
-/** Clients, questionnaires and config (registration order is the order the agent meets the tools). */
 function registerClientTools(server: McpServer, factory: FactoryConfig): void {
   server.registerTool(
     "list_clients",
@@ -134,7 +128,6 @@ function registerClientTools(server: McpServer, factory: FactoryConfig): void {
   );
 }
 
-/** Texts, images, the design system and the build. */
 function registerContentTools(server: McpServer, factory: FactoryConfig): void {
   server.registerTool(
     "save_content",
@@ -191,7 +184,6 @@ function registerContentTools(server: McpServer, factory: FactoryConfig): void {
   );
 }
 
-/** Custom sites: the agent writes site/ only through these, with the factory's safety checks. */
 function registerSiteFileTools(server: McpServer, factory: FactoryConfig): void {
   const sitePath = z.string().min(1).max(130).describe("Path inside the client's site/ folder, e.g. index.html, css/site.css, tr/index.html, brand/brand.json");
   server.registerTool(
@@ -286,7 +278,6 @@ function registerSiteFileTools(server: McpServer, factory: FactoryConfig): void 
   );
 }
 
-/** The design plan for new designs: saved by the agent, approved only by the operator in the panel. */
 function registerPlanTool(server: McpServer, factory: FactoryConfig): void {
   server.registerTool(
     "save_design_plan",
@@ -308,7 +299,6 @@ function registerPlanTool(server: McpServer, factory: FactoryConfig): void {
   );
 }
 
-/** Publishing, gated by approvals the agent cannot create. */
 function registerDeployTool(server: McpServer, factory: FactoryConfig): void {
   server.registerTool(
     "deploy",

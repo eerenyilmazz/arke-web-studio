@@ -1,9 +1,6 @@
-// Who uses this panel: name and panel language. Asked once on the home screen (a card, never a blocking
-// dialog), editable later in Ayarlar → Hesabım. The agent addresses this person by name.
 import { getLang, LANGS, setLang } from "./i18n.js";
 import { api, guarded, h, ignoreOptional, toast } from "./core.js";
 
-/** The profile form; `welcome` draws it as the first-start card on the home screen. */
 export function profileCard({ welcome = false, onSaved } = {}) {
   const name = h("input", { id: "prof-name", maxlength: 60, autocomplete: "name", required: true, placeholder: "Ad Soyad" });
   const lang = h("select", { id: "prof-lang" }, ...Object.entries(LANGS).map(([k, v]) => h("option", { value: k, "data-no-i18n": "" }, v)));
@@ -45,14 +42,12 @@ export function profileCard({ welcome = false, onSaved } = {}) {
     }),
     h("label", { for: name.id }, "Adınız"),
     name,
-    // The language is asked on first start; later it is changed in Ayarlar → Genel, where it applies at once.
     welcome ? h("label", { for: lang.id }, "Panel dili") : null,
     welcome ? lang : null,
     h("div", {}, save),
   );
 }
 
-/** Home: the first-start card while no name is set; empty otherwise. */
 export function welcomeSlot() {
   const slot = h("div", { class: "welcome-slot" });
   api("GET", "/api/settings")

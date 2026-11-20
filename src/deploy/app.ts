@@ -9,17 +9,6 @@ import { type AdminLang, adminLocale } from "../lib/client/admin-locale.js";
 import { type Jurisdiction, type PrivacyProfile, privacyProfile } from "../lib/client/privacy.js";
 import { PRODUCT_IDS, PRODUCTS, type ProductId, type ProductModule } from "../products/registry.js";
 
-/**
- * Publishing an app site (e-commerce, booking, restaurant): a Worker that serves the built pages and runs the
- * factory's ready-made parts, with its own database (D1), media bucket (R2) and secrets. Static sites keep the
- * plain path in tools/deploy.ts; this module only adds what an app needs, as one ordered pipeline:
- *
- *   resources (create once, ids kept in .factory/) → database backup → migrations (destructive ones only with
- *   The operator's typed confirmation) → secrets (stdin, never arguments) → wrangler deploy
- *
- * Preview and production never share data: each target has its own database and bucket. Everything that decides
- * what happens is written by the panel in .factory/, which the agent cannot write.
- */
 export const PRODUCT_FILE = "product.json";
 const RESOURCES_FILE = "resources.json";
 const MIGRATIONS_LEDGER = "migrations.json";
@@ -27,18 +16,15 @@ const BACKUPS_DIR = "db-backups";
 export const APP_ENTRY = "app/worker.js";
 export const MIGRATIONS_DIR = "app/migrations";
 export const WORKER_FIRST = ["/api/*", "/admin", "/admin/*", "/media/*"] as const;
-/** The daily clean-up (personal data past its retention, old rate-limit rows), at a quiet hour UTC. */
 export const PURGE_CRON = "23 3 * * *";
 const PLACEHOLDER_DB_ID = "00000000-0000-0000-0000-000000000000";
 
 export type Target = "preview" | "production";
 export type Runner = (command: string, args: readonly string[], options: RunOptions) => Promise<RunResult>;
 
-/** What the panel records for a client: its kind and the secret names its parts need (set by part installers). */
 export interface ProductRecord {
   readonly product: ProductId;
   readonly secrets?: readonly string[];
-  /** Sent when the client set them (e.g. a notification webhook); a publish does not wait for them. */
   readonly optionalSecrets?: readonly string[];
 }
 
@@ -50,7 +36,6 @@ export function readProductRecord(paths: Pick<ClientPaths, "factoryDir">): Produ
   return { product, secrets: names(raw?.secrets), optionalSecrets: names(raw?.optionalSecrets) };
 }
 
-/** Panel only: keeps the client's kind next to the approvals (business.json is not read by the deploy tool). */
 export function writeProductRecord(paths: ClientPaths, record: ProductRecord): void {
   writeJson(path.join(paths.factoryDir, PRODUCT_FILE), record);
 }
@@ -60,13 +45,10 @@ export interface AppPlan {
   readonly media: boolean;
   readonly secrets: readonly string[];
   readonly optionalSecrets: readonly string[];
-  /** The client's personal-data profile (by market): data region and retention (src/lib/client/privacy.ts). */
   readonly privacy: PrivacyProfile;
-  /** Where the client's admin screen starts: its language and its date and money formats. */
   readonly admin: { readonly lang: AdminLang; readonly locale: string };
 }
 
-/** What an app needs, from the parts its kind is built from, the secrets its parts asked for and the client's market. */
 export function appPlanFor(module: ProductModule, record: ProductRecord, country?: string): AppPlan {
   const parts = new Set(module.parts);
   return {
@@ -96,21 +78,18 @@ export function readResources(paths: ClientPaths): ResourcesFile {
   return (readJsonIfExists(path.join(paths.factoryDir, RESOURCES_FILE)) as ResourcesFile | undefined) ?? {};
 }
 
-/** The wrangler configuration of an app site: the Worker, its pages, and the bindings its parts use. */
 export function appWranglerConfig(opts: {
   workerName: string;
   compatibilityDate: string;
   routes?: Array<{ pattern: string; custom_domain: boolean }>;
   plan: AppPlan;
   resources: TargetResources;
-  /** What Cloudflare serves; dist/ unless the publish step prepared a copy. */
   assetsDir?: string;
 }) {
   return {
     name: opts.workerName,
     main: `./${APP_ENTRY}`,
     compatibility_date: opts.compatibilityDate,
-    // The Worker answers its own paths first, so no page file can ever shadow the API or the admin screen.
     assets: { directory: opts.assetsDir ?? "./dist", binding: "ASSETS", not_found_handling: "404-page", run_worker_first: [...WORKER_FIRST] },
     ...(opts.plan.database
       ? {
@@ -135,7 +114,6 @@ export function appWranglerConfig(opts: {
           ],
         }
       : {}),
-    // Retention reaches the Worker as plain settings; the daily trigger deletes what is past it (core.js scheduled).
     ...(opts.plan.database
       ? {
           vars: {
@@ -153,8 +131,6 @@ export function appWranglerConfig(opts: {
     ...(opts.routes ? { routes: opts.routes } : {}),
   };
 }
-
-// ---------------------------------------------------------------- migrations
 
 export interface MigrationFile {
   readonly name: string;
@@ -174,7 +150,6 @@ export function migrationFiles(clientRoot: string): MigrationFile[] {
     });
 }
 
-/** Statements that lose data: they need the operator's typed confirmation, and always come after a backup. */
 export function destructiveStatements(sql: string): string[] {
   const clean = sql.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
   const found: string[] = [];
@@ -195,7 +170,6 @@ function readLedger(paths: ClientPaths): Ledger {
   return (readJsonIfExists(path.join(paths.factoryDir, MIGRATIONS_LEDGER)) as Ledger | undefined) ?? {};
 }
 
-/** Migrations not yet applied to the target; an applied one that changed since is refused (never re-run). */
 export function pendingMigrations(paths: ClientPaths, target: Target): MigrationFile[] {
   const applied = new Map((readLedger(paths)[target] ?? []).map((m) => [m.name, m.hash]));
   const files = migrationFiles(paths.root);
@@ -207,8 +181,6 @@ export function pendingMigrations(paths: ClientPaths, target: Target): Migration
     );
   return files.filter((f) => !applied.has(f.name));
 }
-
-// ---------------------------------------------------------------- the pipeline
 
 export interface AppDeployContext {
   readonly paths: ClientPaths;
@@ -237,12 +209,10 @@ async function wrangler(ctx: AppDeployContext, args: readonly string[], input?: 
   return out;
 }
 
-/** Creates the target's database and bucket once; their ids are kept, so later publishes reuse them. */
 export async function ensureResources(ctx: AppDeployContext): Promise<TargetResources> {
   const all = readResources(ctx.paths);
   const have: TargetResources = { ...(all[ctx.target] ?? {}) };
   const names = resourceNames(ctx.slug, ctx.target);
-  // The data region is chosen when a resource is created and cannot be changed later (Cloudflare D1 and R2).
   const region = ctx.plan.privacy.jurisdiction;
   const regionArgs = region ? ["--jurisdiction", region] : [];
   if (ctx.plan.database && !have.database) {
@@ -250,7 +220,6 @@ export async function ensureResources(ctx: AppDeployContext): Promise<TargetReso
     const found = parseD1List(list).find((d) => d.name === names.database);
     const id = found?.uuid ?? parseCreatedId(await wrangler(ctx, ["d1", "create", names.database, ...regionArgs]));
     if (!id) throw new FactoryError(`Could not read the id of database ${names.database}.`);
-    // A database found by name keeps whatever region it was made in; only one created here is known to be in it.
     have.database = { name: names.database, id, ...(region && !found ? { jurisdiction: region } : {}) };
     ctx.log(`Veritabanı hazır: ${names.database}${region && !found ? " (AB bölgesi)" : ""}`);
   }
@@ -282,10 +251,6 @@ function parseD1List(out: string): Array<{ name: string; uuid: string }> {
 const parseCreatedId = (out: string): string | null =>
   /"?database_id"?\s*[:=]\s*"([0-9a-f-]{36})"/i.exec(out)?.[1] ?? /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i.exec(out)?.[1] ?? null;
 
-/**
- * Applies pending migrations after exporting the database (kept in .factory/db-backups/). Destructive statements
- * stop the publish unless the operator confirmed them for this publish.
- */
 export async function migrate(ctx: AppDeployContext, resources: TargetResources, allowDestructive: boolean): Promise<string[]> {
   if (!ctx.plan.database || !resources.database) return [];
   const pending = pendingMigrations(ctx.paths, ctx.target);
@@ -312,7 +277,6 @@ export async function migrate(ctx: AppDeployContext, resources: TargetResources,
   return pending.map((m) => m.name);
 }
 
-/** Checked before anything is created or migrated, so a missing key changes nothing on Cloudflare. */
 export function assertSecrets(plan: AppPlan, values: Readonly<Record<string, string>>): void {
   const missing = plan.secrets.filter((n) => !values[n]);
   if (missing.length)
@@ -322,7 +286,6 @@ export function assertSecrets(plan: AppPlan, values: Readonly<Record<string, str
     );
 }
 
-/** Sends the client's secrets to the Worker in one call, through stdin. */
 export async function pushSecrets(ctx: AppDeployContext, workerName: string, values: Readonly<Record<string, string>>): Promise<number> {
   assertSecrets(ctx.plan, values);
   const send = [...ctx.plan.secrets, ...ctx.plan.optionalSecrets.filter((n) => values[n])];

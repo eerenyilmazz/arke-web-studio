@@ -1,9 +1,7 @@
-// Ayarlar: updating Arke Web Studio from the panel, and sharing clients with a team through one Git repository.
 import { api, guarded, h, time, toast } from "./core.js";
 
 const POLL_MS = 1500;
 
-/** Version and update. Git installs update here; zip installs show the command. */
 export function updateCard() {
   const card = h("section", { class: "card stack", id: "update-card" }, h("h2", { text: "Güncelleme" }), h("p", { class: "muted", text: "Yükleniyor…" }));
   const log = h("pre", { class: "update-log", hidden: true });
@@ -54,7 +52,6 @@ export function updateCard() {
   return card;
 }
 
-/** Team sharing: connect the team's Git repository, sync, see who changed what. */
 export function teamCard() {
   const card = h("section", { class: "card stack", id: "team-card" }, h("h2", { text: "Ekip" }), h("p", { class: "muted", text: "Yükleniyor…" }));
   const result = h("p", { class: "small", role: "status" });

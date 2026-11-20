@@ -5,15 +5,12 @@ export interface QuestionnaireInput {
   readonly businessName: string;
   readonly industry: string;
   readonly round: 1 | 2;
-  /** For round 2: ids still open. Undefined = every round-2 question. */
   readonly openIds?: ReadonlySet<string>;
   readonly replyBy?: string;
   readonly sharedFolderNote?: string;
-  /** The client's language: "tr" gives the Turkish wording, anything else English. */
   readonly lang?: string;
 }
 
-/** The questionnaire's own words, per language (the questions come from questions.ts / questions-tr.ts). */
 const WORDS = {
   en: {
     title1: "Your new website: a few quick questions",
@@ -55,7 +52,6 @@ export interface Questionnaire {
   readonly questionIds: string[];
 }
 
-/** Builds the client-facing form in the client's language (Turkish or English). Internal questions are never included. */
 export function buildQuestionnaire(input: QuestionnaireInput): Questionnaire {
   const lang = input.lang === "tr" ? "tr" : "en";
   const w = WORDS[lang];
@@ -97,7 +93,6 @@ export function buildQuestionnaire(input: QuestionnaireInput): Questionnaire {
         md.push(...l.choices.map((c) => `- [ ] ${c}`));
         txt.push(...l.choices.map((c) => `   [ ] ${c}`));
       }
-      // Examples are written for UK clients: shown only on English forms.
       if (q.example && lang === "en") {
         md.push(`<br>_${w.example}: ${q.example}_`);
         txt.push(`   ${w.example}: ${q.example}`);

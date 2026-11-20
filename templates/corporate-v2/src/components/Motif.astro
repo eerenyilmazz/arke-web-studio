@@ -1,10 +1,6 @@
 ---
 import type { Motif } from "../lib/data";
 
-/*
- * Animated sector illustration. Decorative only (aria-hidden): the headline next to it says what the
- * business does. Colours come from the surrounding section through --m-line / --m-main / --m-soft.
- */
 interface Props { readonly name: Motif; readonly id: string; readonly class?: string }
 const { name, id, class: extra = "" } = Astro.props;
 const cls = `motif ${extra}`;

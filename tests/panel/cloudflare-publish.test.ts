@@ -1,4 +1,3 @@
-// Panel API tests: the Cloudflare account, unpublishing and approvals.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -31,7 +30,6 @@ describe("the person's Cloudflare account in the panel", () => {
         headers: json,
         body: JSON.stringify({ slug: "pub-co", businessName: "Pub Co", industry: "bakery", hostingModel: "managed" }),
       });
-      // No account: a publish is refused before anything starts, with the code the panel uses to ask for it.
       const refused = await fetch(`${base}/api/clients/pub-co/deploy`, { method: "POST", headers: json, body: JSON.stringify({ target: "preview" }) });
       expect(refused.status).toBe(409);
       expect(((await refused.json()) as { code: string }).code).toBe("no-cloudflare-account");
@@ -106,7 +104,7 @@ describe("the person's Cloudflare account in the panel", () => {
       });
       expect(((await (await fetch(`${base}/api/clients/cafe-co/app`, { headers: auth })).json()) as { app: boolean }).app).toBe(false);
       const cp = clientPaths(factory.clientsRoot, "cafe-co");
-      writeProductRecord(cp, { product: "restaurant" }); // kinds are not selectable yet; set as a later step will
+      writeProductRecord(cp, { product: "restaurant" });
       const view = (await (await fetch(`${base}/api/clients/cafe-co/app`, { headers: auth })).json()) as Record<string, unknown>;
       expect(view).toMatchObject({ app: true, parts: ["catalog", "admin", "notifications"], adminPassword: false, missingSecrets: ["ADMIN_PASSWORD_HASH"] });
       expect(existsSync(path.join(cp.root, "app", "worker.js"))).toBe(true);
@@ -150,7 +148,6 @@ describe("the person's Cloudflare account in the panel", () => {
     const team = (await (await fetch(`${base}/api/team`, { headers: auth })).json()) as { remote: string; clients: Array<{ slug: string; shared: boolean }> };
     expect(team.clients).toEqual([expect.objectContaining({ slug: "team-co", shared: true, localOnly: false })]);
 
-    // A second client kept on this panel only: never sent; shared again once ticked.
     await fetch(`${base}/api/clients`, {
       method: "POST",
       headers: json,
@@ -207,7 +204,6 @@ describe("unpublish from the panel", () => {
     expect((await post({ target: "production" })).status).toBe(400);
     expect((await post({ target: "production", confirm: "other" })).status).toBe(400);
     expect((await post({ target: "nowhere" })).status).toBe(400);
-    // The name typed correctly passes the check; without a Cloudflare account it then stops and asks for one.
     const typed = await post({ target: "production", confirm: "live-co" });
     expect(typed.status).toBe(409);
     expect(((await typed.json()) as { code: string }).code).toBe("no-cloudflare-account");

@@ -1,10 +1,8 @@
 import type { Config, Locale, LocaleContent, PageId, SectionId, Site } from "./data";
 import { strings, type UiStrings } from "../i18n";
 
-/** URL path segment per page. Home is the locale root. */
 const PAGE_SLUGS: Readonly<Record<PageId, string>> = { home: "", about: "about", services: "services", gallery: "gallery", contact: "contact" };
 
-/** Used when the config lists a page but not its sections. */
 const DEFAULT_SECTIONS: Readonly<Record<PageId, readonly SectionId[]>> = {
   home: ["hero", "highlights", "services", "process", "intro", "gallery", "testimonials", "contact-cta"],
   about: ["intro", "process", "testimonials", "contact-cta"],
@@ -15,7 +13,6 @@ const DEFAULT_SECTIONS: Readonly<Record<PageId, readonly SectionId[]>> = {
 
 const RTL_LOCALES: ReadonlySet<Locale> = new Set(["ar"]);
 
-/** Everything a page and its sections need. Built once per page; components only read it. */
 export interface PageContext {
   readonly site: Site;
   readonly config: Config;
@@ -67,7 +64,6 @@ export interface Cta {
   readonly external: boolean;
 }
 
-/** The one primary action per page: booking link, else the contact page, else a phone call or email. */
 export function primaryCta(ctx: PageContext): Cta {
   const { config, content } = ctx;
   const label = content.hero.ctaLabel;
@@ -77,7 +73,6 @@ export function primaryCta(ctx: PageContext): Cta {
   return { label, href: `mailto:${config.contact.email}`, external: false };
 }
 
-/** Numbers read better grouped: UK +44 7700 900123, Turkey +90 506 101 81 82; other countries as stored. */
 export function displayPhone(e164: string): string {
   const uk = e164.match(/^\+44(\d{4})(\d+)$/);
   if (uk) return `+44 ${uk[1]} ${uk[2]}`;
@@ -90,7 +85,6 @@ export function whatsappHref(number: string, message: string | undefined): strin
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
 
-/** Gallery image by position (0 = hero, 1 = about), with its size; null when there is none. */
 export function galleryImage(ctx: PageContext, index: number): { src: string; alt: string; width: number; height: number } | null {
   const item = ctx.content.gallery[index];
   if (!item) return null;
@@ -98,7 +92,6 @@ export function galleryImage(ctx: PageContext, index: number): { src: string; al
   return info ? { ...info, alt: item.alt } : null;
 }
 
-/** First gallery image, used by hero variants that show a photo. */
 export function heroImage(ctx: PageContext): { src: string; alt: string; width: number; height: number } | null {
   const first = ctx.content.gallery[0];
   if (!first) return null;
@@ -106,7 +99,6 @@ export function heroImage(ctx: PageContext): { src: string; alt: string; width: 
   return info ? { ...info, alt: first.alt } : null;
 }
 
-/** Sector layouts, picked from the motif. Each changes hero, highlights, services and call to action. */
 export type SectorFamily = "food" | "beauty" | "health" | "trades";
 const FAMILY_BY_MOTIF: Readonly<Partial<Record<Config["design"]["motif"], SectorFamily>>> = {
   grill: "food", plate: "food", bread: "food", cup: "food", jar: "food",

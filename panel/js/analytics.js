@@ -1,5 +1,3 @@
-// Analysis: every client in one table (business, money, work, the built site), with filters, sorting, totals and
-// a CSV download. Read-only: it reads /api/analytics and changes nothing.
 import { addonLabel } from "./addons.js";
 import { CURRENCY_SIGNS, PAYMENT_LABELS } from "./business.js";
 import { api, guarded, h, LANG_NAMES, PACKAGE_NAMES, plainOf } from "./core.js";
@@ -8,10 +6,8 @@ import { locale } from "./i18n.js";
 const PREF_KEY = "arke-analiz";
 const PRODUCT_NAMES = { showcase: "Tanıtım", ecommerce: "E-ticaret", booking: "Randevu", restaurant: "Restoran-Kafe" };
 const COUNTRY_NAMES = { GB: "İngiltere", TR: "Türkiye", IE: "İrlanda", US: "ABD", DE: "Almanya", NL: "Hollanda" };
-/** Over this, a page (HTML + shared CSS/JS) or an image is marked heavy. */
 const HEAVY_PAGE_BYTES = 500_000;
 const HEAVY_IMAGE_BYTES = 400_000;
-/** Shown where a figure cannot be worked out yet. */
 const NONE = "—";
 
 const num = (n, digits = 0) => Number(n).toLocaleString(locale(), { maximumFractionDigits: digits });
@@ -21,10 +17,6 @@ const day = (iso) => (iso ? new Date(iso).toLocaleDateString(locale(), { day: "n
 const packageOf = (r) => PACKAGE_NAMES[r.packageMode] || "Varsayılan";
 const checksText = (c) => (c ? `${c.pass} geçti · ${c.warn} uyarı · ${c.fail} hata` : "");
 
-/**
- * Columns: what the cell shows, the value it sorts by and the CSV value. `num` aligns right; `group` starts a new
- * column group (a thin line before it).
- */
 const COLUMNS = [
   { id: "name", label: "Müşteri", sort: (r) => r.name.toLocaleLowerCase(), cell: (r) => h("a", { href: `#/musteri/${r.slug}`, text: r.name }) },
   {
@@ -164,9 +156,7 @@ function readPrefs() {
 function savePrefs(p) {
   try {
     localStorage.setItem(PREF_KEY, JSON.stringify(p));
-  } catch {
-    /* private window: filters are not remembered */
-  }
+  } catch {}
 }
 
 const FILTERS = [
@@ -193,11 +183,9 @@ function matches(r, f) {
   return true;
 }
 
-/** Sums per currency: price, costs, agent and profit never mix currencies. */
 function totalsByCurrency(rows) {
   const t = new Map();
   for (const r of rows) {
-    // Profit and agent cost only from rows where they are known (no price, or no USD rate set = unknown).
     const x = t.get(r.currency) || { price: 0, costs: 0, agent: 0, profit: 0, n: 0, known: 0 };
     x.price += r.price ?? 0;
     x.costs += r.extraCosts;
@@ -236,7 +224,6 @@ function summary(rows) {
   );
 }
 
-/** A column's CSV value: its own, else the text the cell shows. */
 function csvCell(c, r) {
   if (c.csv) return c.csv(r);
   const v = c.cell(r);
@@ -250,7 +237,7 @@ function csvOf(rows) {
   };
   const head = ["slug", "currency", ...COLUMNS.map((c) => c.label)];
   const lines = rows.map((r) => [r.slug, r.currency, ...COLUMNS.map((c) => csvCell(c, r))].map(esc).join(","));
-  return `﻿${[head.map(esc).join(","), ...lines].join("\n")}\n`; // BOM so Excel reads Turkish letters
+  return `﻿${[head.map(esc).join(","), ...lines].join("\n")}\n`;
 }
 
 function download(rows) {
@@ -335,7 +322,6 @@ export async function renderAnalytics() {
     csvBtn.onclick = () => download(rows);
   };
 
-  // Quick views replace the two checkboxes: everything, late ones, ones with failing checks.
   const VIEWS = [
     ["", "Hepsi"],
     ["late", "Gecikenler"],
@@ -362,7 +348,6 @@ export async function renderAnalytics() {
         ),
       ),
     );
-  // Chosen filters as small removable labels under the bar.
   const chips = h("div", { class: "filter-chips", "aria-label": "Seçili filtreler" });
   const drawChips = () => {
     const active = FILTERS.filter((f) => prefs[f.id]);
@@ -428,7 +413,6 @@ export async function renderAnalytics() {
     h("summary", { class: "btn btn-sm" }, "Filtre ekle"),
     h("div", { class: "filter-pop" }, ...FILTERS.map(select)),
   );
-  // The filter panel closes when you click anywhere else.
   document.addEventListener("click", function closeMore(e) {
     if (!document.contains(more)) return document.removeEventListener("click", closeMore);
     if (more.open && !more.contains(e.target)) more.open = false;

@@ -44,7 +44,6 @@ describe("live site rollback (panel only)", () => {
       expect(deploys.production).toMatchObject({ rolledBackBy: "eren" });
       expect(typeof deploys.production.rolledBackAt).toBe("string");
 
-      // Only one version on Cloudflare: a clear message, and nothing is recorded as rolled back.
       const only = (async () => ({ code: 1, stdout: "", stderr: "Cannot rollback: there is no previous version" })) as unknown as Runner;
       await expect(tools.rollback(f, { slug: "back-co", target: "preview", by: "eren" }, only)).rejects.toMatchObject({
         hint: expect.stringMatching(/no earlier version/),
@@ -83,7 +82,6 @@ describe("backup check and restore", () => {
     const restored = await restoreBackup(f, path.join(dir, file), target);
     expect(restored.ok).toBe(true);
     expect(existsSync(path.join(target, path.basename(f.clientsRoot), "keep-me", "site.config.json"))).toBe(true);
-    // Never over something that exists, the live clients folder included.
     await expect(restoreBackup(f, path.join(dir, file), target)).rejects.toThrow(/zaten var/);
     await expect(restoreBackup(f, path.join(dir, file), f.clientsRoot)).rejects.toThrow(/zaten var/);
   });
@@ -127,7 +125,7 @@ describe("second language", () => {
     const f = tempFactory();
     expect(readSettings(f).panelLanguage).toBe("tr");
     expect(writeSettings(f, { panelLanguage: "en" }).panelLanguage).toBe("en");
-    expect(readSettings(f).webResearch).toBe(true); // other settings untouched
+    expect(readSettings(f).webResearch).toBe(true);
     expect(() => writeSettings(f, { panelLanguage: "de" })).toThrow();
   });
 

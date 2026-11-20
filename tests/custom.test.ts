@@ -91,9 +91,7 @@ describe("custom sites: the agent writes the site, the factory checks it", () =>
     expect(readFileSync(path.join(paths.distDir, "css", "fonts.css"), "utf8")).toMatch(/\/fonts\/google\/[0-9a-f]{12}\.css/);
     const css = readdirSync(path.join(paths.distDir, "fonts", "google")).find((n) => n.endsWith(".css"))!;
     expect(readFileSync(path.join(paths.distDir, "fonts", "google", css), "utf8")).toMatch(/url\(\/fonts\/google\/[0-9a-f]{12}\.woff2\)/);
-    // The site's own files keep the Google link; only the published copy changes.
     expect(readFileSync(path.join(paths.root, "site", "index.html"), "utf8")).toMatch(/fonts\.googleapis\.com/);
-    // Rebuilding uses the cache: nothing is downloaded again.
     const before = asked.length;
     await tools.buildSite(f, { slug: SLUG, fontFetcher: fake });
     expect(asked.length).toBe(before);
@@ -273,7 +271,6 @@ describe("client's own logo", () => {
     );
     r = checkBrand(dir, "assets/logo.png");
     expect(r[0]!.status).toBe("pass");
-    // A drawn logo next to the client's logo is refused.
     writeFileSync(path.join(dir, "brand", "logo.svg"), "<svg/>");
     r = checkBrand(dir, "assets/logo.png");
     expect(r[0]!.status).toBe("fail");
@@ -311,7 +308,6 @@ describe("design library", () => {
     });
     const lib = await import("../src/panel/library.js");
     const meta = lib.saveToLibrary(f, SLUG, { name: "Kavanoz düzeni", tags: ["sıcak"] });
-    // Booking and social links are the source's too, matched as they appear in text (no https://, no www.).
     expect(meta.forbidden).toContain("cal.com/willow/intro");
     expect(meta.forbidden).toContain("instagram.com/willowthread");
     expect(meta.id).toBe("kavanoz-duzeni");
@@ -328,14 +324,12 @@ describe("design library", () => {
     tools.saveContent(f, { slug: "other-shop", locale: "en", content: COMPLETE_CONTENT });
     expect(() => lib.applyLibraryDesign(f, SLUG, meta.id)).toThrow(/zaten/);
     expect(meta.slots).toContainEqual({ text: "Willow & Thread", field: "name" });
-    // The operator marks one more fixed place, for a fact the new client does not have yet.
     const w = (p: string, c: string) => tools.writeSiteFileTool(f, { slug: "other-shop", path: p, content: c });
     const designHome = path.join(f.clientsRoot, "_library", meta.id, "site", "index.html");
     const { readFileSync, writeFileSync } = await import("node:fs");
     writeFileSync(designHome, readFileSync(designHome, "utf8").replace("</h1>", "</h1><p>12 Kings Road, Bath</p>"));
     lib.updateLibraryEntry(f, meta.id, { slots: [...meta.slots, { text: "12 Kings Road, Bath", field: "address" }] });
     expect(lib.slotCounts(f, meta.id).at(-1)).toBe(1);
-    // A place removed again is no longer forbidden; the source's own facts stay forbidden.
     lib.updateLibraryEntry(f, meta.id, { slots: [...meta.slots, { text: "Ankara merkez", field: "address" }] });
     expect(lib.updateLibraryEntry(f, meta.id, { slots: meta.slots }).forbidden).not.toContain("Ankara merkez");
     lib.updateLibraryEntry(f, meta.id, { slots: [...meta.slots, { text: "12 Kings Road, Bath", field: "address" }] });
@@ -344,8 +338,7 @@ describe("design library", () => {
 
     const applied = lib.applyLibraryDesign(f, "other-shop", meta.id);
     expect(applied.filled.find((x) => x.field === "name")?.count).toBeGreaterThan(0);
-    expect(applied.missing).toEqual(["Instagram", "Adres"]); // the new client has no Instagram account yet
-    // The panel put the new name in place itself (escaped in markup).
+    expect(applied.missing).toEqual(["Instagram", "Adres"]);
     expect(tools.readSiteFileTool(f, { slug: "other-shop", path: "index.html" }).content).toContain("Other Shop");
     expect(tools.readSiteFileTool(f, { slug: "other-shop", path: "index.html" }).content).not.toContain("Willow");
     w("brand/logo.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#2F4A2A"/></svg>');

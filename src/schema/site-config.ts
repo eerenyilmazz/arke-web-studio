@@ -1,19 +1,9 @@
 import { z } from "zod";
 
-/**
- * Single source of truth for a client's site config (site.config.json).
- * The JSON Schema file is generated from this (npm run schema) and must never be hand-edited.
- *
- * Rule of thumb for what lives here vs. content/<locale>.json:
- *   - here: structure and language-independent facts (pages, sections, phone, colours)
- *   - content: every human-readable text, per locale (tagline, service descriptions, ...)
- */
-
 export const SCHEMA_VERSION = 1 as const;
 
 export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-/** Relative path inside the client folder, e.g. assets/logo.svg. No "..", no absolute paths. */
 const CLIENT_ASSET_PATH = /^assets\/[a-z0-9][a-z0-9._-]{0,80}$/;
 
 export const LOCALES = ["en", "tr", "de", "fr", "es", "it", "pl", "ar"] as const;
@@ -29,15 +19,12 @@ export const SECTIONS = [
   "contact-cta",
   "contact-form",
   "map",
-  // corporate-v2 and later; older templates skip sections they do not know.
   "process",
   "highlights",
 ] as const;
 export const TONES = ["formal", "friendly", "premium", "energetic", "calm"] as const;
 export const VARIANTS = ["a", "b", "c"] as const;
-/** Overall character of a corporate-v2 site, chosen by sector (see rules/legacy-templates.md). */
 export const PERSONALITIES = ["bold", "premium", "friendly"] as const;
-/** Animated sector illustrations in corporate-v2. "abstract" fits any sector; "none" turns motion off. */
 export const DARK_MODES = ["auto", "off"] as const;
 export const MOTIFS = [
   "jar",
@@ -60,7 +47,6 @@ export const MOTIFS = [
 const hexColor = z.string().regex(HEX_COLOR, "Use a 6-digit hex colour such as #1A2B3C");
 const assetPath = z.string().regex(CLIENT_ASSET_PATH, "Must be a file saved with save_asset (assets/<name>)");
 const httpsUrl = z.url({ protocol: /^https$/ });
-/** E.164-ish: + then 8–15 digits. Spaces are stripped by the agent before saving. */
 const phone = z.string().regex(/^\+[1-9]\d{7,14}$/, "Use international format, e.g. +447700900123");
 
 export const PaletteSchema = z.object({
@@ -99,7 +85,6 @@ export const SiteConfigSchema = z
 
     brand: z.object({
       logo: assetPath.nullable(),
-      /** Client-supplied colours. null = let the design system choose. */
       colors: z.object({ primary: hexColor, secondary: hexColor.optional(), accent: hexColor.optional() }).nullable(),
     }),
 
@@ -115,7 +100,6 @@ export const SiteConfigSchema = z
       }),
       personality: z.enum(PERSONALITIES).default("premium"),
       motif: z.enum(MOTIFS).default("abstract"),
-      // corporate-v2: "auto" follows the visitor's device and shows a light/dark switch; "off" keeps the site light.
       darkMode: z.enum(DARK_MODES).default("auto"),
     }),
 
@@ -176,7 +160,6 @@ export const SiteConfigSchema = z
       domainStatus: z.enum(["own", "we-buy", "client-buys", "undecided"]),
     }),
 
-    /** Bookkeeping the agent maintains. Never rendered on the site. */
     meta: z
       .object({
         unmapped: z.array(z.object({ question: z.string(), answer: z.string(), note: z.string().optional() })).default([]),

@@ -1,5 +1,3 @@
-// Extras sold on top of the base site (src/panel/addons.ts): ticked per client, priced in Business Tracking,
-// listed in the proposal, and passed to the agent as what to build.
 import { h, LANG_NAMES } from "./core.js";
 
 export const ADDONS = [
@@ -12,10 +10,6 @@ export const ADDONS = [
 
 export const addonLabel = (id) => ADDONS.find((a) => a.id === id)?.label ?? id;
 
-/**
- * Checkboxes for the extras, with a price field each when `prices` is on. `skip` hides rows another control
- * decides (the new-client form picks the language with its own select). value() returns the list to save.
- */
 export function addonsEditor(current = [], { prices = false, currencySign = "", mainLang = "en", skip = [], idPrefix = "ad" } = {}) {
   const chosen = new Map(current.map((a) => [a.id, a]));
   const rows = ADDONS.filter((a) => !skip.includes(a.id)).map((a) => {

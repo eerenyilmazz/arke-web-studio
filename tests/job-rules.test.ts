@@ -27,7 +27,6 @@ describe("the rules every job carries (rules/jobs.md)", () => {
   it("is used: every section is put into a prompt, and the prompts carry the rules word for word", () => {
     const source = readFileSync(path.join(FACTORY_ROOT, "src", "panel", "prompts.ts"), "utf8");
     for (const key of parseJobRules(markdown).keys()) expect(source, `rules/jobs.md "## ${key}" is never used`).toContain(`"${key}"`);
-    // The skill rules are used through their budget mode ("skills-" + mode).
     expect(TOOLS_NOTE).toBe(jobRule("tools"));
     expect(revisePrompt("acme", "x")).toContain(jobRule("summary"));
     expect(autopilotPrompt("acme", null, { web: true })).toContain(jobRule("research-web"));

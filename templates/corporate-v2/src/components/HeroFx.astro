@@ -1,12 +1,6 @@
 ---
 import type { Motif } from "../lib/data";
 
-/*
- * Pointer effects for the hero: a soft light follows the mouse, the illustration tilts toward it, and a sector
- * touch reacts to movement (scissors become the cursor and snip, a grill throws embers, code leaves glyphs…).
- * Decoration only: mouse users on desktop with motion allowed. Touch, keyboard and reduced-motion visitors get
- * the normal page, and links and buttons always keep the normal cursor.
- */
 interface Props { readonly motif: Motif }
 const { motif } = Astro.props;
 const FX_BY_MOTIF: Readonly<Record<Motif, string>> = {
@@ -98,7 +92,7 @@ const fx = FX_BY_MOTIF[motif];
         case "leaves": ctx.fillStyle = accent; ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.8, p.size * 0.8, 0, 0, 6.3); ctx.fill(); break;
         case "dust": ctx.fillStyle = accent; ctx.fillRect(-p.size, -p.size * 0.6, p.size * 2, p.size * 1.2); break;
         case "glyphs": ctx.rotate(-p.angle); ctx.fillStyle = accent; ctx.font = "600 13px ui-monospace, Consolas, monospace"; ctx.fillText(p.glyph ?? "</>", 0, 0); break;
-        default: { // sparkle: four-point star
+        default: {
           ctx.fillStyle = accent; const s = p.size * 1.6; ctx.beginPath();
           ctx.moveTo(0, -s); ctx.quadraticCurveTo(0, 0, s, 0); ctx.quadraticCurveTo(0, 0, 0, s); ctx.quadraticCurveTo(0, 0, -s, 0); ctx.quadraticCurveTo(0, 0, 0, -s); ctx.fill();
         }
@@ -108,7 +102,6 @@ const fx = FX_BY_MOTIF[motif];
 
     const frame = (now: number) => {
       ctx.clearRect(0, 0, w, h);
-      // Ease the custom cursor and the tilt toward the pointer.
       sx += (mx - sx) * (EASE * 2); sy += (my - sy) * (EASE * 2);
       if (scissors) {
         scissors.style.transform = `translate(${sx - 28}px, ${sy - 28}px) rotate(${angle}deg)`;
@@ -139,7 +132,6 @@ const fx = FX_BY_MOTIF[motif];
         if (!overControl) spawn(mx, my, speed);
       }
       px = mx; py = my;
-      // Light follows the pointer; the illustration leans toward it.
       wrap.style.setProperty("--fx-x", `${mx}px`);
       wrap.style.setProperty("--fx-y", `${my}px`);
       if (motif) {
@@ -155,7 +147,7 @@ const fx = FX_BY_MOTIF[motif];
     });
     wrap.addEventListener("click", (e) => {
       if ((e.target as Element).closest("a, button")) return;
-      for (let i = 0; i < 4; i++) spawn(mx, my, 40); // a burst on click
+      for (let i = 0; i < 4; i++) spawn(mx, my, 40);
       if (scissors) { lastMove = performance.now() + 200; }
       start();
     });

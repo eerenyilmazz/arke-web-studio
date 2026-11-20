@@ -1,8 +1,6 @@
-// Earlier versions of the site (recorded before and after every job), with "go back".
 import { api, ask, guarded, h, isBusy, time, toast } from "./core.js";
 import { render } from "./router.js";
 
-/** Earlier versions of the site (recorded before and after every job), with "go back". */
 export function versionsCard(d) {
   const slug = d.status.slug;
   const list = h("ul", { class: "versions" }, h("li", { class: "muted small", text: "Yükleniyor…" }));

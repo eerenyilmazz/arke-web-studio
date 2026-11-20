@@ -31,7 +31,7 @@ describe("analysis table", () => {
     expect(siteFacts(dist)).toBeNull();
     write(path.join(dist, "index.html"), "x".repeat(1000));
     write(path.join(dist, "about/index.html"), "x".repeat(3000));
-    write(path.join(dist, "404.html"), "x".repeat(50_000)); // not a page of the site
+    write(path.join(dist, "404.html"), "x".repeat(50_000));
     write(path.join(dist, "css/site.css"), "x".repeat(500));
     write(path.join(dist, "js/kit.js"), "x".repeat(100));
     write(path.join(dist, "img/hero.webp"), Buffer.alloc(90_000));

@@ -1,4 +1,3 @@
-// Client page: header, tabs, status strip, next action and the preview (Düzenleme tab: client-work.js).
 import { tabBrand } from "./brand.js";
 import { planWaiting } from "./design-plan.js";
 import { archiveClient, deployProduction, openPreview } from "./client-actions.js";
@@ -32,8 +31,6 @@ import { tabProposal } from "./proposal.js";
 import { setStatus } from "./router.js";
 import { logoBanner, paymentBanner, tabWork, upgradeBanner } from "./client-work.js";
 import { approveDialog } from "./approval.js";
-
-// ---------------------------------------------------------------- client page
 
 export async function renderClient(view, slug, tab) {
   const d = await guarded(() => api("GET", `/api/clients/${slug}`));
@@ -98,7 +95,6 @@ export async function renderClient(view, slug, tab) {
       h(
         "div",
         { class: "row" },
-        // Windows "Animation effects" off = reduced motion: the sites calm their animations, which looks like a bug.
         matchMedia("(prefers-reduced-motion: reduce)").matches
           ? h("span", {
               class: "badge warn",
@@ -138,14 +134,6 @@ export async function renderClient(view, slug, tab) {
   if (isBusy() && state.running.slug === slug) startPolling();
 }
 
-/**
- * One line under the client's name: where the site is (four steps) and the one thing to do now. Replaces the
- * large cards; the long forms (pasting information) live in the Düzenleme tab.
- */
-/**
- * The step the operator sees. While nothing is built yet the site is still being made, even when the texts wait for
- * approval (custom sites approve the built site, not the texts); a running job on a new client is step 2 too.
- */
 export function shownStep(d) {
   let step = stepIndex(d.status.stage);
   const built = Boolean(d.status.lastBuild?.passed);
@@ -154,7 +142,6 @@ export function shownStep(d) {
   return step;
 }
 
-/** Three proposals cost a full design job: asked first, and the dialog says when a plan is already approved. */
 async function askConcepts(d) {
   const approved = d.status.designPlan?.state === "approved";
   const yes = await ask({
@@ -189,7 +176,6 @@ export function statusStrip(d) {
   );
 }
 
-/** The next step in one sentence, with at most three buttons. */
 export function nextAction(d) {
   const slug = d.status.slug;
   const stage = d.status.stage;
@@ -201,7 +187,6 @@ export function nextAction(d) {
     setTimeout(() => $("#composer")?.focus(), 120);
   };
   if (working) return { text: "İşlem sürüyor. Tamamlandığında bildirim alacaksınız.", actions: [] };
-  // A new design waits for the operator's decision on its plan before anything is built.
   if (planWaiting(d))
     return {
       text: "Tasarım planını inceleyip onaylayınız.",
@@ -262,7 +247,6 @@ export function nextAction(d) {
   return { text: "Site yayında.", actions: [btn("Revizyon Talep Et", revise)] };
 }
 
-/** The site itself, always next to the work: phone or desktop, versions and checks underneath. */
 export function previewPane(d) {
   const slug = d.status.slug;
   const pane = h("section", { class: "preview-pane", "aria-label": "Canlı önizleme", "data-enter": "2" });
@@ -326,7 +310,6 @@ export function previewPane(d) {
     .then((r) => {
       const frame = h("iframe", { src: r.url, title: device === "phone" ? "Telefon görünümü" : "Masaüstü görünümü", tabindex: "-1" });
       screen.replaceChildren(frame);
-      // The desktop page is laid out at 1280px and scaled to the pane, like a thumbnail of the real thing.
       if (device === "desktop") {
         const fit = () => {
           const w = screen.clientWidth;

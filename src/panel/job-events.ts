@@ -1,13 +1,6 @@
 import { usageFrom, weighted } from "./budget.js";
 import type { Job, JobStatus, LogLine } from "./jobs.js";
 
-/*
- * Progress of an agent job: each line Claude Code (stream-json) or Codex (exec --json) prints becomes log lines, a
- * plain-language phase, the files and skills used, and the token count, which stops the job past its cap.
- * The job runner (jobs.ts) owns the log and the job's end; it hands both in as a JobSink.
- */
-
-/** What the event handlers may do to a job: add a log line, end it. */
 export interface JobSink {
   push(job: Job, kind: LogLine["kind"], text: string): void;
   finish(job: Job, status: JobStatus): void;
@@ -32,7 +25,6 @@ interface ClaudeEvent {
   total_cost_usd?: number;
 }
 
-/** What the operator sees while an agent works. Order matters: it is the usual sequence. */
 export const PHASES = ["reading", "saving", "design", "brand", "pages", "checking"] as const;
 export type Phase = (typeof PHASES)[number];
 
@@ -68,7 +60,6 @@ export function phaseOf(tool: string, input: unknown): Phase | null {
   }
 }
 
-/** A plain Turkish reason for a failed agent run; the usage limit is the common one and needs no fixing. */
 export function failureText(summary: string | undefined, subtype: unknown): string {
   const text = summary ?? "";
   if (/session limit|usage limit|rate limit|limit reached/i.test(text)) {
@@ -99,9 +90,6 @@ function toolResultText(content: unknown): string {
   return "Araç hatası";
 }
 
-// ---------------------------------------------------------------- shared by both agents
-
-/** Recomputes the job's units and stops it once they pass its cap. */
 function stopIfOverCap(sink: JobSink, job: Job, advice: string): void {
   if (!job.usage) return;
   job.tokens = weighted(job.usage);
@@ -111,7 +99,6 @@ function stopIfOverCap(sink: JobSink, job: Job, advice: string): void {
   sink.finish(job, "failed");
 }
 
-/** A tool call started by either agent: shown in the log, and it moves the progress phase. */
 function noteToolCall(sink: JobSink, job: Job, tool: string, input: unknown): void {
   sink.push(job, "tool", `${tool}(${summariseInput(input)})`);
   const phase = phaseOf(tool, input);
@@ -123,18 +110,12 @@ function noteToolCall(sink: JobSink, job: Job, tool: string, input: unknown): vo
   }
 }
 
-// ---------------------------------------------------------------- Codex events
-
-/**
- * One JSONL event from `codex exec --json`: messages, MCP tool calls, usage at the end of a turn, failures.
- * Codex reports no price, so cost is left to the profit settings (USD per million units).
- */
 export function handleCodexLine(sink: JobSink, job: Job, line: string): void {
   let event: CodexEvent;
   try {
     event = JSON.parse(line) as CodexEvent;
   } catch {
-    return; // log lines on stdout that are not events
+    return;
   }
   if (event.type === "item.completed" || event.type === "item.started") codexItem(sink, job, event.type, event.item ?? {});
   else if (event.type === "turn.completed") codexUsage(sink, job, event.usage);
@@ -161,7 +142,6 @@ function codexUsage(sink: JobSink, job: Job, usage: Record<string, unknown> | un
   if (!usage || !job.usage) return;
   const n = (k: string) => (typeof usage[k] === "number" ? (usage[k] as number) : 0);
   const cached = n("cached_input_tokens");
-  // OpenAI counts cached tokens inside input_tokens.
   job.usage.input += Math.max(0, n("input_tokens") - cached);
   job.usage.cacheRead += cached;
   job.usage.output += n("output_tokens");
@@ -180,9 +160,6 @@ function codexFailure(sink: JobSink, job: Job, event: CodexEvent): void {
   if (event.type === "turn.failed") sink.finish(job, "failed");
 }
 
-// ---------------------------------------------------------------- Claude Code events
-
-/** One stream-json event from Claude Code, turned into readable log lines. */
 export function handleClaudeLine(sink: JobSink, job: Job, line: string): void {
   let event: ClaudeEvent;
   try {
@@ -198,7 +175,6 @@ export function handleClaudeLine(sink: JobSink, job: Job, line: string): void {
   } else if (event.type === "result") claudeResult(sink, job, event);
 }
 
-/** Adds one assistant message's usage (counted once per message id) and stops the job past its cap. */
 function countUsage(sink: JobSink, job: Job, messageId: string | undefined, raw: unknown): void {
   const u = usageFrom(raw);
   if (!u || !job.usage) return;
@@ -224,7 +200,6 @@ function claudeAssistant(sink: JobSink, job: Job, event: ClaudeEvent, blocks: Ar
 }
 
 function claudeResult(sink: JobSink, job: Job, event: ClaudeEvent): void {
-  // The final totals from Claude replace the running count (they include everything, e.g. retries).
   const total = usageFrom(event.usage);
   if (total && job.usage) {
     job.usage = { ...total, ...(typeof event.total_cost_usd === "number" ? { costUsd: Math.round(event.total_cost_usd * 10000) / 10000 } : {}) };

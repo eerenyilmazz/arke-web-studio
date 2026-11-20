@@ -7,16 +7,12 @@ import { clientPaths } from "../src/lib/core/paths.js";
 import * as tools from "../src/tools.js";
 import { tempFactory } from "./helpers.js";
 
-/**
- * The terminal approval is one of the locks that keep approvals human-only: an agent that could run commands
- * has no terminal, so the command must refuse whenever stdin or stdout is not a TTY, before touching anything.
- */
 const TSX = path.join(FACTORY_ROOT, "node_modules", ".bin", "tsx");
 const CLI = path.join(FACTORY_ROOT, "src", "cli", "approve.ts");
 
 function approve(f: ReturnType<typeof tempFactory>, args: string[], input = "") {
   return spawnSync(TSX, [CLI, ...args], {
-    input, // piped stdin and stdout: what an agent's shell would have
+    input,
     encoding: "utf8",
     timeout: 60_000,
     env: { ...process.env, ARKE_CLIENTS_ROOT: f.clientsRoot, ARKE_INBOX_DIR: f.inboxDir, ARKE_TEMPLATES_DIR: f.templatesDir },

@@ -1,7 +1,6 @@
 ---
 import type { PageContext } from "../../lib/site";
 
-/* No embedded map: Google Maps embeds set cookies, and the site promises none. A link opens the map instead. */
 interface Props { readonly ctx: PageContext }
 const { ctx } = Astro.props;
 const { address, hours, mapsUrl } = ctx.config.contact;

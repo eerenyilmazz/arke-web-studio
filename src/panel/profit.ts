@@ -5,12 +5,6 @@ import { readLedger, type LedgerEntry } from "./budget.js";
 import { readSettings } from "./settings.js";
 import * as tools from "../tools.js";
 
-/**
- * Money per client: the price in the proposal, minus the operator's own costs for that client (domain, stock photos…),
- * minus what the agent cost. Claude reports a USD cost per job; Codex does not, so its jobs are priced from the
- * "USD per million units" setting. USD is turned into the client's currency with the rate the operator enters.
- * Nothing here is sent anywhere; it is arithmetic on files the panel already keeps.
- */
 export interface ClientProfit {
   readonly slug: string;
   readonly name: string;
@@ -19,14 +13,11 @@ export interface ClientProfit {
   readonly payment: string;
   readonly extraCosts: number;
   readonly agentUsd: number;
-  /** The agent cost in the client's currency; null when the USD rate for it is not set. */
   readonly agentCost: number | null;
-  /** price − extras − agent; null without a price or without the rate. */
   readonly profit: number | null;
   readonly jobs: number;
 }
 
-/** USD cost of one ledger entry: Claude's own figure, else units × the per-million price (Codex). */
 export function entryUsd(e: LedgerEntry, usdPerMillionUnits: number): number {
   if (typeof e.usage.costUsd === "number") return e.usage.costUsd;
   return (e.tokens / 1_000_000) * usdPerMillionUnits;
@@ -43,7 +34,6 @@ export function clientProfit(factory: FactoryConfig, slug: string, name = slug, 
   const rate = currency === "USD" ? 1 : s.usdRates[currency as "TRY" | "GBP" | "EUR"] || 0;
   const agentCost = rate > 0 ? round2(agentUsd * rate) : agentUsd === 0 ? 0 : null;
   const extraCosts = round2((b?.costs ?? []).reduce((sum, c) => sum + c.amount, 0));
-  // The proposal total: the base price plus the extras sold.
   const price = b?.price != null ? round2(b.price + addonsTotal(b.addons)) : null;
   return {
     slug,
@@ -61,9 +51,7 @@ export function clientProfit(factory: FactoryConfig, slug: string, name = slug, 
 
 export interface ProfitSummary {
   readonly clients: ClientProfit[];
-  /** Per currency: sums over clients with a price (profit only where it could be computed). */
   readonly totals: Record<string, { price: number; extraCosts: number; agentCost: number; profit: number; missingRate: boolean }>;
-  /** Agent cost of the current month across all clients, in USD. */
   readonly monthAgentUsd: number;
 }
 

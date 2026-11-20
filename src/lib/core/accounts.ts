@@ -4,16 +4,6 @@ import path from "node:path";
 import { userConfigDir } from "../../config.js";
 import { writeJson } from "./files.js";
 
-/**
- * The person's own accounts (each person runs the panel on their own computer with their own Cloudflare account).
- * Kept in ~/.config/arke-web-studio/accounts.json, readable only by that user, with the token encrypted (AES-256-GCM)
- * by a key in a separate file next to it. On WSL there is no OS keychain: this protects against the file being
- * shared by accident (backups, reports, screenshots), not against someone logged in as the same user. Inside
- * ArkeLab the OS's encrypted store (safeStorage) takes its place.
- *
- * Never sent to the agent: agent processes run with ARKE_NO_ACCOUNTS=1 (this module then reads nothing), and the
- * agent may not read ~/.config at all. The panel never returns the token, only a short hint.
- */
 export interface CloudflareAccount {
   readonly token: string;
   readonly accountId: string;
@@ -22,9 +12,7 @@ export interface CloudflareAccount {
 export interface AccountStatus {
   readonly configured: boolean;
   readonly source: "panel" | "env" | null;
-  /** First and last four characters only. */
   readonly accountId: string | null;
-  /** Last four characters of the token. */
   readonly tokenHint: string | null;
   readonly savedAt: string | null;
   readonly verifiedAt: string | null;
@@ -46,15 +34,12 @@ const dir = () => process.env.ARKE_ACCOUNTS_DIR ?? userConfigDir();
 const storeFile = () => path.join(dir(), "accounts.json");
 const keyFile = () => path.join(dir(), "accounts.key");
 
-/** Agent processes (and anything started for them) never see the person's accounts. */
 export const accountsDisabled = (): boolean => process.env.ARKE_NO_ACCOUNTS === "1";
 
 function privateFile(file: string): void {
   try {
     chmodSync(file, 0o600);
-  } catch {
-    /* Windows file systems ignore modes */
-  }
+  } catch {}
 }
 
 function key(create: boolean): Buffer | null {
@@ -84,7 +69,7 @@ function open(s: Sealed, k: Buffer): string | null {
     d.setAuthTag(Buffer.from(s.tag, "base64"));
     return Buffer.concat([d.update(Buffer.from(s.data, "base64")), d.final()]).toString("utf8");
   } catch {
-    return null; // a changed key or file: treated as no account
+    return null;
   }
 }
 
@@ -101,7 +86,6 @@ function writeStore(s: StoreFile): void {
   privateFile(storeFile());
 }
 
-/** Checks the shape of what was typed (not whether Cloudflare accepts it: that is the panel's test). */
 export function validateCloudflare(input: { accountId?: unknown; token?: unknown }): CloudflareAccount {
   const accountId = typeof input.accountId === "string" ? input.accountId.trim().toLowerCase() : "";
   const token = typeof input.token === "string" ? input.token.trim() : "";
@@ -127,7 +111,6 @@ export function removeCloudflare(): void {
   writeStore(s);
 }
 
-/** The account saved in the panel, decrypted; null when none (or in an agent process). */
 export function readCloudflare(): CloudflareAccount | null {
   if (accountsDisabled()) return null;
   const c = readStore().cloudflare;
@@ -137,7 +120,6 @@ export function readCloudflare(): CloudflareAccount | null {
   return token ? { token, accountId: c.accountId } : null;
 }
 
-/** The account the panel uses: saved in the panel first, else the environment variables (older setups). */
 export function managedCloudflare(): CloudflareAccount | null {
   const saved = readCloudflare();
   if (saved) return saved;
@@ -165,19 +147,11 @@ export function cloudflareAccountStatus(): AccountStatus {
   return { configured: false, source: null, accountId: null, tokenHint: null, savedAt: null, verifiedAt: null };
 }
 
-/** For tests: forget the files (used with ARKE_ACCOUNTS_DIR). */
 export function resetAccountsForTest(): void {
   rmSync(storeFile(), { force: true });
   rmSync(keyFile(), { force: true });
 }
 
-// ---------------------------------------------------------------- the client's own secrets (app sites)
-
-/**
- * Secrets that belong to one client's app site (payment provider keys, the admin screen's password hash…). Kept
- * like the Cloudflare token: encrypted, readable only by this user, never sent to the agent, never shown back
- * (only their names). They reach Cloudflare as Worker secrets at publish time, through stdin.
- */
 export const SECRET_NAME_PATTERN = /^[A-Z][A-Z0-9_]{1,63}$/;
 const CLIENT_SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const MAX_SECRET_CHARS = 4000;
@@ -218,14 +192,12 @@ export function removeClientSecret(slug: string, name: string): void {
   privateFile(clientFile(slug));
 }
 
-/** Names and dates only: what the panel may show. */
 export function clientSecretNames(slug: string): Array<{ name: string; savedAt: string }> {
   return Object.entries(readClientFile(slug).secrets)
     .map(([name, s]) => ({ name, savedAt: s.savedAt }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The values, for the publish step only; empty in an agent process. */
 export function readClientSecrets(slug: string): Record<string, string> {
   if (accountsDisabled()) return {};
   const k = key(false);

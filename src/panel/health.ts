@@ -6,11 +6,6 @@ import { readJsonIfExists } from "../lib/core/files.js";
 import { clientPaths } from "../lib/core/paths.js";
 import { DEPLOYS_FILE } from "../tools.js";
 
-/**
- * A site's health for the monthly report: is it up (status, time, HTTPS), how heavy are the pages, and what the
- * last build said. The panel itself fetches the public addresses; nothing is sent elsewhere. Visitor numbers
- * need Cloudflare analytics, which this does not read.
- */
 const TIMEOUT_MS = 8000;
 const PUBLIC_URL = /^https:\/\/[a-z0-9.-]+(?:\/[^\s]*)?$/i;
 
@@ -70,7 +65,6 @@ function distStats(distDir: string) {
   return { pages, totalKb: Math.round(total / 1024), images, heaviestKb: Math.round(heaviest / 1024) };
 }
 
-/** PASS/WARN/FAIL counts and the warnings from the last build's report. */
 function lastChecks(reportFile: string, at: string | null) {
   if (!existsSync(reportFile)) return { pass: 0, warn: 0, fail: 0, at, warnings: [] };
   const md = readFileSync(reportFile, "utf8");

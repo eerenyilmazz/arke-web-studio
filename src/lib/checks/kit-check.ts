@@ -2,13 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { CheckResult } from "./quality.js";
 
-/** How many menu links fit on a phone in one row; more need the folding menu (data-nav-toggle). */
 const MAX_PHONE_LINKS = 4;
 
-/**
- * The factory's parts (rules/site-kit/kit.js) are used instead of hand-written ones: a page with a theme toggle or
- * a menu button loads /js/kit.js, and a menu with more links than fit on a phone has the folding menu.
- */
 export function checkKitParts(distDir: string): CheckResult {
   const name = "Theme toggle and phone menu (factory parts)";
   const pages = readdirSync(distDir, { recursive: true, withFileTypes: true })
@@ -24,7 +19,7 @@ export function checkKitParts(distDir: string): CheckResult {
     if (/data-(theme|nav)-toggle/.test(html) && !usesKit)
       fails.push(`${rel}: has a theme toggle or menu button but does not load /js/kit.js (use the factory parts: rules/custom/build.md, "Factory parts")`);
     const nav = /<header\b[\s\S]*?<\/header>/i.exec(html)?.[0] ?? "";
-    const links = (nav.match(/<a\b/gi) ?? []).length - 1; // minus the logo link
+    const links = (nav.match(/<a\b/gi) ?? []).length - 1;
     if (links > MAX_PHONE_LINKS && !/data-nav-toggle/.test(nav)) warns.push(rel);
   }
   if (fails.length) return { name, status: "fail", detail: fails.slice(0, 8).join("; ") };

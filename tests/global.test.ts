@@ -5,8 +5,6 @@ import { finalPrompt, operatorLine } from "../src/panel/prompts.js";
 import { profileComplete, readSettings, writeSettings } from "../src/panel/settings.js";
 import { tempFactory } from "./helpers.js";
 
-/** Every person runs their own panel: nothing the agent or the panel shows may be tied to one named person. */
-// The product's old name and prefixes, spelled out in pieces so a rename sweep cannot change this check itself.
 const OLD_NAME = new RegExp(
   ["Site Fac" + "tory", "site-fac" + "tory", "SiteFac" + "tory", "SF" + "Motion", "(?<![A-Za-z0-9])s" + "f[-_][A-Za-z0-9$]", "\\bS" + "F_[A-Z]"].join("|"),
 );
@@ -15,7 +13,7 @@ describe("global studio: no personal traces", () => {
   const ROOT = path.resolve(import.meta.dirname, "..");
   const walk = (dir: string): string[] =>
     readdirSync(dir).flatMap((n) => {
-      if (n === "node_modules" || n === "dist") return []; // installed and built files, not ours
+      if (n === "node_modules" || n === "dist") return [];
       const p = path.join(dir, n);
       return statSync(p).isDirectory() ? walk(p) : [p];
     });
@@ -28,7 +26,6 @@ describe("global studio: no personal traces", () => {
           path.join(ROOT, f),
         ),
       );
-    // The copyright line ("© 2026 …") is the one place an owner's name belongs; the panel and rules address the operator.
     const text = (f: string) =>
       readFileSync(f, "utf8")
         .split("\n")
@@ -39,7 +36,6 @@ describe("global studio: no personal traces", () => {
   });
 
   it("uses only the name Arke Web Studio, also in technical names", () => {
-    // settings.local.json is written on each computer by setup-wsl.sh (not part of the repository).
     const LEGACY_OK = new Set(["tests/global.test.ts", ".claude/settings.local.json"]);
     const files = ["src", "panel", "rules", "portal", "parts", "templates", "scripts", "tests", ".claude"]
       .flatMap((d) => walk(path.join(ROOT, d)))
@@ -67,7 +63,6 @@ describe("global studio: no personal traces", () => {
   });
 
   it("saves the profile form as the panel sends it (name only) and keeps the other fields of a group", () => {
-    // The panel's profile form sends only the name since the studio field left the form; that must save.
     const f = tempFactory();
     writeSettings(f, { sender: { name: "Atölye", email: "a@example.com", phone: "", web: "" }, panelLanguage: "en" });
     const s = writeSettings(f, { profile: { name: "Deniz" } });

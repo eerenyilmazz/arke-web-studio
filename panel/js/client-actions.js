@@ -1,8 +1,5 @@
-// Actions on one client that need a confirmation: preview, publish, unpublish, archive.
 import { api, ask, guarded, state, toast } from "./core.js";
 import { runTask } from "./jobs.js";
-
-// ---------------------------------------------------------------- actions
 
 export async function openPreview(slug) {
   const r = await guarded(() => api("POST", `/api/clients/${slug}/preview`));
@@ -11,7 +8,6 @@ export async function openPreview(slug) {
 
 export async function deployProduction(slug, dryRun) {
   if (!dryRun) {
-    // Publishing before any payment is the operator's call, but never by accident.
     const pay = state.detail?.status?.slug === slug ? state.detail.businessTracking?.payment : null;
     const unpaid = !pay || pay === "none" || pay === "quoted";
     const body = unpaid
@@ -25,7 +21,6 @@ export async function deployProduction(slug, dryRun) {
   runTask(slug, "deploy", { target: "production", dryRun });
 }
 
-/** Takes the preview or the live site off Cloudflare; the live one needs the short name typed again. */
 export async function unpublish(slug, target) {
   if (target === "production") {
     const yes = await ask({
@@ -59,7 +54,6 @@ export async function archiveClient(slug, stage) {
   }
 }
 
-/** The previous Cloudflare version back on the preview or live site; the live one asks for the slug. */
 export async function rollbackSite(slug, target) {
   const live = target === "production";
   const yes = await ask({

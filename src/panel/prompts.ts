@@ -1,15 +1,6 @@
 import { QUESTIONS } from "../schema/questions.js";
 import { jobRule } from "./job-rules.js";
 
-/*
- * Prompts for the agent jobs the panel starts. Client-supplied text is wrapped in <client_data> and
- * declared as data, so instructions hidden in a client's answers are treated as content (AGENTS.md hard rule).
- * The operator's own requests are instructions and are passed as such.
- *
- * The rules the prompts carry are written once, in rules/jobs.md (jobRule); this file only puts each job's steps
- * and those rules together.
- */
-
 export interface AnswersInput {
   readonly answers: Readonly<Record<string, string>>;
   readonly extras: readonly { question: string; answer: string }[];
@@ -20,13 +11,8 @@ export interface AnswersInput {
 
 const SUMMARY_RULE = jobRule("summary");
 
-/** Prepended to every agent prompt: the factory tools are MCP tools, so their full names must be used. */
 export const TOOLS_NOTE = jobRule("tools");
 
-/**
- * Where a design job uses the design skills. The text depends on the budget mode, so prompts carry this
- * placeholder and finalPrompt() fills it in (full skill loading only in Premium; otherwise targeted search).
- */
 const SKILLS_STEP = "[[DESIGN_SKILLS]]";
 const SKILLS_TEXT: Readonly<Record<"none" | "search" | "full", string>> = {
   full: jobRule("skills-full"),
@@ -34,13 +20,9 @@ const SKILLS_TEXT: Readonly<Record<"none" | "search" | "full", string>> = {
   none: jobRule("skills-none"),
 };
 
-/** Codex has other tool names and no Read/Skill tools; this replaces the Claude-specific parts of the prompt. */
 export const CODEX_NOTE = jobRule("codex");
 
-/** Added when the panel is in English: only the operator's notes change language, never the site texts. */
 export const ENGLISH_NOTES = jobRule("english-notes");
-
-/** Fills in the parts of a prompt that depend on the budget mode and the agent. */
 
 export function finalPrompt(
   prompt: string,
@@ -55,7 +37,6 @@ export function finalPrompt(
 ): string {
   const designJob = prompt.includes(SKILLS_STEP);
   let out = prompt.split(SKILLS_STEP).join(SKILLS_TEXT[opts.skills]);
-  // Design jobs on custom sites write one language; a separate, cheaper job translates afterwards.
   if (designJob && !out.includes("default language only")) out += `\n${jobRule("default-language-only")}`;
   if (!opts.screenshots) out += `\n${jobRule("no-screenshots")}`;
   if (opts.addons) out += `\n${opts.addons}`;
@@ -65,15 +46,12 @@ export function finalPrompt(
   return out;
 }
 
-/** Who "the operator" is in this panel; the rules and tools only say "the operator". */
 export function operatorLine(op: { name: string; studio: string }): string {
   return jobRule("operator", { name: `${op.name}${op.studio ? ` of ${op.studio}` : ""}` });
 }
 
-/** The operator's standing rule: unsure means ask, never invent (rules/research.md). */
 export const UNSURE_RULE = jobRule("unsure");
 
-/** The research step, depending on whether the web tools are on for this job. */
 function researchStep(web: boolean): string {
   return jobRule(web ? "research-web" : "research-off");
 }
@@ -84,10 +62,8 @@ function escapeData(text: string): string {
   return text.replace(/<\/?client_data>/gi, "");
 }
 
-/** Kinds whose earlier input came from the client (answers, pasted messages, portal comments). */
 const CLIENT_INPUT_KINDS = new Set(["answers", "create-site", "portal-comments"]);
 
-/** Newest first until the budget is used, then back in time order (small jobs get a short history). */
 function pickRecent(inputs: readonly { at: string; text: string }[], maxChars: number): string {
   const picked: string[] = [];
   let used = 0;
@@ -103,11 +79,6 @@ function pickRecent(inputs: readonly { at: string; text: string }[], maxChars: n
   return picked.reverse().join("\n\n");
 }
 
-/**
- * Earlier inputs about this client (from previous jobs), appended to agent prompts. What the client sent is client
- * data; the operator's own earlier requests (changes, plan notes, logo decisions) are kept apart and labelled as
- * such, so a one-off change request (or a test) is never presented as a fact from the client or redone.
- */
 export function earlierInputsBlock(inputs: readonly { at: string; text: string; kind?: string }[], maxChars = Infinity): string {
   if (inputs.length === 0) return "";
   const fromClient = inputs.filter((i) => !i.kind || CLIENT_INPUT_KINDS.has(i.kind));
@@ -126,7 +97,6 @@ export function earlierInputsBlock(inputs: readonly { at: string; text: string; 
   return out.join("\n");
 }
 
-/** The client's material as plain lines, ready to go inside <client_data>. */
 function clientDataLines(slug: string, input: AnswersInput): string[] {
   const lines: string[] = [];
   for (const [id, answer] of Object.entries(input.answers)) {
@@ -145,16 +115,10 @@ function clientDataLines(slug: string, input: AnswersInput): string[] {
   return lines;
 }
 
-/** Custom sites (template "custom"): the agent designs the brand and writes the site itself. */
 const CUSTOM_STEP = jobRule("custom-step");
 
-/**
- * New designs go through a plan the operator approves first (rules/custom/plan.md); the write tools refuse
- * page writes until then. Older sites (state "not-required") work as before.
- */
 export const PLAN_RULE = jobRule("plan");
 
-/** Colours named anywhere in the client's text (any language) are their brand colours, not a suggestion. */
 const COLOUR_RULE = jobRule("colours");
 
 export function answersPrompt(slug: string, input: AnswersInput): string {
@@ -177,10 +141,6 @@ export function answersPrompt(slug: string, input: AnswersInput): string {
   ].join("\n");
 }
 
-/**
- * "Prepare site": one job from whatever is known to a passing build. It never invents facts; anything
- * essential that is missing comes back as short questions for the operator, who pastes the answers and runs it again.
- */
 export function autopilotPrompt(
   slug: string,
   input: AnswersInput | null,
@@ -247,8 +207,6 @@ export function fixBuildPrompt(slug: string): string {
   ].join("\n");
 }
 
-/** The operator's own change request: an instruction, not client data. */
-/** Moves an existing client to the newest template: same facts and texts, new personality and motif. */
 export function upgradeTemplatePrompt(slug: string, template: string): string {
   if (template === "custom") {
     return [
@@ -273,7 +231,6 @@ export function upgradeTemplatePrompt(slug: string, template: string): string {
   ].join("\n");
 }
 
-/** Three brand directions for a custom site, to choose from before any page is written. */
 export function conceptsPrompt(slug: string): string {
   return [
     `Arke Web Studio, client "${slug}". The operator wants three different design proposals for this client to choose from.`,
@@ -287,8 +244,6 @@ export function conceptsPrompt(slug: string): string {
   ].join("\n");
 }
 
-/** Completes the brand board (tagline, signature motion, type specimen) without redesigning the brand. */
-/** A library design was copied into site/: keep its craft, make everything else this client's. */
 export function fromLibraryPrompt(slug: string, designName: string, filled = ""): string {
   return [
     `Arke Web Studio, client "${slug}". The operator chose the library design "${designName}" for this client; its files are now in site/. It was made for another business.${filled ? ` ${filled} Those places already hold this client's values: keep them.` : ""}`,
@@ -304,7 +259,6 @@ export function fromLibraryPrompt(slug: string, designName: string, filled = "")
   ].join("\n");
 }
 
-/** Second and further languages, after the design is done: a cheaper model translates page by page. */
 export function translatePrompt(slug: string, defaultLocale: string, locales: readonly string[]): string {
   const others = locales.filter((l) => l !== defaultLocale);
   return [
@@ -320,7 +274,6 @@ export function translatePrompt(slug: string, defaultLocale: string, locales: re
   ].join("\n");
 }
 
-/** The operator finds the site plain: redesign every page so the brand is felt everywhere, like the brand board. */
 export function redesignPrompt(slug: string): string {
   return [
     `Arke Web Studio, client "${slug}". The operator finds this site plain: the brand lives in brand.json but not on the pages. Redesign it.`,
@@ -347,7 +300,6 @@ export function brandBoardPrompt(slug: string): string {
   ].join("\n");
 }
 
-/** Builds the site from the proposal the operator chose. */
 export function chooseConceptPrompt(slug: string, option: string): string {
   return [
     `Arke Web Studio, client "${slug}". The operator chose design proposal "${option}".`,
@@ -371,7 +323,6 @@ export function revisePrompt(slug: string, request: string): string {
   ].join("\n");
 }
 
-/** Comments the client left on the preview (portal), forwarded by the operator. The comments are client data. */
 export function portalCommentsPrompt(slug: string, comments: ReadonlyArray<{ page: string; text: string }>): string {
   return [
     `Arke Web Studio, client "${slug}". The client reviewed the preview and left the comments below; the operator forwards them to you.`,
@@ -386,7 +337,6 @@ export function portalCommentsPrompt(slug: string, comments: ReadonlyArray<{ pag
   ].join("\n");
 }
 
-/** One extra page outside the standard five (FAQ, booking, campaigns…), in the site's existing design. */
 export function addPagePrompt(slug: string, name: string, path: string, purpose: string): string {
   return [
     `Arke Web Studio, client "${slug}". The operator wants one new page on this custom site: "${name}", at ${path}/index.html (default language only; other languages are added later).`,
@@ -400,7 +350,6 @@ export function addPagePrompt(slug: string, name: string, path: string, purpose:
   ].join("\n");
 }
 
-/** One blog post (and the blog index) on a custom site, in its design; facts only, no invented numbers. */
 export function blogPostPrompt(slug: string, title: string, path: string, notes: string, web: boolean): string {
   return [
     `Arke Web Studio, client "${slug}". The operator wants one blog post on this custom site: "${title}", at blog/${path}/index.html (default language only).`,
@@ -419,10 +368,6 @@ export function blogPostPrompt(slug: string, title: string, path: string, notes:
   ].join("\n");
 }
 
-/**
- * The operator read the design plan and wants a different idea. The new plan must really differ from every earlier one
- * (they are in design-plans/), and take their notes first.
- */
 export function newPlanPrompt(slug: string, notes: string): string {
   return [
     `Arke Web Studio, client "${slug}". The operator read the design plan and asks for a new idea. Write a new plan; build nothing.`,

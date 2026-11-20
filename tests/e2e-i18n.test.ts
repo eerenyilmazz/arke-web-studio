@@ -2,12 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Browser, type FakePanel, findBrowser, jobDone, launchBrowser, openPanel, startPanel } from "./e2e/harness.js";
 import { tempFactory } from "./helpers.js";
 
-/**
- * The panel in English: a client is built in Turkish mode (the fake agent writes the site), then the language
- * setting is switched and every main screen is opened. Visible text must hold no Turkish letters, except inside
- * client data (marked data-no-i18n) and the client's own name; the translator's list of texts it could not
- * translate must be empty. Skipped without a Linux Chromium, like the other browser tests.
- */
 const SLUG = "hollin-bakery";
 const executable = findBrowser();
 const factory = { ...tempFactory(), defaultTemplate: "custom" };
@@ -27,7 +21,6 @@ const SCREENS = [
   `#/musteri/${SLUG}/bilgiler`,
 ];
 const TURKISH = /[çğıöşüÇĞİÖŞÜ]/;
-// Common panel words without Turkish letters, so a gap like "Onay" or "Not" is caught too.
 const TURKISH_WORDS =
   /\b(onay\w*|notlar|gider\w*|kur|dene|durum|kontrol|marka|konsept|belge|kapsam|toplam|teslim|dosyalar|buton|sayfa\w*|telefon|genel|yedek|bildirim\w*|eksik\w*|tamam|yok|gerekli|renk|etiket\w*|tipografi|metin\w*|bekle\w*|ve|ile|bir|ekle|siteyi|sitedeki|yazar|sonra|indir|belirtilecek|belirlenir|tavan|birim|gruplama|kaydet|izin|mevcut|bilgi\w*|yap\w*|olarak|kullan\w*|bilgiler|henuz|tasarla)\b/i;
 
@@ -54,12 +47,10 @@ describe("panel in English", { timeout: 300_000 }, () => {
     for (let i = 0; i < 3; i++) await page.click("#nc-next");
     await page.fill("#nc-info", "Family bakery in Leeds. Sourdough £4.50. Phone 0113 496 0000.");
     await page.click("#nc-next");
-    // No logo: the summary says a wordmark will be drawn, before anything starts.
     await expect.poll(() => page.locator(".nc-review").textContent()).toContain("yazı logosu");
     await page.click("#nc-start");
     await page.waitForURL(new RegExp(`#/musteri/${SLUG}`));
     expect((await jobDone(base, SLUG, "create-site", 1)).status).toBe("succeeded");
-    // Approve the plan and build the site, so the quick-edit editors exist too.
     await page.evaluate(async (slug) => {
       const post = (p: string) => fetch(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       await post(`/api/clients/${slug}/design-plan/approve`);
@@ -67,9 +58,8 @@ describe("panel in English", { timeout: 300_000 }, () => {
     }, SLUG);
     expect((await jobDone(base, SLUG, "create-site", 2)).status).toBe("succeeded");
 
-    // Switch from the settings screen, as the operator would; the page reloads in English.
     await page.goto(`${base}/#/ayarlar`);
-    await page.click('.settings-nav a[data-tab="genel"]'); // settings open one section at a time
+    await page.click('.settings-nav a[data-tab="genel"]');
     await page.waitForSelector("#panel-lang:not([disabled])");
     await Promise.all([page.waitForEvent("load"), page.selectOption("#panel-lang", "en")]);
     await page.waitForSelector("#view h1");
@@ -78,7 +68,6 @@ describe("panel in English", { timeout: 300_000 }, () => {
 
     const leftovers: string[] = [];
     const collect = async (label: string) => {
-      // ARKE_E2E_SHOTS=<folder> keeps a screenshot of each screen, for reading the English by eye.
       if (process.env.ARKE_E2E_SHOTS) await page.screenshot({ path: `${process.env.ARKE_E2E_SHOTS}/${label.replace(/\W+/g, "_")}.png`, fullPage: true });
       const texts = await page.evaluate(() => {
         const out: string[] = [];
@@ -100,16 +89,15 @@ describe("panel in English", { timeout: 300_000 }, () => {
       });
       for (const t of texts) {
         if (TURKISH.test(t) && t !== "Türkçe" && !t.includes("Türkiye")) leftovers.push(`${label}: ${t}`);
-        if (/^(null|false|undefined)$/.test(t)) leftovers.push(`${label}: a stray "${t}"`); // a falsy value given to append()
+        if (/^(null|false|undefined)$/.test(t)) leftovers.push(`${label}: a stray "${t}"`);
       }
     };
     for (const hash of SCREENS) {
       await page.goto(`${base}/${hash}`);
       await page.waitForSelector("#view h1");
-      await page.waitForTimeout(400); // lists and cards that load after the first draw
+      await page.waitForTimeout(400);
       await collect(hash);
     }
-    // Every quick-edit editor, every settings section and every step of the new-client form.
     for (const id of ["colors", "pages", "services", "text", "contact", "form", "files"]) {
       await page.goto(`${base}/#/musteri/${SLUG}/duzenle`);
       await page.click(`.qe-row[data-edit="${id}"]`);
@@ -133,14 +121,12 @@ describe("panel in English", { timeout: 300_000 }, () => {
       await page.waitForTimeout(150);
       await collect(`new client step ${i + 1}`);
     }
-    // A string, so the test runner does not rewrite the browser-side import.
     const missing = (await page.evaluate('import("/js/i18n.js").then((m) => [...m.missing])')) as string[];
     const gaps = missing.filter((t) => TURKISH.test(t) || TURKISH_WORDS.test(t));
     expect({ leftovers, gaps }).toEqual({ leftovers: [], gaps: [] });
 
-    // Back to Turkish: the setting is kept on the server and the panel draws in Turkish again.
     await page.goto(`${base}/#/ayarlar`);
-    await page.click('.settings-nav a[data-tab="genel"]'); // settings open one section at a time
+    await page.click('.settings-nav a[data-tab="genel"]');
     await page.waitForSelector("#panel-lang:not([disabled])");
     await Promise.all([page.waitForEvent("load"), page.selectOption("#panel-lang", "tr")]);
     await page.waitForSelector("#view h1");

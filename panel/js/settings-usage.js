@@ -1,7 +1,5 @@
-// Settings → Kaynak Kullanımı: package and monthly budget, agents per kind of job, profit and web research.
 import { api, fmtTokens, guarded, h, ignoreOptional, MODEL_TR, PACKAGE_NAMES, toast } from "./core.js";
 
-/** Budget mode, monthly budget and this month's use. */
 export function budgetCard() {
   const mode = h("select", { id: "bd-mode" }, ...Object.entries(PACKAGE_NAMES).map(([k, v]) => h("option", { value: k }, v)));
   const monthly = h("input", { id: "bd-month", type: "number", min: 0, step: 1, placeholder: "0 = sınırsız" });
@@ -71,7 +69,6 @@ export function budgetCard() {
   );
 }
 
-/** The agent's web access (search and page reading), on by default; applies from the next job. */
 export function webResearchCard() {
   const box = h("input", { type: "checkbox", id: "web-research", disabled: true });
   const note = h("p", { class: "small muted", role: "status" });
@@ -105,8 +102,6 @@ export function webResearchCard() {
   );
 }
 
-// ---------------------------------------------------------------- agents per kind of job, profit settings
-
 const GROUP_TR = {
   design: ["Tasarım işleri", "Siteyi hazırla, yeniden tasarla, öneriler, kütüphaneden kur"],
   edit: ["Düzenlemeler", "Özel talepler, form düzenlemeleri, hata düzeltme"],
@@ -114,10 +109,6 @@ const GROUP_TR = {
   page: ["Ek sayfa", "Standart sayfalar dışındaki yeni sayfalar"],
 };
 
-/**
- * Which agent does which kind of job: Claude Code (default) or Codex, with its own model, step limit and token cap.
- * Empty / 0 keeps the package's value. Codex needs to be installed and signed in on this computer.
- */
 export function agentsCard() {
   const rows = Object.entries(GROUP_TR).map(([id, [label, help]]) => {
     const provider = h(
@@ -214,7 +205,6 @@ export function agentsCard() {
   );
 }
 
-/** USD rates for turning the agent's cost into the client's currency, and a price for jobs without a reported cost. */
 export function profitSettingsCard() {
   const field = (id, label, attrs) => {
     const i = h("input", { type: "number", id, min: 0, step: "any", ...attrs });

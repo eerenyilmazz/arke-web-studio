@@ -32,7 +32,7 @@ describe("extras sold per client", () => {
     const f = tempFactory();
     await tools.createClient(f, { slug: "add-co", businessName: "Add Co", industry: "bakery", hostingModel: "managed" });
     writeBusiness(f, "add-co", { price: 1000, currency: "GBP" });
-    expect(readBusiness(f, "add-co")!.addons).toBeUndefined(); // an old client stays "no list": the agent works as before
+    expect(readBusiness(f, "add-co")!.addons).toBeUndefined();
     expect(clientProfit(f, "add-co", "Add Co").price).toBe(1000);
     writeBusiness(f, "add-co", {
       price: 1000,
@@ -47,7 +47,6 @@ describe("extras sold per client", () => {
     expect(clientProfit(f, "add-co", "Add Co").price).toBe(1150);
     expect(() => writeBusiness(f, "add-co", { addons: [{ id: "theme" }, { id: "theme" }] })).toThrow();
     expect(() => writeBusiness(f, "add-co", { addons: [{ id: "rocket" }] })).toThrow();
-    // Never shown to the agent: the record lives in .factory, which the agent cannot read.
     expect(readFileSync(path.join(clientPaths(f.clientsRoot, "add-co").factoryDir, "business.json"), "utf8")).toContain('"theme"');
   });
 });

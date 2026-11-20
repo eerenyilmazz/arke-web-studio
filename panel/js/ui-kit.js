@@ -1,16 +1,10 @@
-// Small shared controls: a switch, option cards (radio as cards) and the editor's sticky action bar.
 import { h, isBusy } from "./core.js";
 
-/** A checkbox drawn as a switch; the input stays a real checkbox (role=switch) for keyboards and screen readers. */
 export function switchInput({ id, checked = false, disabled = false, label }) {
   const input = h("input", { type: "checkbox", role: "switch", id, checked, disabled, class: "switch-input", "aria-label": label || null });
   return { input, el: h("span", { class: "switch" }, input, h("span", { class: "switch-track", "aria-hidden": "true" })) };
 }
 
-/**
- * Radio buttons drawn as cards with a title and one line of explanation. `options`: {value, label, desc?, badge?,
- * disabled?}. Returns the element and a value() reader; onChange gets the new value.
- */
 export function optionCards({ name, options, value, onChange, label, columns = 2, idPrefix = name }) {
   let current = value;
   const group = h("div", { class: `opt-cards cols-${columns}`, role: "radiogroup", "aria-label": label || null });
@@ -46,10 +40,6 @@ export function optionCards({ name, options, value, onChange, label, columns = 2
   return { el: group, value: () => current };
 }
 
-/**
- * The bar under an editor: how many changes there are (or what blocks saving) on the left, "Vazgeç" and the apply
- * button on the right. set(count, problem) updates both; apply stays off while nothing changed or something is wrong.
- */
 export function actionBar({ applyLabel, onApply, onReset, extra = null }) {
   const status = h("span", { class: "qe-status", role: "status", "aria-live": "polite", text: "Değişiklik yok" });
   const reset = h("button", { class: "btn btn-ghost", type: "button", disabled: true, onclick: () => onReset?.() }, "Vazgeç");
