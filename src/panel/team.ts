@@ -16,6 +16,10 @@ import type { Runner } from "./updater.js";
  *
  * Nothing is merged by guesswork: when two people changed the same client, the sync stops for that client and
  * says so; the other clients still sync. A client with a running agent job is skipped.
+ *
+ * Every client is shared unless the operator keeps it on this panel only (settings team.localOnly): such a client is
+ * neither sent nor updated, and a team client of that name is not brought in. What is already in the team repository
+ * stays there (removing it is the team's decision, made in the repository).
  */
 export const TEAM_REMOTE = "team";
 const BRANCH_PREFIX = "clients/";
@@ -48,12 +52,25 @@ export interface SyncResult {
   readonly upToDate: string[];
   readonly conflicts: string[];
   readonly skipped: Array<{ slug: string; reason: string }>;
+  /** Kept on this panel only (team.localOnly): not sent, not updated. */
+  readonly localOnly: string[];
 }
 
 export interface TeamStatus {
   readonly remote: string | null;
-  readonly clients: Array<{ slug: string; shared: boolean; ahead: number; behind: number; lastBy: string | null; lastAt: string | null }>;
+  readonly clients: Array<{
+    slug: string;
+    shared: boolean;
+    localOnly: boolean;
+    ahead: number;
+    behind: number;
+    lastBy: string | null;
+    lastAt: string | null;
+  }>;
 }
+
+/** Valid client folder name (the same rule as the folders the panel creates). */
+export const isClientSlug = (s: string): boolean => SLUG.test(s);
 
 export function validRemote(url: string): string {
   const u = url.trim();
@@ -129,14 +146,25 @@ export async function remoteClients(remote: string, opts: { run?: Runner; cwd: s
 
 /**
  * One sync: for every local client, record its shared files, take teammates' commits (fast-forward or a clean
- * rebase), push; then fetch clients that exist only in the team repository. `busy` names clients to leave alone.
+ * rebase), push; then fetch clients that exist only in the team repository. `busy` names clients to leave alone this
+ * time; `localOnly` names clients that are never synced from this panel.
  */
-export async function syncTeam(clientsRoot: string, remote: string, me: Teammate, opts: { run?: Runner; busy?: readonly string[] } = {}): Promise<SyncResult> {
+export async function syncTeam(
+  clientsRoot: string,
+  remote: string,
+  me: Teammate,
+  opts: { run?: Runner; busy?: readonly string[]; localOnly?: readonly string[] } = {},
+): Promise<SyncResult> {
   const run = opts.run ?? realRun;
   const url = validRemote(remote);
-  const out: SyncResult = { pushed: [], pulled: [], added: [], upToDate: [], conflicts: [], skipped: [] };
+  const keep = new Set(opts.localOnly ?? []);
+  const out: SyncResult = { pushed: [], pulled: [], added: [], upToDate: [], conflicts: [], skipped: [], localOnly: [] };
   const shared = new Set(await remoteClients(url, { run, cwd: clientsRoot }));
   for (const slug of clientSlugs(clientsRoot)) {
+    if (keep.has(slug)) {
+      out.localOnly.push(slug);
+      continue;
+    }
     if (opts.busy?.includes(slug)) {
       out.skipped.push({ slug, reason: "agent işi sürüyor" });
       continue;
@@ -184,7 +212,7 @@ export async function syncTeam(clientsRoot: string, remote: string, me: Teammate
   }
   const local = new Set(clientSlugs(clientsRoot));
   for (const slug of shared) {
-    if (local.has(slug) || existsSync(path.join(clientsRoot, slug))) continue;
+    if (keep.has(slug) || local.has(slug) || existsSync(path.join(clientsRoot, slug))) continue;
     const r = await run("git", ["clone", "--quiet", "--origin", TEAM_REMOTE, "--branch", `${BRANCH_PREFIX}${slug}`, "--", url, path.join(clientsRoot, slug)], {
       cwd: clientsRoot,
       timeoutMs: NET_MS,
@@ -200,8 +228,9 @@ export async function syncTeam(clientsRoot: string, remote: string, me: Teammate
 }
 
 /** Per client: shared or not, commits to send and to take (from the last fetch), who changed it last. */
-export async function teamStatus(clientsRoot: string, remote: string | null, opts: { run?: Runner } = {}): Promise<TeamStatus> {
+export async function teamStatus(clientsRoot: string, remote: string | null, opts: { run?: Runner; localOnly?: readonly string[] } = {}): Promise<TeamStatus> {
   const run = opts.run ?? realRun;
+  const keep = new Set(opts.localOnly ?? []);
   const clients = [];
   for (const slug of clientSlugs(clientsRoot)) {
     const root = path.join(clientsRoot, slug);
@@ -213,6 +242,7 @@ export async function teamStatus(clientsRoot: string, remote: string | null, opt
     clients.push({
       slug,
       shared: Boolean(has),
+      localOnly: keep.has(slug),
       ahead: has ? await count(git, `${theirs}..HEAD`) : 0,
       behind: has ? await count(git, `HEAD..${theirs}`) : 0,
       lastBy,
