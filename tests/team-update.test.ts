@@ -137,4 +137,65 @@ describe("updating Arke Web Studio from the panel", () => {
     ]);
     await expect(applyUpdate(install, { run: runner })).rejects.toThrow(/zaten güncel/);
   });
+
+  it("keeps ArkeLab's blocks and MCP server through an update that changes the same files", async () => {
+    resetUpdateProgress();
+    const { upstream, install } = installBehind();
+    // The factory's agent files, committed upstream and pulled into the install (one version behind again).
+    writeFileSync(path.join(upstream, "AGENTS.md"), "# Agents\n\nOld rules.\n");
+    writeFileSync(path.join(upstream, ".mcp.json"), JSON.stringify({ mcpServers: { "arke-web": { command: "node", args: ["dist/server.js"] } } }));
+    git(upstream, "add", "-A");
+    git(upstream, "commit", "--quiet", "-m", "agent files");
+    git(install, "pull", "--quiet", "--ff-only");
+    writeFileSync(path.join(upstream, "AGENTS.md"), "# Agents\n\nNew rules.\n");
+    writeFileSync(path.join(upstream, "package.json"), JSON.stringify({ name: "arke-web-studio", version: "1.2.0" }));
+    git(upstream, "commit", "--quiet", "-am", "1.2.0");
+
+    // ArkeLab injects its blocks and its server; the operator also has an untracked note (never a problem).
+    const block = "<!-- arkelab:context:start -->\nRead arkelab-context.md.\n<!-- arkelab:context:end -->";
+    writeFileSync(path.join(install, "AGENTS.md"), `# Agents\n\nOld rules.\n\n${block}\n`);
+    writeFileSync(
+      path.join(install, ".mcp.json"),
+      JSON.stringify(
+        { mcpServers: { "arke-web": { command: "node", args: ["dist/server.js"] }, arkelab: { command: "node", args: ["arkelab-agent/mcp.cjs"] } } },
+        null,
+        2,
+      ),
+    );
+    writeFileSync(path.join(install, "arkelab-context.md"), "notes");
+
+    const status = await checkForUpdate(install);
+    expect(status).toMatchObject({ dirty: false, behind: 1, latest: "1.2.0", kept: [".mcp.json", "AGENTS.md"] });
+    expect(status.message).toMatch(/ArkeLab eklemeleri korunacak/);
+
+    const { run } = await import("../src/lib/core/exec.js");
+    const runner = async (cmd: string, args: readonly string[], o: Parameters<typeof run>[2]) =>
+      cmd === "npm" ? { code: 0, stdout: "", stderr: "" } : run(cmd, args, o);
+    await applyUpdate(install, { run: runner });
+    for (let i = 0; i < 100 && updateProgress().running; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(updateProgress()).toMatchObject({ done: true, error: null, to: "1.2.0" });
+    expect(updateProgress().log.join("\n")).toMatch(/ArkeLab eklemeleri geri kondu: .mcp.json, AGENTS.md/);
+
+    expect(readFileSync(path.join(install, "AGENTS.md"), "utf8")).toBe(`# Agents\n\nNew rules.\n\n${block}\n`);
+    expect(JSON.parse(readFileSync(path.join(install, ".mcp.json"), "utf8")).mcpServers.arkelab).toEqual({ command: "node", args: ["arkelab-agent/mcp.cjs"] });
+    expect(git(install, "log", "-1", "--format=%s").trim()).toBe("1.2.0");
+    // Still only ArkeLab's additions, so the next update will keep them too.
+    expect((await checkForUpdate(install, { fetch: false })).kept).toEqual([".mcp.json", "AGENTS.md"]);
+  });
+
+  it("still refuses when a file with ArkeLab's blocks also has the operator's own edit", async () => {
+    resetUpdateProgress();
+    const { upstream, install } = installBehind();
+    writeFileSync(path.join(upstream, "AGENTS.md"), "# Agents\n");
+    git(upstream, "add", "-A");
+    git(upstream, "commit", "--quiet", "-m", "agents");
+    git(install, "pull", "--quiet", "--ff-only");
+    writeFileSync(path.join(upstream, "package.json"), JSON.stringify({ name: "arke-web-studio", version: "1.2.0" }));
+    git(upstream, "commit", "--quiet", "-am", "1.2.0");
+    writeFileSync(path.join(install, "AGENTS.md"), "# Agents, mine\n\n<!-- arkelab:x:start -->\nx\n<!-- arkelab:x:end -->\n");
+    const status = await checkForUpdate(install);
+    expect(status).toMatchObject({ dirty: true, kept: [] });
+    expect(status.message).toMatch(/AGENTS\.md/);
+    await expect(applyUpdate(install)).rejects.toThrow(/kaydedilmemiş değişiklikler/);
+  });
 });

@@ -2,6 +2,21 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.6: The panel update keeps ArkeLab's additions
+
+Before this, the "Update" button refused to run once ArkeLab had added its blocks to `AGENTS.md` / `CLAUDE.md` and its
+server to `.mcp.json`, because those count as local changes.
+
+- **Recognised and kept:** a Markdown file whose only change is marked blocks (`<!-- arkelab:<name>:start -->` …
+  `<!-- arkelab:<name>:end -->`), and a `.mcp.json` whose only change is extra servers (the factory's own servers
+  unchanged; formatting does not matter). They are set aside before `git pull` and put back on the new files: the
+  blocks at the end of the new Markdown, the extra servers into the new `.mcp.json`.
+- **Anything else still stops the update**, including the operator's own edit in a file that also has ArkeLab blocks.
+  The message now names the files.
+- If `git pull` fails, the files are restored exactly as they were. If a new file cannot take the addition (e.g. an
+  invalid `.mcp.json`), the new file is kept and the old one is saved beside it as `<file>.local`.
+- The update screen says which files will be kept; the log says when they were put back.
+
 ## 2.4.5: Security updates for dependencies
 
 - **`npm audit` is clean** in the factory and both templates (previously 7 warnings in the factory, 2 of them high, and

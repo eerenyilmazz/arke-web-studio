@@ -109,7 +109,7 @@ Decisions needed before starting:
 | --- | --- | --- |
 | 5.1 | Settle the ArkeLab rules for this repository: who merges into main, which branch ArkeLab publishes to, the task source (Jira project and key prefix) | — |
 | 5.2 | Files ArkeLab adds to the project (`.mcp.json`, `AGENTS.md`/`CLAUDE.md` additions, `.codex/`, `.gemini/`): committed to the repository or kept local (`.gitignore`) | — |
-| 5.3 | Make sure the panel updater (`git pull --ff-only`) does not trip over these files | core |
+| 5.3 | Make sure the panel updater (`git pull --ff-only`) does not trip over these files | core · ✅ 2.4.6 |
 | 5.4 | Run the Arke Web Studio MCP in ArkeLab project terminals; an example `.mcp.json` with no secrets | core |
 | 5.5 | Read the Cloudflare account from ArkeLab's encrypted store (the panel's own encrypted account remains as a fallback) | core |
 | 5.6 | Web Studio package and agent guide | — |
