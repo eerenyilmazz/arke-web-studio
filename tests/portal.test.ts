@@ -198,19 +198,16 @@ describe("monthly report data and payment", () => {
 
 describe("portal endpoints of the panel", () => {
   it("creates, lists and closes links, pulls and marks comments, and never returns the secret", async () => {
-    const { createServer } = await import("node:http");
     const { createPanel } = await import("../src/panel/server.js");
-    const port = await new Promise<number>((resolve) => {
-      const s = createServer().listen(0, "127.0.0.1", () => {
-        const p = (s.address() as { port: number }).port;
-        s.close(() => resolve(p));
-      });
-    });
+    const { freePort } = await import("./panel/harness.js");
+    // Both ports from the OS: "port + 1" could already be taken by a test running in parallel (EADDRINUSE).
+    const port = await freePort();
+    const previewPort = await freePort();
     const key = "k".repeat(64);
     const panel = createPanel({
       factory,
       port,
-      previewPort: port + 1,
+      previewPort,
       sessionKey: key,
       spawn: () => {
         throw new Error("no agent");

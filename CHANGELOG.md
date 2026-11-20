@@ -2,6 +2,20 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.10: Agent jobs in three files (behaviour unchanged)
+
+`src/panel/jobs.ts` (683 lines) held three things; each now has its own file, and what the panel and the agent do is
+the same.
+
+- **`agent-permissions.ts`:** what an agent job may do and how its process starts: allowed and denied tools, the
+  files it must never read, the Claude Code and Codex arguments, the environment without account secrets, turn limits.
+- **`job-events.ts`:** how Claude Code's and Codex's output becomes log lines, the progress phase, files and skills
+  used, token counts and the stop past the cap.
+- **`jobs.ts`** (302 lines): starting, cancelling and recording jobs. It still exports everything it did before, so
+  no other file changed.
+- **Tests:** the portal test took a free port and used the next one for the preview, which a test running in parallel
+  could hold (an occasional `EADDRINUSE` time-out in CI). Both ports now come from the system.
+
 ## 2.4.9: Job rules in one file (behaviour unchanged)
 
 The rules the panel gives the agent in every job (the summary rule, colours, research, client data, the design plan
