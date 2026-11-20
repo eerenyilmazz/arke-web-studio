@@ -86,4 +86,33 @@ describe("search and AI visibility check", () => {
     expect(r.detail).toMatch(/no sitemap\.xml/);
     expect(r.detail).toMatch(/no canonical/);
   });
+
+  it("accepts the most specific business type the rules ask for, also in a list or a graph", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const { checkSeo } = await import("../src/lib/checks/seo.js");
+    const facts = { name: "Hollin & Rye", phone: "+441134960321", domain: null };
+    const result = (jsonLd: string) => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), "arke-seo-type-"));
+      writeFileSync(
+        path.join(dir, "index.html"),
+        `<!doctype html><html lang="en"><head><title>Hollin &amp; Rye</title><meta property="og:title" content="x"><meta property="og:description" content="y"><script type="application/ld+json">${jsonLd}</script></head><body></body></html>`,
+      );
+      writeFileSync(path.join(dir, "robots.txt"), "User-agent: *\nAllow: /\n");
+      return checkSeo(dir, facts);
+    };
+    const one = (type: unknown) => JSON.stringify({ "@context": "https://schema.org", "@type": type, name: "Hollin & Rye", telephone: "+441134960321" });
+    for (const type of ["Bakery", "Plumber", "CafeOrCoffeeShop", "Florist", "HomeAndConstructionBusiness", ["Bakery", "LocalBusiness"], ["WebSite", "Bakery"]])
+      expect(result(one(type)).status, JSON.stringify(type)).toBe("pass");
+    const graph = JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": [
+        { "@type": "WebSite", name: "x" },
+        { "@type": "Bakery", name: "Hollin & Rye", telephone: "+441134960321" },
+      ],
+    });
+    expect(result(graph).status).toBe("pass");
+    expect(result(one("WebSite")).detail).toMatch(/no JSON-LD LocalBusiness/);
+  });
 });

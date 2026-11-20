@@ -2,6 +2,17 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.14: Correct client counts and business types
+
+- **Client counts on the home screen:** a client whose details are still missing was counted under "Awaiting
+  approval", and "Waiting for information" always showed 0, while the sidebar listed the same client under "Waiting
+  for information". Such a client is now counted (and coloured) as waiting for information. A test keeps the counts and
+  the sidebar groups in step for every stage.
+- **"Search and AI visibility" check:** the rules ask the agent for the most specific business type (`Bakery`,
+  `Plumber`, `CafeOrCoffeeShop`, `Florist`…), but the check only knew a short list and warned "no JSON-LD
+  LocalBusiness" for many of them. It now knows the schema.org local business and organisation types, and reads a
+  type list (`["Bakery", "LocalBusiness"]`) and an `@graph` block.
+
 ## 2.4.13: README images in English, made by a script
 
 The README is in English, but its images showed the Turkish panel, Turkish diagrams and captions, and mixed light and
