@@ -198,8 +198,6 @@ export const EN = {
       "No remote repository (installed from a zip): install the new release with arke-update <zip>.",
     "Uzak depoya ulaşılamadı. İnternet bağlantısını ve git girişini kontrol edin.":
       "Could not reach the repository. Check the internet connection and your git login.",
-    "Kurulum klasöründe kaydedilmemiş değişiklikler var; güncelleme bunların üzerine yazmaz. Önce onları kaydedin ya da geri alın.":
-      "The install folder has uncommitted changes; an update will not overwrite them. Commit or undo them first.",
     "Ekip deposu (özel bir Git deposu)": "Team repository (a private Git repository)",
     "Herkes aynı depoyu bağlar. Giriş bilgileri sizin git girişinizdir (ör. gh auth login); panel parola saklamaz. ArkeLab ekibinizin deposunu da kullanabilirsiniz.":
       "Everyone connects the same repository. Access uses your own git login (e.g. gh auth login); the panel stores no password. Your ArkeLab team's repository works too.",
@@ -215,6 +213,12 @@ export const EN = {
     Bekleyen: "Pending",
     "Son değiştiren": "Last changed by",
     "Henüz müşteri yok. Eşitleyince ekibin müşterileri buraya gelir.": "No clients yet. Sync to bring in the team's clients.",
+    Paylaş: "Share",
+    "yalnız bu panelde": "this panel only",
+    "Paylaş kutusu boş olan müşteri yalnız bu panelde kalır: gönderilmez, ekipten de güncellenmez.":
+      "A client with Share unticked stays on this panel only: it is not sent, and not updated from the team.",
+    "Geçersiz müşteri adı.": "Invalid client name.",
+    "shared true ya da false olmalı.": "shared must be true or false.",
     "Her şey güncel.": "Everything is up to date.",
     "Önce profilde adınızı yazın: ekip değişiklikleri sizin adınızla kaydedilir.":
       "First enter your name in the profile: team changes are recorded under your name.",
@@ -1764,6 +1768,17 @@ export const EN = {
     ["Sürüm {}", "Version {}"],
     ["Güncelle ({} → {})", "Update ({} → {})"],
     ["Yeni sürüm hazır: {} ({} değişiklik).", "New version ready: {} ({} changes)."],
+    ["Yeni sürüm hazır: {} ({} değişiklik). ArkeLab eklemeleri korunacak: {}.", "New version ready: {} ({} changes). ArkeLab's additions will be kept: {}."],
+    [
+      "Kurulum klasöründe kaydedilmemiş değişiklikler var ({}); güncelleme bunların üzerine yazmaz. Önce onları kaydedin ya da geri alın.",
+      "The install folder has uncommitted changes ({}); an update will not overwrite them. Commit or undo them first.",
+    ],
+    ["{}: ekiple paylaş", "{}: share with the team"],
+    ["{} yeniden ekiple paylaşılacak (sonraki eşitlemede).", "{} will be shared with the team again (at the next sync)."],
+    [
+      "{} yalnız bu panelde kalacak. Ekip deposunda zaten olan kopyası orada durur.",
+      "{} stays on this panel only. A copy already in the team repository stays there.",
+    ],
     ["Ekip deposu bağlandı ({} paylaşılan müşteri).", "Team repository connected ({} shared clients)."],
     ["{} gönderilecek · {} alınacak", "{} to send · {} to take"],
     [

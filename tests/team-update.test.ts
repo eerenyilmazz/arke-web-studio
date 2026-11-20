@@ -88,6 +88,27 @@ describe("team sharing through one Git repository", () => {
     expect(git(remote.dir, "show", "clients/mavi-kapi:site/index.html")).toBe("<h1>Ece</h1>");
     expect(existsSync(path.join(mine, "mavi-kapi", ".git", "rebase-merge"))).toBe(false); // left clean
   });
+
+  it("keeps a client on this panel only: not sent, not updated, and a team client of that name not brought in", async () => {
+    const remote = bareRepo();
+    const mine = tmp("arke-team-e-");
+    const yours = tmp("arke-team-f-");
+    client(mine, "ortak-co", "Ortak");
+    client(mine, "gizli-co", "Gizli");
+    const first = await syncTeam(mine, remote.url, ME, { localOnly: ["gizli-co"] });
+    expect(first).toMatchObject({ pushed: ["ortak-co"], localOnly: ["gizli-co"] });
+    expect(await remoteClients(remote.url, { cwd: mine })).toEqual(["ortak-co"]);
+
+    // A teammate shares a client this panel keeps out; it is not brought in.
+    client(yours, "ekip-co", "Ekip");
+    await syncTeam(yours, remote.url, YOU);
+    const second = await syncTeam(mine, remote.url, ME, { localOnly: ["gizli-co", "ekip-co"] });
+    expect(second.added).toEqual([]);
+    expect(existsSync(path.join(mine, "ekip-co"))).toBe(false);
+
+    const status = await teamStatus(mine, remote.url, { localOnly: ["gizli-co"] });
+    expect(status.clients.map((c) => `${c.slug}:${c.shared}:${c.localOnly}`)).toEqual(["gizli-co:false:true", "ortak-co:true:false"]);
+  });
 });
 
 describe("updating Arke Web Studio from the panel", () => {

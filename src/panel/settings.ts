@@ -54,8 +54,19 @@ export const SettingsSchema = z.object({
         .default(""),
     })
     .default({ name: "", studio: "" }),
-  /** Team sharing: the team's Git repository (https://… or git@…). Empty = this panel works alone. */
-  team: z.object({ remote: z.string().trim().max(300).default("") }).default({ remote: "" }),
+  /**
+   * Team sharing: the team's Git repository (https://… or git@…). Empty = this panel works alone.
+   * `localOnly`: clients this panel never sends to (or takes from) the team repository; every other client is shared.
+   */
+  team: z
+    .object({
+      remote: z.string().trim().max(300).default(""),
+      localOnly: z
+        .array(z.string().regex(/^[a-z0-9][a-z0-9-]{1,39}$/))
+        .max(1000)
+        .default([]),
+    })
+    .default({ remote: "", localOnly: [] }),
   /** Who the proposal (Teklif) is from. */
   sender: z
     .object({

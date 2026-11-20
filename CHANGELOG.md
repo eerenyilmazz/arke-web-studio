@@ -2,6 +2,18 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.8: Choose which clients the team gets
+
+Until now every client on a panel went to the team repository at each sync.
+
+- **Settings → Team:** each client has a **Share** box. Unticked, the client stays on this panel only: it is not
+  sent, not updated from the team, and a team client of the same name is not brought in. The table marks it
+  "this panel only" and the sync result names it. Ticking it again shares it at the next sync.
+- Every client stays shared unless you untick it, so existing teams work as before. A copy already in the team
+  repository stays there; removing it is the team's decision, made in the repository.
+- **English panel:** the update messages from 2.4.6 (the files with local changes, ArkeLab's additions that are
+  kept) are translated again.
+
 ## 2.4.7: A sitemap for live sites without a domain
 
 A site built before its domain was known had no `sitemap.xml` on its live address (it needs absolute URLs).

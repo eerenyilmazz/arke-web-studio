@@ -37,7 +37,7 @@ rollback, removal, backup and restore. The bugs found were fixed in 2.4.2.
 | 1.3 | Triage the `npm audit` warnings (5 of them); update the safe ones, do not use `--force` | core | ✅ 2.4.5 |
 | 1.4 | Lawyer review of the privacy text templates (`rules/privacy.md`) and of cross-border transfer | — | before sale |
 | 1.5 | Decision on remote access to the panel (suggestion: Tailscale with password sign-in) | core | decision pending |
-| 1.6 | Per-client selection in team sync | core | open |
+| 1.6 | Per-client selection in team sync | core | ✅ 2.4.8 |
 | 1.7 | Sitemap for a site without a domain: generate it once the publishing address is known, or skip it deliberately | core | ✅ 2.4.7 |
 | 1.8 | Separate the panel in use from the development copy (see "Development layout" below) | — | open |
 | 1.9 | Code layout: `src/lib/` into four areas (`core`, `client`, `site`, `checks`), large panel screens and panel tests split by topic | core | ✅ 2.4.4 |
@@ -161,7 +161,6 @@ development does not affect the running panel or client jobs.
 - **Restaurant decisions:** delivery, waiter approval, notification channel (Plan 4).
 - **ArkeLab rules:** authority to merge into main, publishing branch, task source (Plan 5.1).
 - **Remote access to the panel:** the suggested route is Tailscale with password sign-in; not decided (Plan 1.5).
-- **Client selection in team sync:** currently all local clients are sent (Plan 1.6).
 - **Legal review of the rule texts:** the KVKK and GDPR templates (`rules/privacy.md`) and cross-border transfer should
   be checked by a lawyer before sale (`docs/privacy.md`).
 

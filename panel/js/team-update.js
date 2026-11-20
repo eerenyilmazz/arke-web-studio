@@ -100,6 +100,7 @@ export function teamCard() {
     if (r.conflicts.length)
       parts.push(`çakışma: ${r.conflicts.join(", ")} (aynı müşteride iki kişi değişiklik yapmış; birinin değişikliği alınmadan eşitlenmez)`);
     if (r.skipped.length) parts.push(`atlanan: ${r.skipped.map((s) => `${s.slug} (${s.reason})`).join(", ")}`);
+    if (r.localOnly?.length) parts.push(`yalnız bu panelde: ${r.localOnly.join(", ")}`);
     return parts.length ? parts.join(" · ") : "Her şey güncel.";
   };
   const draw = (t) => {
@@ -150,13 +151,42 @@ export function teamCard() {
       },
       "Bağlantıyı Kes",
     );
+    const shareBox = (c) => {
+      const box = h("input", {
+        type: "checkbox",
+        id: `team-share-${c.slug}`,
+        checked: !c.localOnly,
+        "aria-label": `${c.slug}: ekiple paylaş`,
+        onchange: async () => {
+          box.disabled = true;
+          const r = await guarded(() => api("PUT", `/api/team/clients/${encodeURIComponent(c.slug)}`, { shared: box.checked }));
+          box.disabled = false;
+          if (!r) {
+            box.checked = !box.checked;
+            return;
+          }
+          toast(
+            r.shared
+              ? `${c.slug} yeniden ekiple paylaşılacak (sonraki eşitlemede).`
+              : `${c.slug} yalnız bu panelde kalacak. Ekip deposunda zaten olan kopyası orada durur.`,
+          );
+          load();
+        },
+      });
+      return box;
+    };
+    const status = (c) =>
+      c.localOnly
+        ? h("span", { class: "badge", text: "yalnız bu panelde" })
+        : h("span", { class: `badge ${c.shared ? "ok" : "warn"}`, text: c.shared ? "paylaşılıyor" : "henüz gönderilmedi" });
     const rows = t.clients.map((c) =>
       h(
         "tr",
         {},
+        h("td", {}, shareBox(c)),
         h("td", { text: c.slug }),
-        h("td", {}, h("span", { class: `badge ${c.shared ? "ok" : "warn"}`, text: c.shared ? "paylaşılıyor" : "henüz gönderilmedi" })),
-        h("td", { text: c.ahead || c.behind ? `${c.ahead} gönderilecek · ${c.behind} alınacak` : "—" }),
+        h("td", {}, status(c)),
+        h("td", { text: !c.localOnly && (c.ahead || c.behind) ? `${c.ahead} gönderilecek · ${c.behind} alınacak` : "—" }),
         h("td", { text: c.lastBy ? `${c.lastBy}${c.lastAt ? ` · ${time(c.lastAt)}` : ""}` : "—" }),
       ),
     );
@@ -167,6 +197,10 @@ export function teamCard() {
         class: "muted small",
         text: `Değişiklikler "${t.profileName || "profil adınız"}" adıyla kaydedilir. Paylaşılanlar: site bilgileri, metinler, görseller, site kodu, tasarım planı, araştırma notları, satış takibi.`,
       }),
+      h("p", {
+        class: "muted small",
+        text: "Paylaş kutusu boş olan müşteri yalnız bu panelde kalır: gönderilmez, ekipten de güncellenmez.",
+      }),
       h("div", { class: "row" }, sync, leave),
       result,
       t.clients.length
@@ -176,7 +210,7 @@ export function teamCard() {
             h(
               "table",
               { class: "data-table" },
-              h("thead", {}, h("tr", {}, ...["Müşteri", "Durum", "Bekleyen", "Son değiştiren"].map((x) => h("th", { text: x })))),
+              h("thead", {}, h("tr", {}, ...["Paylaş", "Müşteri", "Durum", "Bekleyen", "Son değiştiren"].map((x) => h("th", { text: x })))),
               h("tbody", {}, ...rows),
             ),
           )

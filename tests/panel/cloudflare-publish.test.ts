@@ -148,7 +148,28 @@ describe("the person's Cloudflare account in the panel", () => {
     const sync = (await (await fetch(`${base}/api/team/sync`, { method: "POST", headers: auth })).json()) as { pushed: string[] };
     expect(sync.pushed).toEqual(["team-co"]);
     const team = (await (await fetch(`${base}/api/team`, { headers: auth })).json()) as { remote: string; clients: Array<{ slug: string; shared: boolean }> };
-    expect(team.clients).toEqual([expect.objectContaining({ slug: "team-co", shared: true })]);
+    expect(team.clients).toEqual([expect.objectContaining({ slug: "team-co", shared: true, localOnly: false })]);
+
+    // A second client kept on this panel only: never sent; shared again once ticked.
+    await fetch(`${base}/api/clients`, {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ slug: "private-co", businessName: "Private Co", industry: "cafe", hostingModel: "managed" }),
+    });
+    const share = (slug: string, shared: unknown) =>
+      fetch(`${base}/api/team/clients/${slug}`, { method: "PUT", headers: json, body: JSON.stringify({ shared }) });
+    expect((await share("private-co", "no")).status).toBe(400);
+    expect(await (await share("private-co", false)).json()).toEqual({ slug: "private-co", shared: false, localOnly: ["private-co"] });
+    const kept = (await (await fetch(`${base}/api/team/sync`, { method: "POST", headers: auth })).json()) as { pushed: string[]; localOnly: string[] };
+    expect(kept.localOnly).toEqual(["private-co"]);
+    expect(kept.pushed).not.toContain("private-co");
+    expect(execFileSync("git", ["branch", "--list", "clients/*"], { cwd: bare, encoding: "utf8" })).not.toMatch(/private-co/);
+    const listed = (await (await fetch(`${base}/api/team`, { headers: auth })).json()) as { clients: Array<{ slug: string; localOnly: boolean }> };
+    expect(listed.clients.find((c) => c.slug === "private-co")).toMatchObject({ localOnly: true, shared: false });
+    expect(((await (await share("private-co", true)).json()) as { localOnly: string[] }).localOnly).toEqual([]);
+    const again = (await (await fetch(`${base}/api/team/sync`, { method: "POST", headers: auth })).json()) as { pushed: string[] };
+    expect(again.pushed).toContain("private-co");
+
     expect((await fetch(`${base}/api/team`, { method: "DELETE", headers: auth })).status).toBe(200);
     const upd = (await (await fetch(`${base}/api/update`, { headers: auth })).json()) as { status: { mode: string; current: string } };
     expect(["git", "zip"]).toContain(upd.status.mode);
