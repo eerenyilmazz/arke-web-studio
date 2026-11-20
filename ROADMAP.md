@@ -38,7 +38,7 @@ rollback, removal, backup and restore. The bugs found were fixed in 2.4.2.
 | 1.4 | Lawyer review of the privacy text templates (`rules/privacy.md`) and of cross-border transfer | — | before sale |
 | 1.5 | Decision on remote access to the panel (suggestion: Tailscale with password sign-in) | core | decision pending |
 | 1.6 | Per-client selection in team sync | core | open |
-| 1.7 | Sitemap for a site without a domain: generate it once the publishing address is known, or skip it deliberately | core | open |
+| 1.7 | Sitemap for a site without a domain: generate it once the publishing address is known, or skip it deliberately | core | ✅ 2.4.7 |
 | 1.8 | Separate the panel in use from the development copy (see "Development layout" below) | — | open |
 | 1.9 | Code layout: `src/lib/` into four areas (`core`, `client`, `site`, `checks`), large panel screens and panel tests split by topic | core | ✅ 2.4.4 |
 | 1.10 | Split the remaining large panel files per screen: `info.js` (Client Details), `edit.js` (Edit cards); while working on that screen | core | open |

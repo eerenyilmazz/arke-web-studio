@@ -2,6 +2,19 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.7: A sitemap for live sites without a domain
+
+A site built before its domain was known had no `sitemap.xml` on its live address (it needs absolute URLs).
+
+- **Added at publish time:** a live publish of a site without a sitemap gets one, made from the site's pages, with
+  the line in `robots.txt`. The address is the domain, or for a site on workers.dev the address its last live publish
+  showed. On the very first live publish of a site without a domain the address is not known yet: the sitemap comes
+  with the next publish, and the publish result says so.
+- Left out: `404.html`, `brand/`, an app site's admin screen and parts, and pages marked `noindex`.
+- A sitemap the site already has is never changed, previews never get one, and `dist/` stays exactly as approved
+  (it is added to the published copy only).
+- `rules/local-seo.md`: without a domain the agent writes no sitemap; the factory adds it.
+
 ## 2.4.6: The panel update keeps ArkeLab's additions
 
 Before this, the "Update" button refused to run once ArkeLab had added its blocks to `AGENTS.md` / `CLAUDE.md` and its

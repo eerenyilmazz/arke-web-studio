@@ -43,7 +43,8 @@ Use the most specific `LocalBusiness` subtype that fits (`BarberShop`, `Dentist`
 - A short FAQ section (real questions customers ask, from the client) helps both people and AI assistants. Use
   `FAQPage` JSON-LD only for questions shown on that page.
 - `robots.txt` allows AI crawlers unless the client said no (`bots.aiCrawlers` = `block`).
-- `sitemap.xml` and canonical links when `site.domain` is set.
+- `sitemap.xml` and canonical links when `site.domain` is set. Without a domain, write neither: the factory adds
+  `sitemap.xml` to the live site at publish time, once its address is known. Pages with `noindex` stay out of it.
 
 ## 5. Images
 
