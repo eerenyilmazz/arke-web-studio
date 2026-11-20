@@ -17,7 +17,7 @@ BASE_DIR="$(dirname "$FACTORY_DIR")"
 CLIENTS_DIR="$BASE_DIR/arke-clients"
 INBOX_DIR="$BASE_DIR/arke-inbox"
 MIN_NODE_MAJOR=22
-MIN_NODE_MINOR=12   # Astro 7 (template) needs Node >= 22.12
+MIN_NODE_MINOR=23   # Astro 7.4 (template) needs Node >= 22.23.4
 
 ok=0; warn=0; fail=0
 pass() { echo "  [OK]   $*"; ok=$((ok + 1)); }
