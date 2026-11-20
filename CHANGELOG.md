@@ -2,6 +2,24 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.15: Room for e-commerce parts; no comments, enforced
+
+The first step of Plan 2 (e-commerce), and the rule from 2.4.12 made to hold.
+
+- **`parts/shared/`** holds what more than one kind of site uses (Worker core and admin screen, catalogue, inbox,
+  their migrations, the site script); **`parts/ecommerce/`** is ready for the cart, orders and payments. Files were
+  moved with `git mv`, so their history is kept; `parts/README.md` explains the layout.
+- **Published sites keep their paths:** every part still lands at `app/parts/…`, `app/migrations/…` and
+  `site/js/arke-parts.js` (compared for e-commerce, booking and restaurant sites before and after the move).
+  `tests/products/parts-layout.test.ts` checks the paths, the folders and that migration numbers are unique.
+- **No comments, without exceptions:** 2.4.12 had kept nine `@ts-expect-error` lines and three comment headers the
+  factory wrote into generated files (`app/worker.js`, `wrangler.jsonc`). All are gone.
+- **Enforced:** a test fails when a comment appears anywhere in the project's own code, and a new build check ("No
+  comments in the site's code") lists any comment in the HTML, CSS, JS or SVG written for a site (the factory's own
+  kit files aside); the job rules tell the agent to remove them.
+- **Development layout written down (ROADMAP 1.8):** the panel's folder stays on `main` and moves only with the Update
+  button; development happens in a separate clone on branches.
+
 ## 2.4.14: Correct client counts and business types
 
 - **Client counts on the home screen:** a client whose details are still missing was counted under "Awaiting

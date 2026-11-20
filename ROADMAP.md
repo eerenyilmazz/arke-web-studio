@@ -39,7 +39,7 @@ rollback, removal, backup and restore. The bugs found were fixed in 2.4.2.
 | 1.5 | Decision on remote access to the panel (suggestion: Tailscale with password sign-in) | core | decision pending |
 | 1.6 | Per-client selection in team sync | core | ✅ 2.4.8 |
 | 1.7 | Sitemap for a site without a domain: generate it once the publishing address is known, or skip it deliberately | core | ✅ 2.4.7 |
-| 1.8 | Separate the panel in use from the development copy (see "Development layout" below) | — | open |
+| 1.8 | Separate the panel in use from the development copy (see "Development layout" below) | — | ✅ 2.4.15 |
 | 1.9 | Code layout: `src/lib/` into four areas (`core`, `client`, `site`, `checks`), large panel screens and panel tests split by topic | core | ✅ 2.4.4 |
 | 1.10 | Split the remaining large panel files per screen: `info.js` (Client Details), `edit.js` (Edit cards); while working on that screen | core | ✅ 2.4.11 |
 | 1.11 | Split `src/panel/jobs.ts`: running the job, agent permissions and progress events into separate files | core | ✅ 2.4.10 |
@@ -54,7 +54,7 @@ plan is finished.
 | # | Task | Area |
 | --- | --- | --- |
 | 2.1 | Payment provider decision and order: iyzico, PayTR, Stripe (by market: Türkiye, United Kingdom) | — |
-| 2.0 | Split the `parts/` folder: shared parts in `parts/shared/`, e-commerce-specific ones in `parts/ecommerce/`; file paths on published sites unchanged (covered by a test) | core |
+| 2.0 | Split the `parts/` folder: shared parts in `parts/shared/`, e-commerce-specific ones in `parts/ecommerce/`; file paths on published sites unchanged (covered by a test) | core · ✅ 2.4.15 |
 | 2.2 | E-commerce design rules: product list, product page, cart, checkout screen, order result (`rules/products/ecommerce.md`) | kind |
 | 2.3 | Catalogue extension: variants (size, colour), stock, product images; D1 migration | kind (catalogue is shared: core) |
 | 2.4 | Cart part: kept in the browser; price and stock are recalculated on the server | kind |
@@ -125,8 +125,8 @@ src/products/registry.ts     which kind uses which parts and rules
 src/products/<kind>/         kind-specific panel jobs and checks
 rules/                       shared rules: brand, design plan, market, privacy, SEO
 rules/products/<kind>.md     kind-specific page layout and business rules
-parts/app/, parts/site/      today's shared ready-made parts (catalogue, inbox, admin screen)
-parts/<kind>/                kind-specific ready-made parts and their migrations
+parts/shared/                ready-made parts more than one kind uses (catalogue, inbox, admin screen, site script)
+parts/<kind>/                kind-specific ready-made parts and their migrations (parts/README.md)
 tests/products/<kind>/       kind-specific tests
 ```
 
@@ -151,9 +151,11 @@ CHANGELOG, ROADMAP and `docs/` are in English; UI strings are Turkish with Engli
 **Recommended protection for main (GitHub setting):** PR required, the `test` job in CI must pass, the branch must be up
 to date, linear history, force push and deletion disabled, `v*` tags protected.
 
-**Development layout:** the panel in use (`~/projects/arke-web-studio`, `main` only) and the development copy connected
-to ArkeLab (e.g. `~/projects/arke-web-studio-dev`) live in separate folders. That way switching branches during
-development does not affect the running panel or client jobs.
+**Development layout:** the panel in use (`~/projects/arke-web-studio`) stays on `main` and moves only with the panel's
+**Update** button, which takes what has been merged. Development happens in another clone (e.g. `~/gh-prs/arke-web-studio`
+or an agent's own copy), on short-lived branches and PRs. Never switch branches in the panel's folder, and point
+ArkeLab sessions that develop this repository at the development clone, not at the panel's folder: a branch checked
+out there would run the panel and client jobs on unfinished code.
 
 ## Open questions
 

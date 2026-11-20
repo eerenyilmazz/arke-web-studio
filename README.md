@@ -8,7 +8,7 @@
 <br>
 
 [![CI](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.4.14-d6a584)
+![Version](https://img.shields.io/badge/version-2.4.15-d6a584)
 ![Tests](https://img.shields.io/badge/tests-vitest%20%2B%20Playwright-2f7a4f)
 ![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.23-3c873a)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
@@ -566,7 +566,7 @@ arke-web-studio/                 this repository (the factory)
 │   ├── products/registry.ts     site kinds
 │   └── panel/                   panel server, API, jobs, budget, team, updates
 ├── panel/                       panel UI (framework-free ES modules, i18n, local fonts; one file per screen)
-├── parts/                       ready-made parts: app/ (Worker), migrations/, site/
+├── parts/                       ready-made parts: shared/ and one folder per kind, each with app/, migrations/, site/
 ├── portal/                      client portal (Cloudflare Worker)
 ├── templates/                   legacy template sites
 ├── scripts/                     install.sh, setup-wsl.sh, update.sh
@@ -608,7 +608,10 @@ npm run schema       # Zod → schema/*.schema.json
   `2.5.0: short summary in English`; other work uses `feat(<task>): …`, `fix: …`, `docs: …`, `test: …`.
 - **Branches and plans:** work is split into five work plans in ArkeLab; each task is done on a short-lived branch and
   merged into `main` through a PR (`ROADMAP.md` → "Working rules"). Kind-specific code and rules live in their own
-  folders (`rules/products/`, `src/products/`, `tests/products/`).
+  folders (`rules/products/`, `src/products/`, `tests/products/`, `parts/<kind>/`).
+- **Panel and development apart:** the panel you use runs from its own folder on `main` and is updated only with the
+  **Update** button; develop in a separate clone, never by switching branches in the panel's folder (`ROADMAP.md` →
+  "Development layout").
 
 **Cutting a release:** bump the version in `package.json` and `package-lock.json`, add a note to
 [`CHANGELOG.md`](CHANGELOG.md), tick the finished step in [`ROADMAP.md`](ROADMAP.md), then commit and push. Git-based

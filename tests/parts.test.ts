@@ -3,21 +3,18 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error
-import catalog from "../parts/app/catalog.js";
-// @ts-expect-error
-import { createApp, purge, verifyPassword } from "../parts/app/core.js";
-// @ts-expect-error
-import inbox from "../parts/app/inbox.js";
+import catalog from "../parts/shared/app/catalog.js";
+import { createApp, purge, verifyPassword } from "../parts/shared/app/core.js";
+import inbox from "../parts/shared/app/inbox.js";
 import { readProductRecord, writeProductRecord, WORKER_FIRST, appWranglerConfig } from "../src/deploy/app.js";
 import { privacyProfile } from "../src/lib/client/privacy.js";
 import { fileProblems } from "../src/lib/site/custom-site.js";
-import { hashAdminPassword, installParts, isFactorySiteScript, PARTS_DIR, SITE_PARTS_JS, workerSource } from "../src/parts/install.js";
+import { hashAdminPassword, installParts, isFactorySiteScript, SHARED_PARTS_DIR, SITE_PARTS_JS, workerSource } from "../src/parts/install.js";
 import { PRODUCTS } from "../src/products/registry.js";
 
 function d1() {
   const db = new DatabaseSync(":memory:");
-  for (const f of readdirSync(path.join(PARTS_DIR, "migrations")).sort()) db.exec(readFileSync(path.join(PARTS_DIR, "migrations", f), "utf8"));
+  for (const f of readdirSync(path.join(SHARED_PARTS_DIR, "migrations")).sort()) db.exec(readFileSync(path.join(SHARED_PARTS_DIR, "migrations", f), "utf8"));
   const stmt = (sql: string, args: unknown[] = []) => ({
     bind: (...a: unknown[]) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...(args as never[])) ?? null,
@@ -302,7 +299,7 @@ describe("ready-made parts: installing into a client", () => {
   });
 
   it("lets only the exact factory site script make requests, and inbox forms only on app sites", () => {
-    const script = readFileSync(path.join(PARTS_DIR, "site", "arke-parts.js"), "utf8");
+    const script = readFileSync(path.join(SHARED_PARTS_DIR, "site", "arke-parts.js"), "utf8");
     expect(isFactorySiteScript(SITE_PARTS_JS, script)).toBe(true);
     expect(fileProblems(SITE_PARTS_JS, script, null, true)).toEqual([]);
     expect(fileProblems(SITE_PARTS_JS, script, null, false).join()).toContain("network request");

@@ -3,17 +3,14 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-// @ts-expect-error
-import catalog from "../parts/app/catalog.js";
-// @ts-expect-error
-import { createApp } from "../parts/app/core.js";
-// @ts-expect-error
-import inbox from "../parts/app/inbox.js";
+import catalog from "../parts/shared/app/catalog.js";
+import { createApp } from "../parts/shared/app/core.js";
+import inbox from "../parts/shared/app/inbox.js";
 import { FACTORY_ROOT } from "../src/config.js";
 import { requirePlan } from "../src/lib/client/design-plan.js";
 import { clientPaths } from "../src/lib/core/paths.js";
 import { ensureBaseKit } from "../src/lib/site/custom-site.js";
-import { hashAdminPassword, PARTS_DIR } from "../src/parts/install.js";
+import { hashAdminPassword, SHARED_PARTS_DIR } from "../src/parts/install.js";
 import * as tools from "../src/tools.js";
 import { type Browser, findBrowser, KEY, launchBrowser, type Page, startPanel } from "../tests/e2e/harness.js";
 import { tempFactory } from "../tests/helpers.js";
@@ -189,7 +186,7 @@ async function panelShots(browser: Browser, base: string): Promise<void> {
 
 function adminDb() {
   const db = new DatabaseSync(":memory:");
-  for (const f of readdirSync(path.join(PARTS_DIR, "migrations")).sort()) db.exec(readFileSync(path.join(PARTS_DIR, "migrations", f), "utf8"));
+  for (const f of readdirSync(path.join(SHARED_PARTS_DIR, "migrations")).sort()) db.exec(readFileSync(path.join(SHARED_PARTS_DIR, "migrations", f), "utf8"));
   const stmt = (sql: string, args: unknown[] = []) => ({
     bind: (...a: unknown[]) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...(args as never[])) ?? null,
@@ -211,7 +208,7 @@ async function adminServer(): Promise<{ base: string; server: Server }> {
     ARKE_LOCALE: "en-GB",
     ARKE_PRIVACY_LAW: "UK_GDPR",
   };
-  const app = createApp({ adminHtml: readFileSync(path.join(PARTS_DIR, "app", "admin.html"), "utf8"), parts: [catalog, inbox] });
+  const app = createApp({ adminHtml: readFileSync(path.join(SHARED_PARTS_DIR, "app", "admin.html"), "utf8"), parts: [catalog, inbox] });
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);

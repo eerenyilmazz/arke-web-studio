@@ -4,13 +4,10 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-// @ts-expect-error
-import catalog from "../parts/app/catalog.js";
-// @ts-expect-error
-import { createApp } from "../parts/app/core.js";
-// @ts-expect-error
-import inbox from "../parts/app/inbox.js";
-import { hashAdminPassword, PARTS_DIR } from "../src/parts/install.js";
+import catalog from "../parts/shared/app/catalog.js";
+import { createApp } from "../parts/shared/app/core.js";
+import inbox from "../parts/shared/app/inbox.js";
+import { hashAdminPassword, SHARED_PARTS_DIR } from "../src/parts/install.js";
 import { type Browser, findBrowser, launchBrowser, type Page } from "./e2e/harness.js";
 
 const PASSWORD = "dogru-parola-2026";
@@ -19,7 +16,7 @@ let browser: Browser | null = null;
 
 function d1() {
   const db = new DatabaseSync(":memory:");
-  for (const f of readdirSync(path.join(PARTS_DIR, "migrations")).sort()) db.exec(readFileSync(path.join(PARTS_DIR, "migrations", f), "utf8"));
+  for (const f of readdirSync(path.join(SHARED_PARTS_DIR, "migrations")).sort()) db.exec(readFileSync(path.join(SHARED_PARTS_DIR, "migrations", f), "utf8"));
   const stmt = (sql: string, args: unknown[] = []) => ({
     bind: (...a: unknown[]) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...(args as never[])) ?? null,
@@ -37,7 +34,7 @@ async function serve(vars: Record<string, string>): Promise<{ base: string; serv
     SESSION_SECRET: "s".repeat(40),
     ...vars,
   };
-  const app = createApp({ adminHtml: readFileSync(path.join(PARTS_DIR, "app", "admin.html"), "utf8"), parts: [catalog, inbox] });
+  const app = createApp({ adminHtml: readFileSync(path.join(SHARED_PARTS_DIR, "app", "admin.html"), "utf8"), parts: [catalog, inbox] });
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
