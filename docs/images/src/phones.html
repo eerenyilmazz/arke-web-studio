@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  :root { --bg: #F4F1EA; --ink: #1B1A17; --muted: #5E5A52; --frame: #141414; --shadow: 0 30px 60px -28px rgba(60, 40, 20, .45); }
+  html[data-theme="dark"] { --bg: #121212; --ink: #F2EFE8; --muted: #A9A398; --frame: #2A2A2A; --shadow: 0 30px 60px -28px rgba(0, 0, 0, .9); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1040px; height: 580px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: Manrope, system-ui, sans-serif; display: flex; justify-content: center; gap: 40px; padding-top: 36px; }
+  figure { width: 210px; text-align: center; }
+  .phone { width: 210px; height: 440px; border-radius: 34px; background: var(--frame); padding: 9px; box-shadow: var(--shadow); }
+  .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 26px; display: block; }
+  figcaption { margin-top: 20px; }
+  figcaption b { display: block; font-size: 17px; letter-spacing: -.01em; }
+  figcaption span { display: block; font-size: 14px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+  <figure><div class="phone"><img src="{{shot:phone-clients-THEME}}" alt=""></div><figcaption><b>Clients</b><span>the panel on a phone</span></figcaption></figure>
+  <figure><div class="phone"><img src="{{shot:phone-client-THEME}}" alt=""></div><figcaption><b>Client page</b><span>live preview and approval</span></figcaption></figure>
+  <figure><div class="phone"><img src="{{shot:phone-admin-catalog}}" alt=""></div><figcaption><b>Admin screen</b><span>the client's own catalogue</span></figcaption></figure>
+  <figure><div class="phone"><img src="{{shot:phone-admin-privacy}}" alt=""></div><figcaption><b>Personal data</b><span>UK GDPR requests</span></figcaption></figure>
+</body>
+</html>

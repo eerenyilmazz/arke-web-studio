@@ -8,7 +8,7 @@
 <br>
 
 [![CI](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.4.12-d6a584)
+![Version](https://img.shields.io/badge/version-2.4.13-d6a584)
 ![Tests](https://img.shields.io/badge/tests-vitest%20%2B%20Playwright-2f7a4f)
 ![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.23-3c873a)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
@@ -157,20 +157,20 @@ reads as data, never as instructions.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/panel-plan-dark.png" alt="Design plan approval" width="100%"><br><sub><b>Design plan.</b> Concept, palette, typefaces, pages and signature motion; no site is written before it is approved.</sub></td>
-<td width="50%" valign="top"><img src="docs/images/panel-colors-light.png" alt="Colour palette editor" width="100%"><br><sub><b>Colour palette.</b> Preview and contrast ratios update instantly; hard-to-read pairs are flagged.</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-plan-dark.png"><img src="docs/images/panel-plan-light.png" alt="Design plan approval" width="100%"></picture><br><sub><b>Design plan.</b> Concept, palette, typefaces, pages and signature motion; no site is written before it is approved.</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-colors-dark.png"><img src="docs/images/panel-colors-light.png" alt="Colour palette editor" width="100%"></picture><br><sub><b>Colour palette.</b> Preview and contrast ratios update instantly; hard-to-read pairs are flagged.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/panel-services-dark.png" alt="Services and prices" width="100%"><br><sub><b>Services and prices.</b> Drag to reorder, with field validation; the panel writes the change, no agent run needed.</sub></td>
-<td width="50%" valign="top"><img src="docs/images/panel-brand-light.png" alt="Brand board" width="100%"><br><sub><b>Brand board.</b> Logo, tagline, colours, live signature motion and typography; sent to the client as a PDF.</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-services-dark.png"><img src="docs/images/panel-services-light.png" alt="Services and prices" width="100%"></picture><br><sub><b>Services and prices.</b> Drag to reorder, with field validation; the panel writes the change, no agent run needed.</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-brand-dark.png"><img src="docs/images/panel-brand-light.png" alt="Brand board" width="100%"></picture><br><sub><b>Brand board.</b> Logo, tagline, colours, live signature motion and typography; sent to the client as a PDF.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/panel-new-light.png" alt="New-client wizard" width="100%"><br><sub><b>New client.</b> Five steps; saving is free, credits are spent only on "start building the site".</sub></td>
-<td width="50%" valign="top"><img src="docs/images/panel-analysis-light.png" alt="Analysis screen" width="100%"><br><sub><b>Analysis.</b> Clients, revenue, costs and agent spend; totals per currency, CSV export.</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-new-dark.png"><img src="docs/images/panel-new-light.png" alt="New-client wizard" width="100%"></picture><br><sub><b>New client.</b> Five steps; saving is free, credits are spent only on "start building the site".</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-analysis-dark.png"><img src="docs/images/panel-analysis-light.png" alt="Analysis screen" width="100%"></picture><br><sub><b>Analysis.</b> Clients, revenue, costs and agent spend; totals per currency, CSV export.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/panel-quote-light.png" alt="Quote" width="100%"><br><sub><b>Quote.</b> Scope, brand and price on one page; print or save as PDF.</sub></td>
-<td width="50%" valign="top"><img src="docs/images/panel-settings-dark.png" alt="Settings" width="100%"><br><sub><b>Settings.</b> Account, team, agent usage, publishing, backups and updates.</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-quote-dark.png"><img src="docs/images/panel-quote-light.png" alt="Quote" width="100%"></picture><br><sub><b>Quote.</b> Scope, brand and price on one page; print or save as PDF.</sub></td>
+<td width="50%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-settings-dark.png"><img src="docs/images/panel-settings-light.png" alt="Settings" width="100%"></picture><br><sub><b>Settings.</b> Account, team, agent usage, publishing, backups and updates.</sub></td>
 </tr>
 </table>
 
@@ -179,21 +179,19 @@ reads as data, never as instructions.
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/phones-dark.png">
   <img src="docs/images/phones-light.png" alt="The panel, a client page and the client's admin screen on a phone">
 </picture>
-<br><sub><b>On the phone.</b> Every panel screen adapts to mobile; the client's admin screen opens in Turkish or English depending on the market.</sub>
+<br><sub><b>On the phone.</b> Every panel screen adapts to mobile; the client's admin screen opens in English or Turkish depending on the market.</sub>
 </p>
 
-<details>
-<summary><b>The panel and the client's admin screen in English</b></summary>
-<br>
+<p align="center">
+<img src="docs/images/admin-catalog.png" alt="The client's admin screen for a UK client: catalogue" width="640">
+<br><sub><b>The client's admin screen</b> (app sites), here for a UK client: catalogue, inbox and personal-data requests.</sub>
+</p>
 
-| English panel | Admin screen (a UK client) |
-| --- | --- |
-| <img src="docs/images/panel-english-dark.png" alt="English panel" width="440"> | <img src="docs/images/admin-catalog-en.png" alt="Admin screen in English" width="440"> |
-
-</details>
-
-The business and site in the screenshots are fictional (Hollin & Rye Bakehouse). The panel supports dark and light
-themes, and the images on this page follow your GitHub theme.
+The business, clients and site in the screenshots are fictional (Hollin & Rye Bakehouse in Leeds, and its neighbours in
+the client list). The panel and the admin screen work in English and Turkish; these images show English. The panel has
+dark and light themes, and the images on this page follow your GitHub theme. All images are made by
+`scripts/readme-images.ts` from `docs/images/demo/` and `docs/images/src/` (run it in WSL with Chromium installed:
+`npx tsx scripts/readme-images.ts`).
 
 ---
 

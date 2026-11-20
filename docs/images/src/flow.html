@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  :root { --bg: #F4F1EA; --card: #FFFFFF; --ink: #1B1A17; --muted: #5E5A52; --line: #E4DED2; --gate: #B5835A; --agent: #4C6A92; --agent-bg: #E6EDF6; --factory: #2E7D4F; --factory-bg: #E2F1E7; --human: #8A5A35; --human-bg: #F4E6DA; --cf: #1B1A17; --cf-ink: #FFFFFF; --live: #1B1A17; --live-ink: #F4F1EA; --live-muted: #C9C3B8; }
+  html[data-theme="dark"] { --bg: #121212; --card: #1E1E1E; --ink: #F2EFE8; --muted: #A9A398; --line: #34312C; --gate: #D9A27A; --agent: #9DB7DA; --agent-bg: #1F2A38; --factory: #8FD0A8; --factory-bg: #1C2E23; --human: #E6B48E; --human-bg: #3A2C22; --cf: #F2EFE8; --cf-ink: #121212; --live: #F2EFE8; --live-ink: #121212; --live-muted: #4A463F; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1040px; height: 700px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: Manrope, system-ui, sans-serif; position: relative; }
+  .title { position: absolute; left: 32px; top: 30px; font-size: 13px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
+  .legend { position: absolute; right: 32px; top: 26px; display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--c); }
+  .card { position: absolute; width: 226px; height: 222px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+  .card .n { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .card h2 { font-size: 21px; margin-top: 20px; letter-spacing: -.02em; }
+  .card p { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-top: 8px; }
+  .tags { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 6px; }
+  .tag { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+  .agent { color: var(--agent); background: var(--agent-bg); }
+  .factory { color: var(--factory); background: var(--factory-bg); }
+  .human { color: var(--human); background: var(--human-bg); }
+  .cf { color: var(--cf-ink); background: var(--cf); }
+  .card.live { background: var(--live); color: var(--live-ink); border-color: var(--live); }
+  .card.live p { color: var(--live-muted); }
+  .card.live .n { border-color: var(--live-muted); }
+  .gate { position: absolute; width: 120px; text-align: center; }
+  .gate i { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto; border-radius: 16px; transform: rotate(45deg); background: var(--gate); color: #FFF; font-style: normal; }
+  .gate i b { transform: rotate(-45deg); font-size: 20px; }
+  .gate h3 { font-size: 15px; margin-top: 18px; }
+  .gate small { display: block; font-size: 12px; color: var(--muted); line-height: 1.4; margin-top: 4px; }
+  .arrow { position: absolute; color: var(--muted); font-size: 20px; }
+  svg { position: absolute; inset: 0; pointer-events: none; }
+  .loop { position: absolute; left: 0; right: 0; top: 648px; text-align: center; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="title">A CLIENT'S JOURNEY</div>
+  <div class="legend"><span style="--c: var(--agent)">Agent</span><span style="--c: var(--factory)">Factory</span><span style="--c: var(--gate)">Human</span><span style="--c: var(--cf)">Cloudflare</span></div>
+
+  <div class="card" style="left: 32px; top: 80px"><div class="n">1</div><h2>Details</h2><p>Wizard, client form, logo and photos. Saving costs nothing.</p><div class="tags"><span class="tag human">Operator</span><span class="tag human">Client</span></div></div>
+  <div class="arrow" style="left: 296px; top: 180px">→</div>
+  <div class="card" style="left: 338px; top: 80px"><div class="n">2</div><h2>Research and plan</h2><p>Sourced research, at most 5 questions; concept, palette, typefaces, signature motion.</p><div class="tags"><span class="tag agent">Agent</span></div></div>
+  <div class="gate" style="left: 594px; top: 112px"><i><b>✓</b></i><h3>Plan approval</h3><small>no page is written before it</small></div>
+  <div class="card" style="left: 782px; top: 80px"><div class="n">3</div><h2>Brand and pages</h2><p>Logo, brand board, every page; only through the MCP tools.</p><div class="tags"><span class="tag agent">Agent</span></div></div>
+
+  <div class="card" style="left: 32px; top: 380px"><div class="n">4</div><h2>Checks</h2><p>Security, contrast, SEO, language, legal pages; phone and desktop screenshots.</p><div class="tags"><span class="tag factory">Factory</span></div></div>
+  <div class="gate" style="left: 268px; top: 412px"><i><b>⌘</b></i><h3>Approval code</h3><small>shown only in the terminal, used once</small></div>
+  <div class="card" style="left: 400px; top: 380px"><div class="n">5</div><h2>Preview</h2><p>A separate Worker; the client comments and approves from a phone.</p><div class="tags"><span class="tag cf">Cloudflare</span><span class="tag human">Client</span></div></div>
+  <div class="gate" style="left: 640px; top: 412px"><i><b>✓</b></i><h3>Publish approval</h3><small>the client's OK + the operator's code</small></div>
+  <div class="card live" style="left: 782px; top: 380px"><div class="n">6</div><h2>Live</h2><p>Domain, rollback and unpublishing, all from the panel.</p><div class="tags"><span class="tag human">Operator</span></div></div>
+
+  <svg viewBox="0 0 1040 700"><path d="M895 306v20q0 10-10 10H155q-10 0-10 10v24" fill="none" stroke="currentColor" stroke-width="1.6" style="color: var(--muted)"/><path d="M139 364l6 10 6-10z" style="fill: var(--muted)"/>
+  <path d="M145 606v26h220M680 632h215v-26" fill="none" stroke-dasharray="6 6" stroke-width="1.6" style="stroke: var(--gate)"/></svg>
+  <div class="loop">Every change: a version is saved · approvals reset · it can be rolled back</div>
+</body>
+</html>

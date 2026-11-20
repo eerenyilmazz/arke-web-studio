@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Morning Rise: the signature motion of Hollin &amp; Rye Bakehouse.">
+<title>Morning Rise | Hollin &amp; Rye Bakehouse</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #F7F0E3; font-family: system-ui, sans-serif; color: #2E1D12; }
+  .stage { width: min(80vw, 420px); }
+  .glow { transform-origin: 50% 60%; }
+  .loaf { transform-origin: 50% 100%; transform-box: fill-box; }
+  .steam { opacity: 0; }
+  p { text-align: center; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #6B4A33; }
+  @media (prefers-reduced-motion: reduce) { .steam { opacity: .7; } }
+</style>
+<script src="/js/motion.js" defer></script>
+</head>
+<body>
+<div class="stage">
+  <svg viewBox="0 0 200 160" aria-hidden="true">
+    <circle class="glow" cx="100" cy="88" r="70" fill="#E3A24A"/>
+    <g class="loaf">
+      <path d="M38 118c0-30 28-50 62-50s62 20 62 50c0 5-3 8-8 8H46c-5 0-8-3-8-8z" fill="#8A4B16"/>
+      <path class="score" d="M64 100c18-16 50-18 72-4" fill="none" stroke="#F7F0E3" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <path class="steam" d="M100 60c-10-10 10-16 0-28" fill="none" stroke="#2E1D12" stroke-width="3" stroke-linecap="round"/>
+    <path d="M30 132h140" stroke="#2E1D12" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+  <p>Morning Rise</p>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  function play() {
+    return ArkeMotion.sequence([
+      { target: ".glow", keyframes: [{ transform: "scale(.6)", opacity: 0 }, { transform: "none", opacity: 1 }], at: 0, duration: 700, easing: ArkeMotion.ease.out },
+      { target: ".loaf", keyframes: [{ transform: "scaleY(.55)" }, { transform: "none" }], at: 250, duration: 900, easing: ArkeMotion.ease.spring },
+      { target: ".score", draw: true, at: 900, duration: 600 },
+      { target: ".steam", keyframes: [{ opacity: 0, transform: "translateY(8px)" }, { opacity: .7, transform: "none" }], at: 1300, duration: 700, easing: ArkeMotion.ease.out }
+    ]);
+  }
+  function loop() { play().then(function () { setTimeout(loop, 1800); }); }
+  if (ArkeMotion.reduced) play(); else loop();
+});
+</script>
+</body>
+</html>

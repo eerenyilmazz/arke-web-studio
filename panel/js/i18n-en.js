@@ -1794,6 +1794,7 @@ export const EN = {
     ["Birden çok seçebilirsiniz (en fazla {})", "You can choose several (up to {})"],
     ["{} fotoğraf sitede kullanılır.", "{} photos will be used on the site."],
     ["{} / {} hizmet", "{} / {} services"],
+    ["{} hizmet", "{} services"],
     ["{}, fiyat yok", "{}, no price"],
     ["{} görsel", "{} images"],
     ["{} metin", "{} texts"],

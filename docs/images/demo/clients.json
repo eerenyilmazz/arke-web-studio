@@ -1,0 +1,155 @@
+{
+  "operator": { "name": "Sam Carter", "studio": "Northlight Web" },
+  "clients": [
+    {
+      "slug": "hollin",
+      "businessName": "Hollin & Rye Bakehouse",
+      "industry": "bakery",
+      "country": "GB",
+      "business": { "price": 1450, "currency": "GBP", "payment": "paid", "budgetMode": "premium", "addons": [{ "id": "theme", "price": 120 }], "deadline": "2026-12-04", "tags": ["leeds"] }
+    },
+    {
+      "slug": "northgate",
+      "businessName": "Northgate Joinery",
+      "industry": "joinery",
+      "country": "GB",
+      "business": { "price": 980, "currency": "GBP", "payment": "quoted", "budgetMode": "balanced", "addons": [], "deadline": "2026-12-11", "tags": ["york"] }
+    },
+    {
+      "slug": "calder",
+      "businessName": "Calder Dental Studio",
+      "industry": "dental clinic",
+      "country": "GB",
+      "business": { "price": 2100, "currency": "GBP", "payment": "deposit", "budgetMode": "premium", "addons": [{ "id": "theme", "price": 120 }], "deadline": "2026-12-18", "tags": ["halifax"] }
+    },
+    {
+      "slug": "marlow",
+      "businessName": "Marlow & Fern Florist",
+      "industry": "florist",
+      "country": "GB",
+      "business": { "price": 650, "currency": "GBP", "payment": "quoted", "budgetMode": "economy", "addons": [], "deadline": "2027-01-08", "tags": ["harrogate"] }
+    }
+  ],
+  "hollin": {
+    "config": {
+      "brief": { "audience": "Neighbours in Chapel Allerton and weekend visitors from across Leeds", "tone": "friendly" },
+      "brand": { "logo": null, "colors": null },
+      "design": {
+        "style": "Warm editorial",
+        "palette": { "primary": "#8A4B16", "secondary": "#EFE3CC", "accent": "#E3A24A", "background": "#F7F0E3", "text": "#2E1D12" },
+        "fonts": { "heading": "Fraunces", "body": "Instrument Sans" },
+        "variants": { "hero": "b", "services": "a", "testimonials": "a", "cta": "a" }
+      },
+      "pages": ["home", "about", "contact"],
+      "sections": { "home": ["hero", "services", "process", "contact-cta"], "about": ["intro"], "contact": ["map"] },
+      "whatsapp": { "number": null, "floatingButton": false },
+      "contact": {
+        "email": "hello@hollinandrye.example",
+        "phone": "+441134960321",
+        "address": "14 Rye Yard, Chapel Allerton, Leeds LS7 3PD",
+        "hours": "Wed–Fri 7:30–15:00, Sat 7:30–13:00"
+      },
+      "legal": { "companyName": "Hollin & Rye Bakehouse Ltd" },
+      "site": { "domain": null, "domainStatus": "undecided" }
+    },
+    "content": {
+      "tagline": "Slow bread, baked before Leeds wakes up.",
+      "hero": {
+        "title": "Slow bread, baked before Leeds wakes up.",
+        "subtitle": "Sourdough proved for thirty hours, Yorkshire rye and weekend pastries from one deck oven on Rye Yard.",
+        "ctaLabel": "See this week's bakes"
+      },
+      "about": {
+        "title": "Our story",
+        "body": "Hollin & Rye began in 2019 as a Saturday market stall and moved into the old print shop on Rye Yard in 2022."
+      },
+      "services": [
+        { "title": "Yorkshire rye sourdough", "description": "Forty per cent Wharfedale rye, thirty hours from mix to oven.", "price": "£4.80", "icon": "bread" },
+        { "title": "Chapel Allerton cobble", "description": "Our everyday white with a crackling crust.", "price": "£3.60", "icon": "bread" },
+        { "title": "Cardamom buns", "description": "Laminated dough, cardamom sugar and a twist; Saturdays only.", "price": "£2.40", "icon": "bread" }
+      ],
+      "contact": { "title": "Visit the bakehouse", "intro": "Order by Thursday at 17:00 for Saturday collection." },
+      "seo": {
+        "home": {
+          "title": "Hollin & Rye Bakehouse | Sourdough bakery in Leeds",
+          "description": "Neighbourhood bakery in Chapel Allerton, Leeds: Yorkshire rye sourdough and weekend pastries from one deck oven."
+        }
+      }
+    },
+    "plan": {
+      "concept": "A bakery that starts in the dark: the oven door opening at four, scored crusts splitting open and flour dust in the first light.",
+      "source": "The operator's notes: two bakers, one deck oven, first loaves out at 7:50",
+      "tone": ["warm", "patient", "neighbourly"],
+      "palette": [
+        { "name": "Flour", "hex": "#F7F0E3", "role": "background" },
+        { "name": "Rye", "hex": "#2E1D12", "role": "text and buttons" },
+        { "name": "Crust", "hex": "#8A4B16", "role": "main colour" },
+        { "name": "Butter", "hex": "#E3A24A", "role": "oven light, accents" }
+      ],
+      "fonts": { "heading": "Fraunces", "body": "Instrument Sans" },
+      "hero": "A large serif headline on the left; on the right a warm oven-light circle with the loaf rising in front of it and a chalked '7:50 first loaves out' badge.",
+      "pages": [
+        { "name": "Home", "sections": [
+          { "name": "Hero", "purpose": "The promise and the signature motion" },
+          { "name": "This week's bakes", "purpose": "Three breads with prices and the days they are baked" },
+          { "name": "How we bake", "purpose": "Three steps from mix to shelf" },
+          { "name": "Visit", "purpose": "Address and opening hours" }
+        ] },
+        { "name": "Our story", "sections": [{ "name": "Story", "purpose": "From market stall to Rye Yard" }] },
+        { "name": "Visit", "sections": [{ "name": "Order and hours", "purpose": "How to order for Saturday, address and hours" }] }
+      ],
+      "signature": {
+        "name": "Morning Rise",
+        "idea": "The loaf rises on its tray, the score opens along one line and a single curl of steam lifts away: the first bake coming out.",
+        "trigger": "load",
+        "beats": [
+          { "atMs": 0, "durationMs": 700, "what": "The oven-light circle warms up", "easing": "ease-out" },
+          { "atMs": 250, "durationMs": 900, "what": "The loaf rises from the tray", "easing": "spring" },
+          { "atMs": 900, "durationMs": 600, "what": "The score draws open", "easing": "ease-in-out" },
+          { "atMs": 1300, "durationMs": 700, "what": "A curl of steam lifts away", "easing": "ease-out" }
+        ],
+        "totalMs": 2000,
+        "reducedMotion": "The final frame: risen loaf, open score, steam in place"
+      },
+      "animations": [
+        { "name": "Oven light", "trigger": "scroll", "what": "The circle behind the loaf brightens as the page scrolls" },
+        { "name": "Chalked times", "trigger": "scroll", "what": "Bake times are written in like chalk on the board" }
+      ]
+    }
+  },
+  "northgate": {
+    "plan": {
+      "concept": "Hand-cut joints: the direction of the grain, a dovetail closing and the smell of shavings in a two-person workshop.",
+      "source": "The operator's notes: a two-person joinery in York making bespoke kitchens and staircases",
+      "tone": ["calm", "crafted", "honest"],
+      "palette": [
+        { "name": "Oak", "hex": "#B5834A", "role": "main colour" },
+        { "name": "Walnut", "hex": "#3E2C20", "role": "text and buttons" },
+        { "name": "Shavings", "hex": "#F3EBDD", "role": "background" },
+        { "name": "Moss", "hex": "#5E6B4E", "role": "accent" }
+      ],
+      "fonts": { "heading": "Libre Caslon Display", "body": "Work Sans" },
+      "hero": "A full-width photograph of a finished staircase with the headline set on a pale oak band; the dovetail mark closes as the page opens.",
+      "pages": [
+        { "name": "Home", "sections": [
+          { "name": "Hero", "purpose": "What they make, for whom and where" },
+          { "name": "Work", "purpose": "Kitchens, staircases and built-ins" },
+          { "name": "Contact", "purpose": "Ask for a visit and quote" }
+        ] }
+      ],
+      "signature": {
+        "name": "Dovetail Close",
+        "idea": "Two boards slide together and the dovetail locks with a small settle, then a curl of shaving falls away.",
+        "trigger": "load",
+        "beats": [
+          { "atMs": 0, "durationMs": 600, "what": "The two boards slide in", "easing": "ease-out" },
+          { "atMs": 500, "durationMs": 400, "what": "The dovetail locks and settles", "easing": "spring" },
+          { "atMs": 900, "durationMs": 700, "what": "A shaving curls away", "easing": "ease-in-out" }
+        ],
+        "totalMs": 1600,
+        "reducedMotion": "The joined boards, at rest"
+      },
+      "animations": []
+    }
+  }
+}
