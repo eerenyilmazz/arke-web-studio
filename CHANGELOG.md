@@ -2,6 +2,21 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.9: Job rules in one file (behaviour unchanged)
+
+The rules the panel gives the agent in every job (the summary rule, colours, research, client data, the design plan
+in short, design skills per budget mode, Codex, consult-first, library designs, what may be decided, and more) were
+written inside `src/panel/prompts.ts`.
+
+- **`rules/jobs.md`:** each rule is now a section of this file, the only place it is written. `prompts.ts` reads the
+  file and puts the rules into the prompts as before, so jobs need no extra file reads; it keeps only each job's own
+  steps.
+- **The agent receives exactly the same text:** all 72 prompt variants (every job, budget mode, agent, panel
+  language) were compared character by character before and after the move.
+- A missing rule or value is an error at once, never a silently shorter prompt; a test checks that every rule in the
+  file is used.
+- `AGENTS.md` lists the file (the agent does not need to read it: the rules are already in its prompt).
+
 ## 2.4.8: Choose which clients the team gets
 
 Until now every client on a panel went to the team repository at each sync.
