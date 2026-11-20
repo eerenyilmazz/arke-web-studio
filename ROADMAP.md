@@ -41,7 +41,7 @@ rollback, removal, backup and restore. The bugs found were fixed in 2.4.2.
 | 1.7 | Sitemap for a site without a domain: generate it once the publishing address is known, or skip it deliberately | core | ✅ 2.4.7 |
 | 1.8 | Separate the panel in use from the development copy (see "Development layout" below) | — | open |
 | 1.9 | Code layout: `src/lib/` into four areas (`core`, `client`, `site`, `checks`), large panel screens and panel tests split by topic | core | ✅ 2.4.4 |
-| 1.10 | Split the remaining large panel files per screen: `info.js` (Client Details), `edit.js` (Edit cards); while working on that screen | core | open |
+| 1.10 | Split the remaining large panel files per screen: `info.js` (Client Details), `edit.js` (Edit cards); while working on that screen | core | ✅ 2.4.11 |
 | 1.11 | Split `src/panel/jobs.ts`: running the job, agent permissions and progress events into separate files | core | ✅ 2.4.10 |
 | 1.12 | Move the remaining rule text in `src/panel/prompts.ts` into md files; the prompts should only say which file to read | core | ✅ 2.4.9 (`rules/jobs.md`; the panel puts the rules into the prompts, so jobs need no extra file reads) |
 
