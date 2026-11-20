@@ -1,5 +1,3 @@
-// The fields of the new-client form, one builder each. Every builder returns its element(s) and readers; the form
-// (new-client.js) arranges them into steps and draws the summary from the readers.
 import { addonsEditor } from "./addons.js";
 import { api, h, ICON, ignoreOptional, LANG_NAMES, PACKAGE_NAMES, svg } from "./core.js";
 import { locale } from "./i18n.js";
@@ -13,7 +11,6 @@ export const MARKET_CURRENCY = { TR: "TRY", GB: "GBP", IE: "EUR", DE: "EUR", NL:
 export const SIGNS = { TRY: "₺", GBP: "£", EUR: "€", USD: "$" };
 export const LABEL_HOSTING = { managed: "Bizim Cloudflare hesabımız", client: "Müşterinin kendi hesabı" };
 
-/** A labelled field with its hint under the box, so boxes side by side stay level. */
 export const field = (id, label, input, hint) =>
   h(
     "label",
@@ -23,7 +20,6 @@ export const field = (id, label, input, hint) =>
     hint ? h("span", { class: "help help-after", text: hint }) : null,
   );
 
-/** A titled group of fields inside a step. */
 export const group = (title, note, ...children) =>
   h(
     "fieldset",
@@ -33,12 +29,6 @@ export const group = (title, note, ...children) =>
     h("div", { class: "nc-group-body" }, ...children),
   );
 
-// ---------------------------------------------------------------- step 1
-
-/**
- * The kind of site: Tanıtım today; E-ticaret, Randevu and Restoran-Kafe are listed as "yakında" until their factory
- * parts are ready. Read from the server, so a kind becomes selectable without a panel change.
- */
 export function productField() {
   const box = h("div", { class: "kind-seg", role: "radiogroup", "aria-label": "Site türü" });
   const summary = h("p", { class: "muted small kind-summary-line", "aria-live": "polite" });
@@ -79,13 +69,10 @@ export function productField() {
   draw([{ id: "showcase", name: "Tanıtım sitesi", summary: "", status: "active" }]);
   api("GET", "/api/products")
     .then((r) => draw(r.products))
-    .catch(() => {
-      /* the showcase choice stays; the others appear when the panel is up to date */
-    });
+    .catch(() => undefined);
   return { el: h("div", { class: "nc-kind" }, box, summary), value: () => chosen, label: () => names[chosen] || chosen };
 }
 
-/** Common sectors, one click each; the typed text is what counts (English names give the best research). */
 const SECTOR_SUGGESTIONS = ["hair salon", "barber shop", "dentist", "bakery", "cafe", "restaurant", "law firm", "accountant", "plumber", "beauty salon"];
 
 export function sectorSuggestions(input) {
@@ -111,7 +98,6 @@ export function sectorSuggestions(input) {
   );
 }
 
-/** Country and site language: the main language is Turkish in Turkey, English elsewhere; one extra may be added. */
 export function marketFields() {
   const MARKET_OPTIONS = [
     ["TR", "Türkiye (Türkçe, ₺)"],
@@ -152,7 +138,6 @@ export function hostingField(onChange) {
   });
 }
 
-/** The library design picker, shown only when the library has designs; best fit for the typed sector first. */
 export function libraryField(industry) {
   const select = h("select", { id: "nc-design" }, h("option", { value: "" }, "Yeni tasarım (kütüphane kullanma)"));
   let designs = [];
@@ -183,9 +168,6 @@ export function libraryField(industry) {
   return { select, el, label: () => select.selectedOptions[0]?.textContent || "" };
 }
 
-// ---------------------------------------------------------------- step 2
-
-/** What each package means for this client's jobs (src/panel/budget.ts PROFILES), in one line each. */
 const PACKAGE_HINTS = {
   "": "Ayarlar'daki varsayılan paket.",
   economy: "Hızlı model, araştırma yok. En az kaynak.",
@@ -193,14 +175,12 @@ const PACKAGE_HINTS = {
   premium: "Her işte en güçlü model; en çok kaynak.",
 };
 
-/** The client's package, chosen before the first job so that job already runs with it. */
 export function packageField(onChange) {
   const options = [["", "Varsayılan"], ...Object.entries(PACKAGE_NAMES)].map(([value, label]) => ({ value, label, desc: PACKAGE_HINTS[value] }));
   const cards = optionCards({ name: "nc-package", idPrefix: "nc-package", label: "Paket", value: "", columns: 4, options, onChange });
   return { el: cards.el, value: cards.value, label: () => options.find((o) => o.value === cards.value())?.label || "" };
 }
 
-/** Step 2's fields: the site price, a delivery date and the extras with their prices (currency from the market). */
 export function pricingFields(country, lang, currency) {
   const price = h("input", { id: "nc-price", type: "number", min: 0, step: "50", placeholder: "18000", inputmode: "numeric" });
   const sign = h("span", { class: "nc-affix", "aria-hidden": "true" });
@@ -223,7 +203,6 @@ export function pricingFields(country, lang, currency) {
   };
   lang.addEventListener("change", showLangRow);
   country.addEventListener("change", () => {
-    // The currency follows the market; the extras keep their ticks.
     const chosen = extras.value();
     extras = addonsEditor(chosen, { prices: true, skip: ["language"], idPrefix: "nc-ad", currencySign: SIGNS[currency()] });
     extrasBox.replaceChildren(extras.el);
@@ -238,8 +217,6 @@ export function pricingFields(country, lang, currency) {
   return { price, priceBox, deadline, langRow, extrasBox, soldExtras, total, showLangRow, money };
 }
 
-// ---------------------------------------------------------------- step 3
-
 const thumb = (file) => {
   const url = URL.createObjectURL(file);
   const img = h("img", { src: url, alt: "" });
@@ -247,7 +224,6 @@ const thumb = (file) => {
   return img;
 };
 
-/** Drag-and-drop onto `zone` calls `take` with the image files. */
 const droppable = (zone, take) => {
   zone.addEventListener("dragover", (e) => {
     e.preventDefault();
@@ -263,10 +239,6 @@ const droppable = (zone, take) => {
   });
 };
 
-/**
- * Step 3: the client's logo and photos, chosen before the client exists and uploaded right after it is created. The
- * lines under each box say what the agent does with or without them, so nothing is decided silently.
- */
 export function mediaPicker(onChange) {
   let logo = null;
   let photos = [];
@@ -344,9 +316,6 @@ export function mediaPicker(onChange) {
   return { el, logo: () => logo, photos: () => photos };
 }
 
-// ---------------------------------------------------------------- step 4
-
-/** Rough checks of what a pasted text already contains, shown as a list so the operator sees gaps before starting. */
 const FOUND = [
   ["Telefon", /(\+?\d[\d\s().-]{7,}\d)/],
   ["E-posta", /[^\s@]+@[^\s@]+\.[a-z]{2,}/i],

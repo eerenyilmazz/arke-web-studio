@@ -15,7 +15,6 @@ export function readJsonIfExists(file: string): unknown {
   return existsSync(file) ? readJson(file) : undefined;
 }
 
-/** Atomic write (temp file + rename) so a crash never leaves half a config on disk. */
 export function writeJson(file: string, data: unknown): void {
   writeText(file, `${JSON.stringify(data, null, 2)}\n`);
 }
@@ -27,15 +26,8 @@ export function writeText(file: string, text: string): void {
   renameSync(tmp, file);
 }
 
-/**
- * Fingerprint of everything that ends up on the site (config, content, assets).
- * Approvals and build records store it; if anything changes afterwards, they no longer count.
- */
 export function contentHash(clientRoot: string): string {
   const hash = createHash("sha256");
-  // site/ holds the code of "custom" sites written by the agent; it is an input like config and content.
-  // app/ holds an app site's Worker and database migrations: approvals cover them too (absent on showcase sites,
-  // so their hash is unchanged).
   const files = [
     "site.config.json",
     ...listFiles(clientRoot, "content"),
@@ -54,10 +46,6 @@ export function contentHash(clientRoot: string): string {
   return hash.digest("hex").slice(0, 16);
 }
 
-/**
- * Fingerprint of the built site (every file under `dir`). Visual and production approvals pin it,
- * so what is deployed is byte-for-byte what a person reviewed. null if the folder does not exist.
- */
 export function dirHash(dir: string): string | null {
   if (!existsSync(dir)) return null;
   const hash = createHash("sha256");

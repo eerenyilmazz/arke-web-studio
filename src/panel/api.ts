@@ -10,10 +10,6 @@ import { teamUpdateRoutes } from "./api/team-update.js";
 import { portalRoutes } from "./api/portal.js";
 import { HttpError } from "./http.js";
 
-/**
- * The panel's JSON API: one route table, handlers grouped by area in ./api/. Order matters only where two
- * patterns could match the same path (the library preview image before the library entry).
- */
 export type { ApiDeps } from "./api/common.js";
 export { startTranslation } from "./api/common.js";
 export { normalisePhone } from "./api/edit.js";

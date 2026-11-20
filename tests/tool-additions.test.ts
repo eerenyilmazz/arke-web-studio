@@ -42,7 +42,6 @@ describe("agent-tool additions the panel update keeps", () => {
     const merged = reapplyToolAddition(addition, updated) ?? "";
     expect(merged.startsWith("# Agent instructions\n\nRules here, updated.\n\n## New section\n\n<!-- arkelab:context:start -->")).toBe(true);
     expect(merged.endsWith("<!-- arkelab:publishing-policy:end -->\n")).toBe(true);
-    // Applying it again (or to a file that already has them) does not duplicate the blocks.
     expect(reapplyToolAddition(addition, merged)).toBe(merged);
   });
 

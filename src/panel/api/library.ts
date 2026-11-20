@@ -6,7 +6,6 @@ import * as tools from "../../tools.js";
 import { HttpError, readJsonBody, sendJson, str } from "../http.js";
 import { type ApiDeps, type Route, SLUG, JSON_LIMIT, asHttp } from "./common.js";
 
-/** Design library: save, list, fixed places, delete. */
 export const libraryRoutes: Route[] = [
   {
     method: "GET",
@@ -68,7 +67,6 @@ async function patchLibrary(deps: ApiDeps, req: IncomingMessage, res: ServerResp
   libraryDetail(deps, res, id!);
 }
 
-/** One line for the agent and for the operator: what the panel already filled from the design's fixed places. */
 export function filledNote(r: ApplyResult): string {
   const done = r.filled.map((f) => `${f.label} (${f.count})`).join(", ");
   return [done ? `Panel filled: ${done}.` : "", r.missing.length ? `Not filled (client has no value yet): ${r.missing.join(", ")}.` : ""]

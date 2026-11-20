@@ -25,22 +25,20 @@ describe("design plan", () => {
     const { f, paths } = await client();
     const write = (p: string) => () => tools.writeSiteFileTool(f, { slug: SLUG, path: p, content: "<!doctype html><title>x</title>" });
     expect(planState(paths)).toBe("not-required");
-    expect(write("index.html")).not.toThrow(); // an older site works as before
+    expect(write("index.html")).not.toThrow();
 
     requirePlan(paths);
     expect(tools.getClientStatus(f, { slug: SLUG }).designPlan.state).toBe("missing");
     expect(write("about/index.html")).toThrow(/design plan is not written yet/);
-    expect(write("brand/signature.html")).not.toThrow(); // the motion preview is allowed
+    expect(write("brand/signature.html")).not.toThrow();
     expect(() => tools.deleteSiteFileTool(f, { slug: SLUG, path: "index.html" })).toThrow(/design plan/);
 
-    // Without the live demo of the motion, or with a system font for the headings, no plan is saved.
     rmSync(path.join(paths.root, "site", "brand", "signature.html"));
     expect(() => tools.saveDesignPlanTool(f, { slug: SLUG, plan: PLAN })).toThrow(/no live demo/);
     tools.writeSiteFileTool(f, { slug: SLUG, path: "brand/signature.html", content: "<!doctype html><title>demo</title>" });
     expect(() => tools.saveDesignPlanTool(f, { slug: SLUG, plan: { ...PLAN, fonts: { heading: "system-ui, Arial, sans-serif", body: "Nunito" } } })).toThrow(
       /system font/,
     );
-    // A plan with an informal shape is refused with the fields to use.
     expect(() => tools.saveDesignPlanTool(f, { slug: SLUG, plan: { ...PLAN, signature: { ...PLAN.signature, beats: [] } } })).toThrow(/signature\.beats/);
     expect(tools.saveDesignPlanTool(f, { slug: SLUG, plan: PLAN }).state).toBe("awaiting");
     expect(planState(paths)).toBe("awaiting");
@@ -50,7 +48,6 @@ describe("design plan", () => {
     expect(planState(paths)).toBe("approved");
     expect(write("about/index.html")).not.toThrow();
 
-    // Edited after approval: no longer approved.
     const file = path.join(paths.root, "design-plan.json");
     writeFileSync(file, readFileSync(file, "utf8").replace("Katmanlı Kabarma", "Başka Bir Şey"));
     expect(planState(paths)).toBe("changed");
@@ -68,7 +65,7 @@ describe("design plan", () => {
       plan: { ...PLAN, concept: "Başka bir fikir: fırının ağzı ve kor ışığı.", differs: "Kaynak fırın, somun değil." },
     });
     expect(previousPlans(paths)).toHaveLength(1);
-    expect(planState(paths)).toBe("awaiting"); // a new plan is never approved by itself
+    expect(planState(paths)).toBe("awaiting");
     approvePlan(paths, "panel:eren");
     resetPlanApproval(paths);
     expect(planState(paths)).toBe("awaiting");
@@ -100,7 +97,7 @@ describe("signature motion check", () => {
   it("fails a one-step motion or a missing still state for new designs, and only warns for older sites", () => {
     const dist = mkdtempSync(path.join(os.tmpdir(), "arke-sig-"));
     mkdirSync(path.join(dist, "brand"));
-    expect(checkSignature(dist, true, 3)?.status).toBe("fail"); // missing
+    expect(checkSignature(dist, true, 3)?.status).toBe("fail");
     expect(checkSignature(dist, false, null)).toBeNull();
     writeFileSync(path.join(dist, "brand", "signature.html"), page("<p>x</p>", "@keyframes a{to{opacity:1}} p{animation:a 1s}"));
     expect(checkSignature(dist, true, 3)?.status).toBe("fail");
@@ -115,7 +112,9 @@ describe("signature motion check", () => {
   it("puts the motion kit inline where the demo is shown on its own", () => {
     const html = inlineMotionKit('<p>x</p><script src="/js/motion.js" defer></script>');
     expect(html).toContain("window.ArkeMotion");
-    expect(html.startsWith("<p>x</p><script>/*")).toBe(true); // the tag itself is replaced by the code
-    expect(readFileSync(path.join(FACTORY_ROOT, "rules", "site-kit", "motion.js"), "utf8")).toContain("ArkeMotion.sequence");
+    expect(html.startsWith("<p>x</p><script>")).toBe(true);
+    expect(html).not.toContain('src="/js/motion.js"');
+    expect(readFileSync(path.join(FACTORY_ROOT, "rules", "site-kit", "motion.js"), "utf8")).toContain("window.ArkeMotion = { sequence");
+    expect(readFileSync(path.join(FACTORY_ROOT, "rules", "site-kit.md"), "utf8")).toContain("ArkeMotion.sequence(steps, root?)");
   });
 });

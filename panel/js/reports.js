@@ -1,8 +1,6 @@
-// Documents for the client after the work: the work report and the monthly report, in the client's language.
 import { docLocale, locale, translateDoc } from "./i18n.js";
 import { api, fmtTokens, guarded, h, printDoc, state } from "./core.js";
 
-/** Documents go out in the client's language: Turkish for a Turkish site, English otherwise (the operator can switch). */
 export function docLangOf(d) {
   const chosen = state.docLang?.[d.status.slug];
   if (chosen) return chosen;
@@ -10,17 +8,12 @@ export function docLangOf(d) {
   return String(main).startsWith("tr") ? "tr" : "en";
 }
 
-/** Jobs a client report never lists: builds (each change already rebuilds) and jobs that did not finish. */
 const NOT_FOR_CLIENT = new Set(["build"]);
 
 export function reportable(records) {
   return records.filter((r) => r.status === "succeeded" && !NOT_FOR_CLIENT.has(r.kind));
 }
 
-/**
- * The agent's summary is written for the operator: markdown, sometimes long. The client's copy gets its first
- * paragraph as plain text (the operator can still edit it before printing).
- */
 export function clientText(text, max = 300) {
   const first =
     String(text || "")
@@ -62,10 +55,6 @@ const KIND_LABEL = {
   "quick-edit": "İletişim bilgileri",
 };
 
-/**
- * What the client asked for and what was done, from the job history: date, request, result, and for the operator the
- * resources used. Editable before printing; "Kaynak" columns can be hidden for the client's copy.
- */
 export function workReport(d, docLang = docLangOf(d)) {
   const slug = d.status.slug;
   const dl = docLocale(docLang);
@@ -113,7 +102,6 @@ export function workReport(d, docLang = docLangOf(d)) {
             "tbody",
             {},
             ...records.map((r) => {
-              // Unticked rows (an internal test, a job the client did not ask for) stay out of the printed copy.
               const keep = h("input", { type: "checkbox", checked: true, "aria-label": "Rapora dahil" });
               const row = h(
                 "tr",
@@ -161,10 +149,6 @@ export function workReport(d, docLang = docLangOf(d)) {
   );
 }
 
-/**
- * Monthly maintenance report for the client: the site is up (checked now), how fast it answered, what was done
- * this month, and the health of the last build. Printable; visitor numbers are not included (no analytics read).
- */
 export async function monthlyReport(d, docLang = docLangOf(d)) {
   const dl = docLocale(docLang);
   const slug = d.status.slug;

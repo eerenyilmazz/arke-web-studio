@@ -11,7 +11,6 @@ import { HttpError, readJsonBody, sendJson, str } from "../http.js";
 import { serialiseJob } from "../jobs.js";
 import { type ApiDeps, type Route, SLUG, JSON_LIMIT, runOrConflict } from "./common.js";
 
-/** A publish on the person's own account needs that account: refused before anything starts, with a code the panel uses to ask for it. */
 function needsAccount(deps: ApiDeps, slug: string, res: ServerResponse): boolean {
   const model = (readDraftConfig(clientPaths(deps.factory.clientsRoot, slug)) as { hosting?: { model?: string } }).hosting?.model;
   if (model === "client" || managedCloudflare()) return false;
@@ -19,7 +18,6 @@ function needsAccount(deps: ApiDeps, slug: string, res: ServerResponse): boolean
   return true;
 }
 
-/** Build, approvals from the panel, preview, deploy and unpublish for one client. */
 export const publishRoutes: Route[] = [
   { method: "POST", pattern: new RegExp(`^/api/clients/${SLUG}/build$`), handler: startBuild },
   { method: "POST", pattern: new RegExp(`^/api/clients/${SLUG}/deploy$`), handler: startDeploy },
@@ -31,10 +29,6 @@ export const publishRoutes: Route[] = [
 
 const PANEL_APPROVALS = new Set(["site", "production"]);
 
-/**
- * Approval from the panel, with the one-time code shown only in the panel's terminal. Pins exactly what the
- * operator was looking at: if content or build changed meanwhile, nothing is approved.
- */
 async function approveFromPanel(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   const body = await readJsonBody(req, JSON_LIMIT);
@@ -106,7 +100,6 @@ async function startDeploy(deps: ApiDeps, req: IncomingMessage, res: ServerRespo
       `Yayın: ${target}${dryRun ? " (deneme)" : ""}`,
       async (log) => {
         log("Onaylar ve build kontrol ediliyor, wrangler çalışıyor…");
-        // App sites: migrations that delete data run only when the operator typed the client's short name for this publish.
         const allowDestructive = body.allowDestructive === true && body.confirm === s;
         const r = await tools.deploy(deps.factory, { slug: s, target, dryRun, allowDestructive, log });
         if (r.outputTail) log(r.outputTail);
@@ -122,10 +115,6 @@ async function startDeploy(deps: ApiDeps, req: IncomingMessage, res: ServerRespo
   sendJson(res, 202, serialiseJob(job));
 }
 
-/**
- * Takes the preview or the live site off Cloudflare. The live site needs the client's short name typed again
- * (like archiving), so a mis-click cannot take a client's site down.
- */
 async function startUnpublish(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -159,7 +148,6 @@ function showPreview(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, 
   sendJson(res, 200, { url: deps.preview.show(paths.distDir) });
 }
 
-/** Puts the previous Cloudflare version of the preview or live site back (live needs the slug typed). */
 async function startRollback(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });

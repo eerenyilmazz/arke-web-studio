@@ -1,17 +1,3 @@
-/**
- * A stand-in for Claude Code in the end-to-end test. The panel starts it exactly as it starts `claude -p`: the prompt
- * on stdin, stream-json events expected on stdout. Instead of a model it follows a fixed script, but every change goes
- * through the real MCP server (src/server.ts) over stdio, the same path the real agent uses.
- *
- * Scripts:
- *   "Prepare this client's website" (create-site): facts, content, the site files, build.
- *   "asks for this change" (revise): changes the home page heading through edit_site_file, build.
- *   "Answers arrive" (answers) and "left the comments below" (portal-comments): read the client, report what
- *   arrived as client data (the test checks it), change nothing.
- *
- * It also checks the boundaries the panel promises the agent runs in, and fails the job when one is broken:
- * no Cloudflare variables in its environment, and the dangerous tools denied on its command line.
- */
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -42,7 +28,6 @@ async function readStdin(): Promise<string> {
   return text;
 }
 
-/** A valid design plan, as the real agent writes it with save_design_plan. */
 const FAKE_PLAN = {
   concept: "Ekmeğin fırında kabarması: katmanlar, kabuk ve sıcak ışık.",
   source: "Logodaki somun biçimi",
@@ -122,7 +107,6 @@ async function main(): Promise<void> {
     const status = JSON.parse(await call("get_client_status", { slug })) as { designPlan?: { state: string } };
     await call("update_client_config", { slug, patch: COMPLETE_PATCH });
     await call("save_content", { slug, locale: "en", content: COMPLETE_CONTENT });
-    // A new design: the plan first, then stop until the operator approves it in the panel (rules/custom/plan.md).
     if (status.designPlan?.state === "missing") {
       await call("write_site_file", { slug, path: "brand/signature.html", content: SIGNATURE_HTML });
       await call("save_design_plan", { slug, plan: FAKE_PLAN });

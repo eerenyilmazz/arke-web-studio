@@ -11,7 +11,6 @@ import { COMPLETE_CONTENT, COMPLETE_PATCH, installStubTemplate, tempFactory } fr
 const SLUG = "willow-thread";
 const NEW_CLIENT = { slug: SLUG, businessName: "Willow & Thread", industry: "bridal salon", hostingModel: "managed" as const };
 
-/** A client with content approval and a passing build: the point where the operator gives the visual approval. */
 async function builtClient() {
   const f = tempFactory();
   installStubTemplate(f.templatesDir);
@@ -28,7 +27,6 @@ function lastBuild(file: string): BuildRecord {
   return JSON.parse(readFileSync(file, "utf8")) as BuildRecord;
 }
 
-/** What the approve CLI does after the person types the slug. */
 function approve(paths: ReturnType<typeof clientPaths>, kind: "visual" | "production") {
   const pins = approvalPins(kind, paths.root, paths.distDir, lastBuild(paths.buildRecord));
   addApproval(paths.approvals, { kind, by: "test", at: new Date().toISOString(), ...pins });
@@ -45,7 +43,6 @@ describe("visual/production approvals are pinned to the built output", () => {
   it("a template change that alters the output invalidates the visual approval", async () => {
     const { f, paths } = await builtClient();
     approve(paths, "visual");
-    // Same client content, different template output.
     const buildFile = path.join(f.templatesDir, "stub-v1", "build.mjs");
     writeFileSync(buildFile, readFileSync(buildFile, "utf8").replace("<h1>", '<h1 class="v2">'));
     expect((await tools.buildSite(f, { slug: SLUG })).passed).toBe(true);
@@ -96,7 +93,6 @@ describe("preview deploy target", () => {
     });
     tools.updateClientConfig(f, { slug: SLUG, patch: {} });
     const r = await tools.deploy(f, { slug: SLUG, target: "preview", dryRun: true }).catch((e: Error) => e);
-    // wrangler may be missing in the test env; the generated config is what matters.
     void r;
     const cfg = readFileSync(path.join(paths.root, "wrangler.jsonc"), "utf8");
     expect(cfg).toContain('"name": "arke-willow-thread-preview"');

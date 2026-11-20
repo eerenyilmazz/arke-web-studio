@@ -13,7 +13,6 @@ import { tempFactory } from "../helpers.js";
 export const KEY = "k".repeat(64);
 let panel: Panel | null = null;
 
-/** Asks the OS for a free port, so tests never collide with something already running on the machine. */
 export function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const srv = createServer();
@@ -33,7 +32,6 @@ export interface SpawnCall {
   stdin: string;
 }
 
-/** Stands in for `claude -p`: records the call and replays stream-json events. */
 export function fakeSpawn(calls: SpawnCall[], events: object[], exitCode = 0) {
   return (command: string, args: readonly string[], options: SpawnOptions): ChildProcess => {
     const child = new EventEmitter() as ChildProcess;
@@ -52,7 +50,6 @@ export function fakeSpawn(calls: SpawnCall[], events: object[], exitCode = 0) {
   };
 }
 
-/** A first page, so the client counts as having a site (change jobs need one). */
 export function withSite(factory: ReturnType<typeof tempFactory>, slug: string) {
   const dir = path.join(clientPaths(factory.clientsRoot, slug).root, "site");
   mkdirSync(dir, { recursive: true });
@@ -78,7 +75,6 @@ export async function start(spawn?: ReturnType<typeof fakeSpawn>, approvalCode?:
   return { factory, base, auth, port };
 }
 
-/** fetch() ignores a custom Host header, so DNS-rebinding is simulated with node:http. */
 export function rawStatus(port: number, headers: Record<string, string>): Promise<number> {
   return new Promise((resolve, reject) => {
     const req = request({ host: "127.0.0.1", port, path: "/api/clients", headers }, (res) => {
@@ -99,7 +95,6 @@ export async function waitFor(fn: () => Promise<boolean>, ms = 3000) {
   throw new Error("timeout");
 }
 
-/** Every test file calls this once: the panel a test started is closed after it. */
 export function usePanelCleanup(): void {
   afterEach(() => {
     panel?.close();

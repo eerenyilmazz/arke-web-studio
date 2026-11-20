@@ -5,23 +5,12 @@ import type { FactoryConfig } from "../config.js";
 import { readBusiness } from "./business.js";
 import { readSettings, type AgentProvider, type JobGroup } from "./settings.js";
 
-/**
- * Token budget: how much each agent job may spend, decided by a mode, shown as a package (Temel / Standart / Premium).
- *
- * A mode picks the model per kind of job, the step limit, how the design skills are used, whether the agent
- * researches the web and a token cap per job (the panel stops a job that passes it). Usage of every job is
- * written to a ledger (<clientsRoot>/.usage.jsonl) for per-client and monthly totals.
- *
- * "Tokens" here are weighted: cache reads count 1/10 (they are much cheaper than fresh input), everything
- * else counts fully. Claude reports these numbers itself; nothing is estimated from text length.
- */
 export const BUDGET_MODES = ["economy", "balanced", "premium"] as const;
 export type BudgetMode = (typeof BUDGET_MODES)[number];
 export type SkillUse = "none" | "search" | "full";
 
 export interface AgentPolicy {
   readonly mode: BudgetMode;
-  /** Claude Code (default) or Codex. */
   readonly provider: AgentProvider;
   readonly model: string;
   readonly maxTurns: number;
@@ -31,7 +20,6 @@ export interface AgentPolicy {
   readonly screenshots: boolean;
 }
 
-/** Jobs that design or write a whole site; everything else is an edit. */
 export const DESIGN_KINDS: ReadonlySet<string> = new Set([
   "create-site",
   "upgrade-template",
@@ -53,7 +41,6 @@ interface Profile {
 }
 
 const M = 1_000_000;
-/** Model aliases Claude Code understands. */
 export const PROFILES: Readonly<Record<BudgetMode, Profile>> = {
   economy: {
     design: { model: "sonnet", maxTurns: 150, tokenCap: 1.5 * M },
@@ -78,16 +65,13 @@ export const PROFILES: Readonly<Record<BudgetMode, Profile>> = {
   },
 };
 
-/** Budget modes as the operator and the panel name them: packages (same words as the panel's PACKAGE_NAMES). */
 export const PACKAGE_LABELS: Readonly<Record<BudgetMode, string>> = { economy: "Temel", balanced: "Standart", premium: "Premium" };
 
-/** The client's own mode (set in its business info) wins over the panel-wide one. */
 export function modeFor(factory: FactoryConfig, slug: string): BudgetMode {
   const own = readBusiness(factory, slug)?.budgetMode;
   return own && (BUDGET_MODES as readonly string[]).includes(own) ? (own as BudgetMode) : readSettings(factory).budget.mode;
 }
 
-/** Which settings row (Ayarlar → Agent ve sınırlar) a job kind follows. */
 export function jobGroup(kind: string): JobGroup {
   if (kind === "translate") return "translate";
   if (kind === "add-page" || kind === "blog-post") return "page";
@@ -100,8 +84,6 @@ export function resolvePolicy(factory: FactoryConfig, slug: string, kind: string
   const mode = modeFor(factory, slug);
   const p = PROFILES[mode];
   const settings = readSettings(factory);
-  // Translation is long but simple: the edit (cheaper) model with design-sized limits, half the design cap.
-  // An extra page is one page: the edit model with a little more room.
   const group = jobGroup(kind);
   const base =
     group === "translate"
@@ -111,10 +93,8 @@ export function resolvePolicy(factory: FactoryConfig, slug: string, kind: string
         : group === "design"
           ? p.design
           : p.edit;
-  // The operator's per-kind choices (provider, model, limits) win over the package; 0 / empty keep the package's value.
   const route = settings.agents[group];
   const provider: AgentProvider = route?.provider || "claude";
-  // A Claude model name means nothing to Codex: then Codex uses its own default model.
   const model = route?.model || (provider === "codex" ? "" : base.model);
   return {
     mode,
@@ -122,14 +102,11 @@ export function resolvePolicy(factory: FactoryConfig, slug: string, kind: string
     model: provider === "codex" && CLAUDE_ALIASES.test(model) ? "" : model,
     maxTurns: route?.maxTurns || base.maxTurns,
     tokenCap: route?.tokenCap || base.tokenCap,
-    // Codex has no Skill tool: it always reads the design knowledge through search.
     skills: provider === "codex" && p.skills === "full" ? "search" : p.skills,
     research: p.research && settings.webResearch,
     screenshots: p.screenshots,
   };
 }
-
-// ---------------------------------------------------------------- usage
 
 export interface Usage {
   input: number;
@@ -145,7 +122,6 @@ export function weighted(u: Usage): number {
   return Math.round(u.input + u.output + u.cacheWrite + u.cacheRead / 10);
 }
 
-/** Claude's usage object (snake_case) to ours. */
 export function usageFrom(raw: unknown): Usage | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
@@ -161,7 +137,6 @@ export interface LedgerEntry {
   readonly model: string;
   readonly usage: Usage;
   readonly tokens: number;
-  /** Which agent ran the job (missing in entries written before 1.14 = Claude). */
   readonly provider?: "claude" | "codex";
 }
 
@@ -180,9 +155,7 @@ export function readLedger(factory: FactoryConfig): LedgerEntry[] {
     if (!line.trim()) continue;
     try {
       out.push(withCurrentKind(JSON.parse(line) as LedgerEntry));
-    } catch {
-      // torn line after a crash
-    }
+    } catch {}
   }
   return out;
 }
@@ -215,7 +188,6 @@ export function summarise(factory: FactoryConfig, now = new Date()): UsageSummar
   return { monthTokens, monthCostUsd, monthJobs, monthlyBudget: readSettings(factory).budget.monthlyTokens, byClient };
 }
 
-/** Refuses a new agent job when this month's budget is used up (0 = no monthly budget). */
 export function monthlyBlock(factory: FactoryConfig): string | null {
   const s = summarise(factory);
   if (s.monthlyBudget > 0 && s.monthTokens >= s.monthlyBudget) {

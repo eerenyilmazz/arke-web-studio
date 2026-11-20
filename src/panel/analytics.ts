@@ -11,19 +11,9 @@ import { readHistory } from "./history.js";
 import { clientProfit } from "./profit.js";
 import { productOf } from "../products/registry.js";
 
-/**
- * One row per client for the panel's analysis table: business, money, work and the built site, read from files
- * the panel already keeps (business.json, the job history and ledger, the last build/deploy records, the quality
- * report and dist/). Read-only; nothing is computed by the agent and nothing leaves the machine.
- *
- * "Performance" here is what can be measured without a browser: how heavy the built site is (bytes per page,
- * images) and what the build checks said. Lighthouse scores are not measured, so none are shown.
- */
 export interface SiteFacts {
   readonly pages: number;
-  /** Every file in dist/. */
   readonly totalBytes: number;
-  /** Average HTML page plus the site's shared CSS and JS (what a first visit downloads before images). */
   readonly pageBytes: number;
   readonly images: number;
   readonly imageBytes: number;
@@ -47,9 +37,7 @@ export interface ClientAnalytics {
   readonly payment: string;
   readonly deadline: string | null;
   readonly paymentDue: string | null;
-  /** Past the delivery date and not live yet. */
   readonly lateDelivery: boolean;
-  /** Past the payment date and not paid. */
   readonly latePayment: boolean;
   readonly extraCosts: number;
   readonly agentUsd: number;
@@ -59,7 +47,6 @@ export interface ClientAnalytics {
   readonly checks: { readonly pass: number; readonly warn: number; readonly fail: number } | null;
   readonly lastBuild: { readonly at: string; readonly passed: boolean } | null;
   readonly lastDeploy: { readonly at: string; readonly target: string; readonly url: string | null } | null;
-  /** Days from the first job to the last production publish (null until published). */
   readonly daysToLive: number | null;
   readonly site: SiteFacts | null;
 }
@@ -76,7 +63,6 @@ function filesUnder(dir: string): Array<{ rel: string; bytes: number }> {
     });
 }
 
-/** Weight of a built site, from dist/. Null when nothing is built yet. */
 export function siteFacts(distDir: string): SiteFacts | null {
   if (!existsSync(distDir)) return null;
   const files = filesUnder(distDir);
@@ -95,7 +81,6 @@ export function siteFacts(distDir: string): SiteFacts | null {
   };
 }
 
-/** PASS / WARN / FAIL counts from quality-report.md's table. Null when there is no report. */
 export function checkCounts(reportFile: string): ClientAnalytics["checks"] {
   if (!existsSync(reportFile)) return null;
   const counts = { pass: 0, warn: 0, fail: 0 };

@@ -13,7 +13,6 @@ import { findBrowser, launchBrowser } from "./e2e/harness.js";
 
 const KIT = path.join(FACTORY_ROOT, "rules", "site-kit");
 
-/** Writes pages into a temporary dist: { "about/index.html": "<html>…" }. */
 function dist(pages: Record<string, string>): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), "arke-kit-"));
   for (const [rel, html] of Object.entries(pages)) {
@@ -72,7 +71,7 @@ describe("language links with the full address", () => {
       "en/index.html": page(header('<a href="https://arkelabs.dev/" hreflang="tr">TR</a>', "/en/")),
     };
     expect(checkLanguages(dist(pages), "tr", ["tr", "en"], "arkelabs.dev")?.status).toBe("pass");
-    expect(checkLanguages(dist(pages), "tr", ["tr", "en"], null)?.status).toBe("fail"); // without a domain it cannot tell
+    expect(checkLanguages(dist(pages), "tr", ["tr", "en"], null)?.status).toBe("fail");
   });
 });
 
@@ -94,7 +93,7 @@ describe("factory parts", () => {
     expect(ensureBaseKit(paths, path.join(KIT, "base.css"))).toBe(true);
     expect(readFileSync(path.join(paths.root, "site", "js", "kit.js"), "utf8")).toContain("data-theme-toggle");
     writeFileSync(base, "/* Arke Web Studio base layer (old) */");
-    expect(ensureBaseKit(paths, path.join(KIT, "base.css"))).toBe(true); // an older factory copy is replaced
+    expect(ensureBaseKit(paths, path.join(KIT, "base.css"))).toBe(true);
     expect(readFileSync(base, "utf8")).toContain(".theme-toggle");
     writeFileSync(base, "/* written by hand */");
     expect(ensureBaseKit(paths, path.join(KIT, "base.css"))).toBe(false);
@@ -140,7 +139,6 @@ describe("kit.js in a real browser", () => {
       expect(await p.evaluate(() => localStorage.getItem("theme"))).toBe("dark");
       await expect.poll(() => toggle.getAttribute("aria-pressed")).toBe("true");
 
-      // Phone: the nav is folded into the button, opens on a press and closes on a link or Escape.
       expect(await p.locator("#site-nav").isVisible()).toBe(false);
       await p.click("[data-nav-toggle]");
       expect(await p.locator("#site-nav").isVisible()).toBe(true);
@@ -164,7 +162,6 @@ describe("prices in the client's currency", () => {
     expect(wrong.status).toBe("fail");
     expect(wrong.detail).toContain('en/index.html: "£1');
     expect(checkCurrency(dist({ "index.html": page("<p>100 €</p>") }), "GBP").status).toBe("fail");
-    // Code samples and scripts are not prices.
     expect(checkCurrency(dist({ "index.html": page("<pre>const $1 = 2</pre><script>var a='$5'</script><p>£40</p>") }), "GBP").status).toBe("pass");
   });
 });

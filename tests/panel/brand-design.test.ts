@@ -1,4 +1,3 @@
-// Panel API tests: brand board, research, logos, the design plan and the design library.
 import { describe, expect, it } from "vitest";
 import { COMPLETE_PATCH, SAMPLE_PLAN as PLAN } from "../helpers.js";
 import { fakeSpawn, start, waitFor, usePanelCleanup, type SpawnCall } from "./harness.js";
@@ -38,9 +37,7 @@ describe("brand board", () => {
     expect(args).toMatch(/--disallowedTools Bash/);
     expect(calls[0]!.stdin).toMatch(/signature\.html/);
     expect(calls[0]!.stdin).toMatch(/mcp__arke-web__get_client_status/);
-    // A custom showcase site: the prompt names the kind's own page rules.
     expect(calls[0]!.stdin).toContain("rules/products/showcase.md");
-    // Balanced mode searches the design knowledge instead of loading whole skills.
     expect(calls[0]!.stdin).toMatch(/search_design_knowledge/);
     expect(calls[0]!.stdin).not.toMatch(/\[\[DESIGN_SKILLS\]\]/);
   });
@@ -236,13 +233,13 @@ describe("removing a logo and deleting images", () => {
     const assetName = set.logo.slice("assets/".length);
     const del = (where: string, name: string) => fetch(`${base}/api/clients/logo-co/${where}/${encodeURIComponent(name)}`, { method: "DELETE", headers: auth });
     const refused = await del("assets", assetName);
-    expect(refused.status).toBe(409); // still the logo
+    expect(refused.status).toBe(409);
     expect(((await refused.json()) as { error: string }).error).toMatch(/Logoyu kaldır/);
 
     expect((await fetch(`${base}/api/clients/logo-co/logo`, { method: "DELETE", headers: auth })).status).toBe(200);
     const detail = (await (await fetch(`${base}/api/clients/logo-co`, { headers: auth })).json()) as { logo: string | null; assets: Array<{ name: string }> };
     expect(detail.logo).toBeNull();
-    expect(detail.assets.map((a) => a.name)).toContain(assetName); // the file stays
+    expect(detail.assets.map((a) => a.name)).toContain(assetName);
 
     const gone = await del("assets", assetName);
     expect(gone.status).toBe(200);

@@ -4,20 +4,15 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-// @ts-expect-error plain JS module without types
+// @ts-expect-error
 import catalog from "../parts/app/catalog.js";
-// @ts-expect-error plain JS module without types
+// @ts-expect-error
 import { createApp } from "../parts/app/core.js";
-// @ts-expect-error plain JS module without types
+// @ts-expect-error
 import inbox from "../parts/app/inbox.js";
 import { hashAdminPassword, PARTS_DIR } from "../src/parts/install.js";
 import { type Browser, findBrowser, launchBrowser, type Page } from "./e2e/harness.js";
 
-/**
- * The client's admin screen (parts/app/admin.html) in a real browser, served by the factory's Worker code in Node:
- * it starts in the market's language and formats, switches between Turkish and English, remembers the choice, and the
- * Worker's own messages follow it.
- */
 const PASSWORD = "dogru-parola-2026";
 const executable = findBrowser();
 let browser: Browser | null = null;
@@ -34,7 +29,6 @@ function d1() {
   return { prepare: (sql: string) => stmt(sql), batch: async (l: Array<ReturnType<typeof stmt>>) => Promise.all(l.map((s) => s.all())) };
 }
 
-/** The Worker behind a plain HTTP server (the __Host- cookie prefix needs HTTPS, so it is renamed on the way). */
 async function serve(vars: Record<string, string>): Promise<{ base: string; server: Server }> {
   const env = {
     DB: d1(),
@@ -108,24 +102,21 @@ describe("the client's admin screen in two languages", { timeout: 60_000 }, () =
     await page.goto(`${base}/admin`);
     await page.waitForSelector("#login:not([hidden])");
     expect(await page.textContent("#login h1")).toBe("Admin screen");
-    // A wrong password: the Worker's own message comes back in English.
     await page.fill("#password", "yanlis-parola-1");
     await page.click("#login-form button[type=submit]");
     await expect.poll(() => page.textContent("#login-msg")).toBe("Wrong password.");
     await page.fill("#password", PASSWORD);
     await page.click("#login-form button[type=submit]");
     await page.waitForSelector("#app:not([hidden])");
-    // A new catalogue record starts in the client's currency.
     expect(await page.inputValue('#item-form select[name="currency"]')).toBe("GBP");
     await page.click('#tabs button[data-part="notifications"]');
     await page.waitForSelector("#inbox tr td");
     expect(await turkishLeft(page)).toEqual([]);
-    expect(await page.textContent("#inbox tr td")).toMatch(/^\d{2}\/\d{2}\/\d{4}/); // UK date order: 24/10/2026
+    expect(await page.textContent("#inbox tr td")).toMatch(/^\d{2}\/\d{2}\/\d{4}/);
     await page.click('#tabs button[data-part="privacy"]');
     await expect.poll(() => page.textContent("#privacy-info")).toContain("UK GDPR: when a person asks");
     if (process.env.ARKE_SHOT_OUT) await page.screenshot({ path: `${process.env.ARKE_SHOT_OUT}/admin-en.png` });
 
-    // Switch to Turkish: everything changes at once, and the choice outlives a reload.
     await page.click("#app [data-lang-switch]");
     expect(await page.textContent('#tabs button[data-part="privacy"]')).toBe("Kişisel veri");
     await expect.poll(() => page.textContent("#privacy-info")).toContain("UK GDPR: bir kişi");
@@ -152,7 +143,6 @@ describe("the client's admin screen in two languages", { timeout: 60_000 }, () =
     await page.click("#login-form button[type=submit]");
     await page.waitForSelector("#app:not([hidden])");
     expect(await page.inputValue('#item-form select[name="currency"]')).toBe("TRY");
-    // The header wraps on a phone: no sideways scroll, every header button fully inside the screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     const outside = await page.evaluate(
       () => [...document.querySelectorAll("header .row button")].filter((b) => b.getBoundingClientRect().right > window.innerWidth).length,

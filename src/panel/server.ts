@@ -31,9 +31,7 @@ export interface PanelOptions {
   readonly previewPort: number;
   readonly sessionKey: string;
   readonly spawn?: SpawnFn;
-  /** Tests pass a known code; normally a random one is made and printed in the terminal. */
   readonly approvalCode?: string;
-  /** Tests check Cloudflare accounts without the network. */
   readonly verifyCloudflare?: ApiDeps["verifyCloudflare"];
   readonly factoryRoot?: string;
   readonly gitRunner?: ApiDeps["gitRunner"];
@@ -55,21 +53,16 @@ export function createPanel(opts: PanelOptions): Panel {
     undefined,
     (slug, record) => {
       appendHistory(opts.factory, slug, record);
-      // Every finished job leaves a version the operator can go back to (no-op when nothing changed).
       void snapshot(clientPaths(opts.factory.clientsRoot, slug).root, record.title).catch((error) =>
         console.error(`[panel] version not saved for ${slug}:`, (error as Error).message),
       );
       autoBackup(opts.factory, (msg) => console.log(msg));
-      // A finished design job on a multilingual custom site continues with the cheaper translation job.
-      // A finished design job rebuilt the brand from the current logo.
       if (record.status === "succeeded" && DESIGN_KINDS.has(record.kind) && record.kind !== "new-plan") clearBrandStale(opts.factory, slug);
       if (record.status === "succeeded" && DESIGN_KINDS.has(record.kind)) {
         setTimeout(() => {
           try {
             startTranslation(deps, slug, record.startedAt);
-          } catch {
-            /* the operator can start it again */
-          }
+          } catch {}
         }, 300);
       }
       if (record.usage)
@@ -106,7 +99,6 @@ export function createPanel(opts: PanelOptions): Panel {
     });
   });
 
-  /** Every request: local Host only, the session cookie, same-origin writes; then the API or a panel file. */
   async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? "/", `http://${HOST}`);
     if (!allowedHost(req, opts.port)) throw new HttpError(403, "Bu adresten erişilemez.");
@@ -124,7 +116,6 @@ export function createPanel(opts: PanelOptions): Panel {
     serveFile(res, UI_DIR, url.pathname === "/" ? "/index.html" : url.pathname);
   }
 
-  /** The terminal's one-time link: sets the session cookie when the key matches. */
   function login(url: URL, res: ServerResponse): void {
     const key = url.searchParams.get("key") ?? "";
     if (!safeEqual(key, opts.sessionKey)) throw new HttpError(403, "Geçersiz oturum anahtarı.");

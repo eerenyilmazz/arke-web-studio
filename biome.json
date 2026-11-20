@@ -24,7 +24,7 @@
     "rules": {
       "preset": "none",
       "suspicious": {
-        "noEmptyBlockStatements": "warn",
+        "noEmptyBlockStatements": "off",
         "noDoubleEquals": "warn",
         "noDebugger": "warn",
         "noDuplicateObjectKeys": "error",

@@ -1,11 +1,7 @@
-// Quick-edit editors for texts, contact details and the contact form. Same requests as before; only the screens
-// changed: grouped fields, live checks, a change counter and one action bar.
 import { api, ask, guarded, h, ICON, isBusy, svg, toast } from "./core.js";
 import { editorShell, PAGE_TR, submitEdit } from "./edit-core.js";
 import { jobStarted, runAgent } from "./jobs.js";
 import { actionBar } from "./ui-kit.js";
-
-// ---------------------------------------------------------------- texts by id
 
 const TEXT_KIND_TR = {
   title: "Sekme başlığı",
@@ -34,7 +30,6 @@ const TEXT_KIND_TR = {
   dd: "Açıklama",
   field: "Alan",
 };
-/** Lengths search engines show in full; longer texts still save, the counter only warns. */
 const TEXT_LIMITS = { title: 60, meta: 160 };
 
 const grow = (area) => {
@@ -42,10 +37,6 @@ const grow = (area) => {
   area.style.height = `${area.scrollHeight + 2}px`;
 };
 
-/**
- * Every text of a page, each with its id (h1-1, p-3, meta-description…). The operator edits in place; the panel writes
- * the changes itself and rebuilds (no agent, no tokens). Only changed texts are sent.
- */
 export async function textEditor(d, back) {
   const slug = d.status.slug;
   const holder = h(
@@ -196,9 +187,6 @@ function textBody(d, data, back, load) {
   return editorShell({ title: "Metin", note, back, body, bar: bar.el });
 }
 
-// ---------------------------------------------------------------- contact details
-
-/** Phone, WhatsApp, e-mail, address and hours, fixed straight from the panel. */
 export function contactEditor(d, back) {
   const slug = d.status.slug;
   const c = d.contact || {};
@@ -280,9 +268,6 @@ export function contactEditor(d, back) {
   });
 }
 
-// ---------------------------------------------------------------- contact form
-
-/** Form services the factory accepts (src/lib/site/form.ts FORM_ACTION), with where to get the address. */
 export const PROVIDERS = [
   { name: "Formspree", test: /^https:\/\/formspree\.io\/f\/[A-Za-z0-9]{4,20}$/, url: "https://formspree.io", example: "https://formspree.io/f/abcd1234" },
   { name: "Getform", test: /^https:\/\/getform\.io\/f\/[A-Za-z0-9-]{4,40}$/, url: "https://getform.io", example: "https://getform.io/f/abcd-1234" },
@@ -296,7 +281,6 @@ export const PROVIDERS = [
 ];
 const WEB3FORMS_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The operator pastes the endpoint of a free form service; only they can set it, the agent only uses it. */
 export function formEditor(d, back) {
   const slug = d.status.slug;
   let saved = d.status.contactForm || null;

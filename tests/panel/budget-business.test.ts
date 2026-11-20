@@ -1,4 +1,3 @@
-// Panel API tests: backups, token budget, profit, translation jobs and business tracking.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { clientPaths } from "../../src/lib/core/paths.js";
@@ -60,7 +59,7 @@ describe("token budget", () => {
       body: JSON.stringify({ slug: "cheap-co", businessName: "Cheap", industry: "bakery", hostingModel: "managed" }),
     });
     await fetch(`${base}/api/clients/cheap-co/business`, { method: "PUT", headers: json, body: JSON.stringify({ budgetMode: "economy" }) });
-    withSite(factory, "cheap-co"); // a change job needs a site to change
+    withSite(factory, "cheap-co");
     const res = await fetch(`${base}/api/clients/cheap-co/agent/revise`, {
       method: "POST",
       headers: json,
@@ -76,7 +75,6 @@ describe("token budget", () => {
       monthJobs: number;
       byClient: Record<string, { tokens: number; costUsd: number }>;
     };
-    // 1000 + 300 + 5000/10 = 1800 weighted tokens, from Claude's final totals.
     expect(u.monthTokens).toBe(1800);
     expect(u.byClient["cheap-co"]!.costUsd).toBeCloseTo(0.0123);
     const detail = (await (await fetch(`${base}/api/clients/cheap-co`, { headers: auth })).json()) as {
@@ -87,7 +85,6 @@ describe("token budget", () => {
     expect(detail.history.at(-1)!.model).toBe("haiku");
     expect(detail.budget.mode).toBe("economy");
 
-    // Monthly budget used up: new agent jobs are refused with a plain message.
     await fetch(`${base}/api/settings`, { method: "PUT", headers: json, body: JSON.stringify({ budget: { mode: "balanced", monthlyTokens: 1000 } }) });
     const blocked = await fetch(`${base}/api/clients/cheap-co/agent/revise`, { method: "POST", headers: json, body: JSON.stringify({ request: "x" }) });
     expect(blocked.status).toBe(409);
@@ -163,7 +160,6 @@ describe("1.14: profit, translation job, agent settings", () => {
     expect(profit.totals.TRY?.price).toBe(8000);
     const detail = (await (await fetch(`${base}/api/clients/two-lang`, { headers: auth })).json()) as { profit: { price: number } };
     expect(detail.profit.price).toBe(8000);
-    // Not before the site has built: there are no finished pages to translate yet.
     const early = await fetch(`${base}/api/clients/two-lang/agent/translate`, { method: "POST", headers: json, body: "{}" });
     expect(early.status).toBe(409);
     expect(((await early.json()) as { error: string }).error).toMatch(/Önce site tamamlanmalı/);
@@ -198,17 +194,15 @@ describe("translation after a design job", () => {
     tools.updateClientConfig(factory, { slug: "ask-first", patch: { template: "custom" } });
     const paths = clientPaths(factory.clientsRoot, "ask-first");
     mkdirSync(path.join(paths.root, "site"), { recursive: true });
-    writeFileSync(path.join(paths.root, "site", "index.html"), "<!doctype html><title>x</title>"); // e.g. a library design's files
+    writeFileSync(path.join(paths.root, "site", "index.html"), "<!doctype html><title>x</title>");
     const idle = () =>
       waitFor(async () => ((await (await fetch(`${base}/api/clients/ask-first`, { headers: auth })).json()) as { running: unknown }).running === null);
 
     await fetch(`${base}/api/clients/ask-first/agent/create-site`, { method: "POST", headers: json, body: JSON.stringify({ freeText: "Yazılım firması." }) });
     await idle();
     await new Promise((r) => setTimeout(r, 600));
-    expect(calls).toHaveLength(1); // no build in that job: no translation
+    expect(calls).toHaveLength(1);
 
-    // A design job that built the site: the translation follows.
-    // (The record is written ahead, dated just after the job's start, as build_site inside that job would.)
     mkdirSync(path.dirname(paths.buildRecord), { recursive: true });
     writeFileSync(paths.buildRecord, JSON.stringify({ hash: "h", at: new Date(Date.now() + 1000).toISOString(), passed: true, failures: [] }));
     await fetch(`${base}/api/clients/ask-first/agent/create-site`, { method: "POST", headers: json, body: "{}" });
@@ -258,7 +252,7 @@ describe("extras in Business Tracking", () => {
       (JSON.parse(readFileSync(path.join(factory.clientsRoot, "two-lang", "site.config.json"), "utf8")) as { i18n: { locales: string[] } }).i18n.locales;
     expect(locales()).toEqual(["en", "de"]);
     expect((await put([])).status).toBe(200);
-    expect(locales()).toEqual(["en", "de"]); // un-ticking keeps the language and its pages
+    expect(locales()).toEqual(["en", "de"]);
     expect((await put([{ id: "nope" }])).status).toBe(400);
   });
 });

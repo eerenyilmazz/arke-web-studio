@@ -73,11 +73,9 @@ describe("end-to-end flow", () => {
     const q1 = tools.generateQuestionnaire(f, { slug: "willow-thread", round: 1, replyBy: "Friday" });
     expect(q1.plainText).toMatch(/Willow & Thread/);
 
-    // Invalid values are rejected and nothing is saved.
     expect(() => tools.updateClientConfig(f, { slug: "willow-thread", patch: { contact: { email: "not-an-email" } } })).toThrow(/Nothing saved/);
     expect(() => tools.updateClientConfig(f, { slug: "willow-thread", patch: { slug: "other" } })).toThrow(/cannot be changed/);
 
-    // Answers that fit nowhere are kept, not dropped.
     const r = tools.updateClientConfig(f, {
       slug: "willow-thread",
       patch: COMPLETE_PATCH,
@@ -102,7 +100,6 @@ describe("end-to-end flow", () => {
     const paths = clientPaths(f.clientsRoot, "willow-thread");
     expect(tools.getClientStatus(f, { slug: "willow-thread" }).stage).toBe("awaiting-content-approval");
 
-    // Deploy before approvals is blocked.
     await expect(tools.deploy(f, { slug: "willow-thread", target: "preview", dryRun: true })).rejects.toThrow(/Deploy blocked/);
 
     addApproval(paths.approvals, { kind: "content", by: "test", at: new Date().toISOString(), hash: contentHash(paths.root) });
@@ -115,7 +112,6 @@ describe("end-to-end flow", () => {
     expect(existsSync(paths.qualityReport)).toBe(true);
     expect(tools.getClientStatus(f, { slug: "willow-thread" }).stage).toBe("awaiting-visual-approval");
 
-    // Any content change invalidates approvals and the build.
     tools.saveContent(f, { slug: "willow-thread", locale: "en", content: { tagline: "Changed tagline" } });
     const after = tools.getClientStatus(f, { slug: "willow-thread" });
     expect(after.approvals.content).toBeNull();

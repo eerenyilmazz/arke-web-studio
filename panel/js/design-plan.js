@@ -1,5 +1,3 @@
-// Design plan: the agent describes how it will design the site before building anything; the operator approves it
-// (then the site is built to it) or asks for a new idea with notes.
 import { signatureFrame } from "./brand.js";
 import { api, guarded, h, isBusy, toast } from "./core.js";
 import { runAgent } from "./jobs.js";
@@ -9,11 +7,9 @@ const WAITING = new Set(["awaiting", "changed"]);
 
 export const planWaiting = (d) => WAITING.has(d.status.designPlan?.state);
 
-/** Text the agent wrote: shown as written, never run through the panel's translator. */
 const data = (tag, text, attrs = {}) => h(tag, { ...attrs, "data-no-i18n": "", text });
 const field = (label, ...content) => h("div", { class: "plan-field" }, h("h4", { text: label }), ...content);
 
-/** The signature's storyboard drawn on one time axis: each beat a bar from its start for its duration. */
 function timeline(sig) {
   const total = Math.max(sig.totalMs, ...sig.beats.map((b) => b.atMs + b.durationMs));
   return h(
@@ -141,7 +137,6 @@ function planBody(plan, signatureHtml) {
   );
 }
 
-/** The plan card on the Düzenleme tab while a plan waits for the operator. */
 export function planCard(d) {
   const slug = d.status.slug;
   const card = h(

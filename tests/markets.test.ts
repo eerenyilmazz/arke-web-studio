@@ -124,7 +124,7 @@ describe("design and language rules (1.21.0)", () => {
       '<main><section class="hero"><svg class="sig-x"></svg><img src="/brand/logo.svg"></section><section><svg></svg></section></main>',
     );
     const depth = designDepth(dist, ":root{--wrap: 80rem}", { signature: { id: "sig-x" } } as never);
-    expect(depth.status).toBe("pass"); // two sections are fine now
+    expect(depth.status).toBe("pass");
 
     expect(isExcluded("rules/legacy-templates.md")).toBe(true);
     const hits = searchKnowledge(FACTORY_ROOT, "standard words menu button opening hours Turkish English", 5);

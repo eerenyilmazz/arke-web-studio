@@ -11,7 +11,7 @@ const TOKEN = "cf_tok_ABCDEFGH12345678";
 const env = { ARKE_CF_MANAGED_API_TOKEN: TOKEN, ARKE_CF_MANAGED_ACCOUNT_ID: "acc-1" };
 
 async function factoryWithClient() {
-  process.env.ARKE_PORTAL_CONFIG_DIR = mkdtempSync(path.join(os.tmpdir(), "arke-report-portal-")); // no portal
+  process.env.ARKE_PORTAL_CONFIG_DIR = mkdtempSync(path.join(os.tmpdir(), "arke-report-portal-"));
   const f = { ...tempFactory(), defaultTemplate: "custom" };
   await tools.createClient(f, { slug: "bake-co", businessName: "Bake Co", industry: "bakery", hostingModel: "managed", template: "custom" });
   tools.updateClientConfig(f, { slug: "bake-co", patch: COMPLETE_PATCH });

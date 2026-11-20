@@ -16,10 +16,6 @@ import { findUnknownKeys } from "../lib/core/unknown-keys.js";
 import { validateDraft } from "../lib/core/validation.js";
 import { CLIENT_GITIGNORE, LOCKED_CONFIG_KEYS, assertNoUnknownKeys, formatIssues } from "./shared.js";
 
-/** Tools for clients: create, status, questionnaire, config, content, assets and the design system. */
-
-// ---------------------------------------------------------------- clients
-
 export function listClients(factory: FactoryConfig) {
   if (!existsSync(factory.clientsRoot)) return { clients: [] };
   const clients = readdirSync(factory.clientsRoot, { withFileTypes: true })
@@ -27,7 +23,6 @@ export function listClients(factory: FactoryConfig) {
     .map((e) => {
       try {
         const s = clientStatus(factory, e.name);
-        // Name and sector for the panel's list (additive fields; agents ignore them).
         const draft = readDraftConfig(clientPaths(factory.clientsRoot, e.name)) as { business?: { name?: string; industry?: string } };
         return { slug: e.name, stage: s.stage, name: draft.business?.name ?? e.name, industry: draft.business?.industry ?? "" };
       } catch (error) {
@@ -37,11 +32,6 @@ export function listClients(factory: FactoryConfig) {
   return { clients };
 }
 
-/** Where the client is: decides the site's main language, currency and time zone. */
-/**
- * Markets a client can be in. The site's main language is English everywhere except Turkey (English is the shared
- * language; other languages are added as extra locales). Rules per market: rules/markets.md.
- */
 export const COUNTRIES = ["GB", "TR", "IE", "US", "DE", "NL"] as const;
 export type Country = (typeof COUNTRIES)[number];
 export const MARKETS: Readonly<Record<Country, { locale: Locale; timezone: string; currency: string; callingCode: string }>> = {
@@ -88,7 +78,6 @@ export async function createClient(
   writeJson(paths.config, draft);
   writeText(path.join(paths.root, ".gitignore"), CLIENT_GITIGNORE);
 
-  // Each client is its own repository (decision 14 Oct 2026). Git missing is not fatal.
   const git = await run("git", ["init", "--quiet"], { cwd: paths.root, timeoutMs: 15_000 }).catch(() => null);
 
   return {
@@ -104,9 +93,6 @@ export function getClientStatus(factory: FactoryConfig, args: { slug: string }) 
   return clientStatus(factory, assertSlug(args.slug));
 }
 
-// ---------------------------------------------------------------- questionnaire
-
-/** Builds the questionnaire for a round without writing it (the panel uses this to show the answer form). */
 export function questionnaireFor(factory: FactoryConfig, args: { slug: string; round: 1 | 2; replyBy?: string }) {
   const paths = openClient(factory, assertSlug(args.slug));
   const draft = readDraftConfig(paths);
@@ -116,10 +102,8 @@ export function questionnaireFor(factory: FactoryConfig, args: { slug: string; r
   if (args.round === 2) {
     const status = clientStatus(factory, args.slug);
     openIds = new Set(status.openQuestions.filter((q) => q.round === 2 || q.round === 1).map((q) => q.id));
-    // Always re-ask required record-only questions in round 2 (rights, approver).
     openIds.add("rights");
     openIds.add("approver");
-    // Round-2 content questions are only useful while content is incomplete.
     if (status.stage === "collecting-answers" || status.stage === "design" || status.stage === "content") {
       for (const id of ["about", "photos", "testimonials-faq", "style-references"]) openIds.add(id);
     }
@@ -152,12 +136,6 @@ export function generateQuestionnaire(factory: FactoryConfig, args: { slug: stri
   };
 }
 
-// ---------------------------------------------------------------- config & content
-
-/**
- * Removing a page also removes its section settings (otherwise the config is invalid and nothing saves), and
- * `sections.<page>: null` means "remove these settings". Other null values keep their normal meaning.
- */
 function dropOrphanSections(merged: Record<string, unknown>, patch: Record<string, unknown>): void {
   const sections = merged.sections;
   if (!sections || typeof sections !== "object" || Array.isArray(sections)) return;
@@ -170,10 +148,6 @@ function dropOrphanSections(merged: Record<string, unknown>, patch: Record<strin
   }
 }
 
-/**
- * The business name is the operator's: they typed it when creating the client and change it in the panel. The agent
- * may not rename the business (a legal title like "… Ltd. Şti." goes under legal.companyName instead).
- */
 export function assertBusinessNameKept(factory: FactoryConfig, args: { slug: string; patch: Record<string, unknown> }): void {
   const wanted = (args.patch.business as { name?: unknown } | undefined)?.name;
   if (wanted === undefined) return;
@@ -196,7 +170,6 @@ export function updateClientConfig(
 ) {
   const paths = openClient(factory, assertSlug(args.slug));
   const before = readDraftConfig(paths);
-  // Agents sometimes resend the whole config: an unchanged slug or schemaVersion is dropped, not an error.
   const patch: Record<string, unknown> = { ...args.patch };
   for (const key of Object.keys(patch)) {
     if (!LOCKED_CONFIG_KEYS.has(key)) continue;
@@ -266,8 +239,6 @@ export function saveAssetTool(factory: FactoryConfig, args: { slug: string; inbo
   };
 }
 
-// ---------------------------------------------------------------- design system
-
 export async function generateDesignSystem(factory: FactoryConfig, args: { slug: string; query?: string }) {
   const paths = openClient(factory, assertSlug(args.slug));
   const draft = readDraftConfig(paths);
@@ -285,8 +256,6 @@ export async function generateDesignSystem(factory: FactoryConfig, args: { slug:
         "UI UX Pro Max is not installed (see README: vendor/ui-ux-pro-max). Choose the design yourself from rules/design-rules.md, then save it with update_client_config under `design`.",
     };
   }
-  // -E -s: ignore PYTHON* variables and the user site-packages. Not -I: that also drops the script's own
-  // folder from the import path, and UI UX Pro Max imports its sibling modules (core.py) from there.
   const res = await run("python3", ["-E", "-s", factory.uupmScript, query, "--design-system", "-p", business.name ?? args.slug, "-f", "markdown"], {
     cwd: path.dirname(factory.uupmScript),
     timeoutMs: 60_000,

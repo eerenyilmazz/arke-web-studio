@@ -1,8 +1,6 @@
-// Settings → Genel and Yedek: the proposal sender, panel language and backups.
 import { getLang, LANGS, locale, setLang } from "./i18n.js";
 import { api, guarded, h, ignoreOptional, toast } from "./core.js";
 
-/** Who proposals are from. */
 export function senderCard() {
   const f = (id, label, attrs = {}) => {
     const i = h("input", { id: `snd-${id}`, ...attrs });
@@ -40,12 +38,10 @@ export function senderCard() {
   );
 }
 
-/** Backups to a folder the operator chooses; automatic after jobs (at most every 30 minutes) and on demand. */
 export function backupCard() {
   const dir = h("input", { id: "bk-dir", placeholder: "/mnt/c/Users/<kullanıcı>/OneDrive/ArkeWebStudio-Yedek", maxlength: 400 });
   const list = h("ul", { class: "files" });
   const status = h("p", { class: "small", role: "status" });
-  /** Unpacks the backup in a temporary folder and checks every client in it; the real folders are not touched. */
   const verify = async (file, btn) => {
     btn.disabled = true;
     status.textContent = "Yedek açılıp kontrol ediliyor…";
@@ -59,7 +55,6 @@ export function backupCard() {
     api("GET", "/api/backups")
       .then((r) => {
         dir.value = r.dir || "";
-        // A backup needs a folder first; the button says why it waits.
         now.disabled = !r.dir;
         now.title = r.dir ? "" : "Önce bir yedek klasörü kaydedin.";
         list.replaceChildren(
@@ -119,7 +114,6 @@ export function backupCard() {
   );
 }
 
-/** Panel language. Client sites keep their own languages; the agent writes its notes to the operator in this language. */
 export function languageCard() {
   const select = h("select", { id: "panel-lang", disabled: true }, ...Object.entries(LANGS).map(([k, v]) => h("option", { value: k, "data-no-i18n": "" }, v)));
   select.value = getLang();
@@ -130,7 +124,6 @@ export function languageCard() {
     select.disabled = false;
     if (!s) return;
     setLang(s.panelLanguage);
-    // Texts already on the page were changed in place; a reload draws everything in the new language.
     location.reload();
   });
   return h(

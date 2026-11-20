@@ -1,8 +1,6 @@
 @import "tailwindcss";
 @import "./motifs.css";
 
-/* Client colours and fonts arrive as CSS variables on <html> (from design in site.config.json);
-   the personality (bold / premium / friendly) arrives as data-personality. Nothing here names a client. */
 @theme inline {
   --color-primary: var(--c-primary);
   --color-on-primary: var(--c-on-primary);
@@ -17,7 +15,6 @@
   --font-body: var(--f-body);
 }
 
-/* ---------- personality tokens ---------- */
 :root {
   --radius: 18px;
   --radius-sm: 12px;
@@ -101,8 +98,6 @@
   .photo { border-radius: var(--radius); object-fit: cover; width: 100%; height: 100%; }
 }
 
-/* Sections fade up as they enter the screen. Pure CSS (scroll-driven animations); browsers without it,
-   and visitors who prefer less motion, simply see the content without the effect. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .reveal { animation: reveal-up linear both; animation-timeline: view(); animation-range: entry 0% cover 28%; }
@@ -116,14 +111,12 @@
 @keyframes reveal-up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @keyframes hero-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
-/* Surfaces and tints shared by the sections. */
 @layer components {
   .band { padding-block: var(--section); }
   .h-item { font-size: 1.35rem; line-height: 1.2; }
   .btn-outline { border: 1.5px solid currentColor; }
   .btn-outline:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
   .surface-ink { background: var(--c-ink-surface); color: var(--c-on-ink-surface); }
-  /* Accent tint warmed with the secondary colour: a pale red becomes peach, not pink. */
   .tint-accent { background: color-mix(in srgb, var(--c-accent) 10%, color-mix(in srgb, var(--c-secondary) 50%, var(--c-background))); color: var(--c-text); }
   .tint-primary { background: color-mix(in srgb, var(--c-primary) 12%, var(--c-background)); color: var(--c-text); }
   .tint-secondary { background: color-mix(in srgb, var(--c-secondary) 55%, var(--c-background)); color: var(--c-text); }
@@ -133,9 +126,7 @@
   .num { font-family: var(--f-heading); font-weight: var(--h-weight); letter-spacing: var(--h-tracking); font-variant-numeric: tabular-nums; }
 }
 
-/* ---------- food layout ---------- */
 @layer components {
-  /* Fine film grain over dark surfaces, so flat colour reads as a material (charcoal, paper). */
   .grain { position: relative; isolation: isolate; }
   .grain::after {
     content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .16; mix-blend-mode: overlay;
@@ -158,7 +149,6 @@
 @keyframes ribbon { to { transform: translateX(-50%); } }
 [dir="rtl"] .ribbon-track { animation-direction: reverse; }
 
-/* ---------- theme switch and page flow ---------- */
 @layer components {
   .theme-toggle { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; border: 1.5px solid color-mix(in srgb, currentColor 30%, transparent); cursor: pointer; transition: background-color 160ms ease, transform 300ms ease; }
   .theme-toggle:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
@@ -172,13 +162,10 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Pages cross-fade into each other (browsers with cross-document view transitions; others just load). */
   @view-transition { navigation: auto; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; }
   @supports (animation-timeline: scroll()) {
-    /* The hero illustration drifts up slower than the page as you scroll. */
     .parallax { animation: parallax linear both; animation-timeline: scroll(root); animation-range: 0 90vh; }
-    /* Menu price lines draw themselves as each row comes into view. */
     .menu-row .leader { animation: leader-draw linear both; animation-timeline: view(); animation-range: entry 20% cover 40%; }
   }
 }
@@ -187,7 +174,6 @@
 .menu-row .leader { transform-origin: left center; }
 [dir="rtl"] .menu-row .leader { transform-origin: right center; }
 
-/* ---------- sector layouts: beauty, health, trades ---------- */
 @layer components {
   .spin-badge { display: grid; place-items: center; width: 8.5rem; height: 8.5rem; border-radius: 50%; background: var(--c-cta); color: var(--c-on-cta); box-shadow: 0 14px 34px color-mix(in srgb, var(--c-cta) 40%, transparent); }
   .spin-badge > svg { grid-area: 1 / 1; }
@@ -204,18 +190,15 @@
   .spin-ring { animation: m-spin 18s linear infinite; transform-origin: center; }
 }
 
-/* ---------- hero pointer effects (see HeroFx.astro) ---------- */
 .fx-wrap { position: relative; }
 .hero-fx { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
 .hero-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* A soft light that follows the mouse across the hero. */
 .fx-wrap::before {
   content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity 400ms ease;
   background: radial-gradient(420px circle at var(--fx-x, 50%) var(--fx-y, 50%), color-mix(in srgb, var(--c-accent) 18%, transparent), transparent 70%);
 }
 .fx-wrap.fx-on::before { opacity: 1; }
 .fx-wrap .motif { transition: transform 300ms cubic-bezier(.2,.7,.2,1); will-change: transform; }
-/* Scissors cursor: the normal cursor hides over the hero, except on links and buttons. */
 .fx-wrap.fx-snip.fx-on, .fx-wrap.fx-snip.fx-on * { cursor: none; }
 .fx-wrap.fx-snip.fx-on :is(a, button, input, textarea, select, summary) { cursor: pointer; }
 .fx-scissors { position: absolute; left: 0; top: 0; opacity: 0; color: var(--c-text); transition: opacity 200ms ease; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .18)); }

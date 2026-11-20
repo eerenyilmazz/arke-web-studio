@@ -1,24 +1,13 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-/**
- * Search over the factory's design knowledge (rules/*.md and the design skills' markdown in .claude/skills),
- * so a job can pull the few passages it needs instead of loading whole skills (hundreds of KB) into its context.
- *
- * Plain BM25 over heading-based chunks, built once per process; no network, no embeddings, no new dependency.
- * Vendor skills (UI UX Pro Max) are included when they were copied into .claude/skills by link-skills.sh.
- */
 const SOURCES = ["rules", ".claude/skills"];
-/**
- * Skill files that never apply to a static small-business site (native apps, the skill's own tooling and setup,
- * app onboarding, image generation): left out so searches return design knowledge, not noise.
- */
 const EXCLUDED = [
   /(^|\/)(LICENSE|NOTICE|README|CHANGELOG)\.md$/i,
   /\/evals\//,
   /impeccable\/reference\/(android|ios|adapt\.native|audit\.native|craft|doctor|document|extract|generate|hooks|init|live|live-setup|mode-operate|operate|onboard|region-map|routing|visualize)\.md$/,
   /impeccable\/reference\/degraded\//,
-  /^rules\/legacy-templates\.md$/, // old template sites: read directly when needed, never mixed into design searches
+  /^rules\/legacy-templates\.md$/,
 ];
 export const isExcluded = (source: string) => EXCLUDED.some((r) => r.test(source));
 const MAX_FILE_BYTES = 200_000;
@@ -42,7 +31,6 @@ interface Index {
 
 const cache = new Map<string, Index>();
 
-/** Lowercase words, Turkish letters folded, very short and very common words dropped. */
 const STOP = new Set([
   "the",
   "and",
@@ -85,7 +73,6 @@ function markdownFiles(dir: string): string[] {
     .filter((f) => statSync(f).size <= MAX_FILE_BYTES);
 }
 
-/** Splits a markdown file at headings, then long sections at paragraph breaks. */
 export function chunkMarkdown(source: string, text: string): Chunk[] {
   const out: Chunk[] = [];
   const stack: string[] = [];
@@ -95,7 +82,6 @@ export function chunkMarkdown(source: string, text: string): Chunk[] {
     body = [];
     if (t.length < 40) return;
     const heading = stack.filter(Boolean).join(" › ");
-    // Tables of contents only repeat headings: no knowledge in them.
     if (/(^|› )(table of )?contents$/i.test(heading)) return;
     let rest = t;
     while (rest.length > MAX_CHUNK) {
@@ -156,7 +142,6 @@ export function searchKnowledge(root: string, query: string, k = 4): Array<Chunk
       const idf = Math.log(1 + (n - (index.df.get(t) ?? 0) + 0.5) / ((index.df.get(t) ?? 0) + 0.5));
       score += idf * ((tf * (K1 + 1)) / (tf + K1 * (1 - B + (B * index.lengths[i]!) / index.avgLen)));
     }
-    // Factory rules win over skills when they disagree, so they rank a little higher.
     if (c.source.startsWith("rules/")) score *= 1.15;
     return { ...c, score };
   });

@@ -7,7 +7,6 @@ import Trades from "./hero/Trades.astro";
 import Standard from "./hero/Standard.astro";
 import HeroFx from "../HeroFx.astro";
 
-/* Sector layouts (beauty, health, trades) have their own version; food and everything else use Standard. */
 interface Props { readonly ctx: PageContext }
 const { ctx } = Astro.props;
 const family = sectorFamily(ctx.config);

@@ -3,22 +3,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import type { CheckResult } from "../checks/quality.js";
 
-/**
- * Google Fonts served from the site itself. A visitor's browser then never contacts Google, so the site sets no
- * third-party request a privacy notice would have to name (UK GDPR, GDPR and KVKK alike). The agent keeps writing
- * the usual Google Fonts <link>; the build downloads the stylesheet and its font files once (kept in a cache, so
- * rebuilds work offline) and points the pages at the copies. If the download fails the link stays as written and
- * the check warns, so a build never fails because Google was unreachable.
- */
-
 const CSS_HOST = "fonts.googleapis.com";
 const FILE_HOST = "fonts.gstatic.com";
-/** Where the copies live in the published site. */
 export const FONTS_URL_DIR = "fonts/google";
 const CACHE_DIR = "font-cache";
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_FONT_BYTES = 2_000_000;
-/** Google answers with woff2 only to a browser it recognises. */
 const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const NAME = "Fonts served from the site (no request to Google)";
 
@@ -56,7 +46,6 @@ async function cached(cacheDir: string, url: string, binary: boolean, fetcher: F
   return buf;
 }
 
-/** Downloads one Google Fonts stylesheet and its files into dist; returns the stylesheet's local URL. */
 async function localCopy(distDir: string, cacheDir: string, url: string, fetcher: Fetcher): Promise<string> {
   const outDir = path.join(distDir, FONTS_URL_DIR);
   mkdirSync(outDir, { recursive: true });
@@ -73,12 +62,11 @@ async function localCopy(distDir: string, cacheDir: string, url: string, fetcher
   return `/${FONTS_URL_DIR}/${cssName}`;
 }
 
-/** ARKE_SELF_HOST_FONTS=off keeps the Google links as written (the old behaviour; tests use it to stay offline). */
 export async function selfHostFonts(distDir: string, factoryDir: string, fetcher?: Fetcher): Promise<CheckResult | null> {
   if (!fetcher && process.env.ARKE_SELF_HOST_FONTS === "off") return null;
   const get = fetcher ?? defaultFetcher;
   const files = textFiles(distDir);
-  const found = new Map<string, string>(); // as written in the file -> URL to fetch
+  const found = new Map<string, string>();
   for (const file of files) for (const raw of readFileSync(file, "utf8").match(STYLESHEET_URL) ?? []) found.set(raw, decode(raw));
   if (found.size === 0) return null;
   const cacheDir = path.join(factoryDir, CACHE_DIR);
@@ -95,7 +83,6 @@ export async function selfHostFonts(distDir: string, factoryDir: string, fetcher
     let text = readFileSync(file, "utf8");
     const before = text;
     for (const [raw, to] of local) text = text.replaceAll(raw, to);
-    // Preconnect hints only help when the browser still talks to Google.
     if (failed.length === 0) text = text.replace(PRECONNECT, "");
     if (text !== before) writeFileSync(file, text);
   }

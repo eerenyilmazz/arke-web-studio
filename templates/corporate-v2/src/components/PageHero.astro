@@ -4,10 +4,6 @@ import { galleryImage, sectorFamily } from "../lib/site";
 import HeroFx from "./HeroFx.astro";
 import Motif from "./Motif.astro";
 
-/*
- * Opening band for inner pages (about, services, gallery, contact): breadcrumb, large title, the tagline, and the
- * sector illustration or a photo behind. Dark for bold / food / trades sites, the brand's secondary colour otherwise.
- */
 interface Props { readonly ctx: PageContext }
 const { ctx } = Astro.props;
 const { config, content, t, page } = ctx;
@@ -16,7 +12,6 @@ const motif = config.design.motif;
 const SERVICES_TITLE = { food: t.menuTitle, beauty: t.priceListTitle } as const;
 const title = page === "services" && (family === "food" || family === "beauty") ? SERVICES_TITLE[family] : t.nav[page];
 const dark = config.design.personality === "bold" || family === "food" || family === "trades";
-// A later gallery photo, so inner pages do not repeat the home hero image.
 const PHOTO_INDEX = 2;
 const image = galleryImage(ctx, PHOTO_INDEX);
 ---

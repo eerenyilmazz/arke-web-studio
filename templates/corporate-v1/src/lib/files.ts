@@ -1,12 +1,10 @@
 import type { Config } from "./data";
 
-/** AI crawlers blocked when bots.aiCrawlers is "block". Search engines are never blocked. */
 export const AI_CRAWLERS = [
   "GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "anthropic-ai",
   "Google-Extended", "Applebot-Extended", "PerplexityBot", "CCBot", "Bytespider", "Meta-ExternalAgent", "Amazonbot",
 ] as const;
 
-/** Favicon path shared by the layout and the build step: the logo's own file type, or a generated wordmark. */
 export function faviconPath(config: Config): string {
   const ext = config.brand.logo?.split(".").pop();
   return ext ? `/favicon.${ext}` : "/favicon.svg";
@@ -17,7 +15,6 @@ export function faviconType(path: string): string {
   return ext === "svg" ? "image/svg+xml" : ext === "jpg" ? "image/jpeg" : `image/${ext}`;
 }
 
-/** Letter-mark favicon for clients without a logo: first letter of the business name on the primary colour. */
 export function wordmarkSvg(config: Config, onPrimary: string): string {
   const letter = [...config.business.name.trim()][0]?.toUpperCase() ?? "•";
   const safe = letter.replace(/[<>&"']/g, "");

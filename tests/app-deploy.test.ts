@@ -23,7 +23,6 @@ afterEach(() => {
   process.env.ARKE_ACCOUNTS_DIR = keepDir;
 });
 
-/** Records every wrangler call and answers like wrangler would. */
 function fakeWrangler() {
   const calls: Array<{ args: string[]; input?: string }> = [];
   const runner = async (_cmd: string, args: readonly string[], opts: RunOptions) => {
@@ -65,9 +64,8 @@ describe("publishing an app site", () => {
     const { f, paths } = await appClient();
     saveCloudflare({ accountId: "0123456789abcdef0123456789abcdef", token: "TokenTokenTokenTokenTokenTokenTok" });
     const w = fakeWrangler();
-    // A needed secret that is missing stops the publish before the Worker is touched.
     await expect(tools.deploy(f, { slug: SLUG, target: "preview", runner: w.runner })).rejects.toThrow(/Missing secret\(s\): IYZICO_API_KEY/);
-    expect(w.calls).toHaveLength(0); // checked before anything is created or migrated
+    expect(w.calls).toHaveLength(0);
 
     saveClientSecret(SLUG, "IYZICO_API_KEY", SECRET);
     w.calls.length = 0;
@@ -93,7 +91,6 @@ describe("publishing an app site", () => {
     expect(cfg).toContain('"bucket_name": "arke-shop-co-preview-media"');
     expect(cfg).toContain('"main": "./app/worker.js"');
     expect(cfg).toContain('"directory": "./.factory/publish"');
-    // A UK client: data in the EU region (set at creation, cannot change later), retention and the daily clean-up.
     expect(w.calls.find((c) => c.args[1] === "create" && c.args[0] === "d1")!.args).toEqual([
       "d1",
       "create",
@@ -109,7 +106,7 @@ describe("publishing an app site", () => {
 
     w.calls.length = 0;
     await tools.deploy(f, { slug: SLUG, target: "preview", runner: w.runner });
-    expect(w.calls.map((c) => c.args[0])).toEqual(["secret", "deploy"]); // nothing to create, nothing to migrate
+    expect(w.calls.map((c) => c.args[0])).toEqual(["secret", "deploy"]);
   });
 
   it("finds a migration that loses data, refuses it without confirmation, and never re-runs an edited one", async () => {
@@ -134,9 +131,9 @@ describe("publishing an app site", () => {
     };
     const db = { database: { name: "arke-shop-co-db", id: "1" } };
     await expect(migrate(ctx, db, false)).rejects.toThrow(/delete or overwrite data/);
-    expect(w.calls).toHaveLength(0); // not even a backup: nothing was changed
+    expect(w.calls).toHaveLength(0);
     expect(await migrate(ctx, db, true)).toEqual(["0001_products.sql", "0002_cleanup.sql"]);
-    expect(w.calls[0]!.args.slice(0, 2)).toEqual(["d1", "export"]); // the backup comes first
+    expect(w.calls[0]!.args.slice(0, 2)).toEqual(["d1", "export"]);
     writeFileSync(path.join(paths.root, "app", "migrations", "0001_products.sql"), "CREATE TABLE products (id INTEGER);");
     expect(() => pendingMigrations(paths, "production")).toThrow(/Applied migration\(s\) changed: 0001_products.sql/);
   });

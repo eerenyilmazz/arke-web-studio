@@ -7,23 +7,16 @@ import { readJsonIfExists, writeJson } from "../lib/core/files.js";
 import { clientPaths, safeJoin } from "../lib/core/paths.js";
 import * as tools from "../tools.js";
 
-/**
- * Cheap checks around the client's logo, so no design job is paid for with the wrong logo:
- * - the same logo file is already another client's logo (e.g. a pickle shop's logo picked for a barber);
- * - the logo changed after the brand was built, so colours, tagline and signature still follow the old one.
- * No image is analysed by a model; only file contents are compared.
- */
 const STALE_FILE = "brand-stale.json";
 
 function hashFile(file: string): string | null {
   try {
     return createHash("sha256").update(readFileSync(file)).digest("hex");
   } catch {
-    return null; // unreadable: no comparison
+    return null;
   }
 }
 
-/** The absolute file of a client's logo (brand.logo, relative to the client folder), or null. */
 export function logoFile(factory: FactoryConfig, slug: string): string | null {
   const paths = clientPaths(factory.clientsRoot, slug);
   const logo = (readDraftConfig(paths) as { brand?: { logo?: string | null } }).brand?.logo;
@@ -41,7 +34,6 @@ export interface LogoOwner {
   readonly name: string;
 }
 
-/** Another client whose logo is byte-for-byte this file, or null. */
 export function logoUsedElsewhere(factory: FactoryConfig, slug: string, file: string): LogoOwner | null {
   const hash = hashFile(file);
   if (!hash) return null;
@@ -53,7 +45,6 @@ export function logoUsedElsewhere(factory: FactoryConfig, slug: string, file: st
   return null;
 }
 
-/** The client's current logo is also another client's logo. */
 export function sharedLogo(factory: FactoryConfig, slug: string): LogoOwner | null {
   const own = logoFile(factory, slug);
   return own ? logoUsedElsewhere(factory, slug, own) : null;
@@ -61,7 +52,6 @@ export function sharedLogo(factory: FactoryConfig, slug: string): LogoOwner | nu
 
 const staleFile = (factory: FactoryConfig, slug: string) => path.join(clientPaths(factory.clientsRoot, slug).factoryDir, STALE_FILE);
 
-/** Called when the logo changes on a site whose brand already exists. */
 export function markBrandStale(factory: FactoryConfig, slug: string, logo: string): void {
   const paths = clientPaths(factory.clientsRoot, slug);
   if (!existsSync(path.join(paths.root, "site", "brand", "brand.json"))) return;
@@ -72,7 +62,6 @@ export function readBrandStale(factory: FactoryConfig, slug: string): { logo: st
   return (readJsonIfExists(staleFile(factory, slug)) as { logo: string; at: string } | null) ?? null;
 }
 
-/** After a design job finished: the brand follows the current logo again. */
 export function clearBrandStale(factory: FactoryConfig, slug: string): void {
   rmSync(staleFile(factory, slug), { force: true });
 }

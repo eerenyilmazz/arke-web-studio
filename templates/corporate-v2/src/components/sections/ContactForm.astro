@@ -20,7 +20,6 @@ const field = "mt-1 w-full rounded-md border border-rule bg-bg px-3 py-2.5 min-h
           <label class="block">{t.formEmail}<input class={field} type="email" name="email" autocomplete="email" required /></label>
           <label class="block">{t.formPhone}<input class={field} type="tel" name="phone" autocomplete="tel" /></label>
           <label class="block">{t.formMessage}<textarea class={field} name="message" rows="5" required></textarea></label>
-          {/* Honeypot: people never see it; bots that fill every field are discarded by the form service. */}
           <div aria-hidden="true" class="absolute -start-[9999px]">
             <label>{t.formHoneypot}<input name="website" tabindex="-1" autocomplete="off" /></label>
           </div>

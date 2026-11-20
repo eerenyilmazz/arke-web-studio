@@ -9,7 +9,6 @@ const { content, config, t } = ctx;
 const cta = primaryCta(ctx);
 const image = heroImage(ctx);
 const phone = config.contact.phone && config.contact.showCallButton ? config.contact.phone : null;
-// Variant c needs a photo; without one it falls back to b.
 const variant = config.design.variants.hero === "c" && !image ? "b" : config.design.variants.hero;
 ---
 {variant === "a" && (

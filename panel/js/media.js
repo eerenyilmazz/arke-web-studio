@@ -1,12 +1,9 @@
-// The client's logo and images: a logo slot, a grid of images with their state, and an upload tile. Used in
-// Hızlı Düzenleme (Logo ve Görseller) and in Müşteri Bilgileri (Görseller). The operator picks the logo, never the agent.
 import { api, ask, guarded, h, ICON, isBusy, svg, toast } from "./core.js";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/avif,image/svg+xml";
 const fileUrl = (slug, from, name) => `/api/clients/${slug}/${from}/${encodeURIComponent(name)}`;
 const kb = (bytes) => `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
 
-/** Logo slot, image grid and upload. `bare` leaves out the card frame (the quick-edit editor has its own). */
 export function mediaEditor(slug, inbox, assets = [], logo = null, { bare = false } = {}) {
   let current = { inbox, assets, logo };
   const logoSlot = h("div", { class: "media-logo" });
@@ -155,7 +152,6 @@ export function mediaEditor(slug, inbox, assets = [], logo = null, { bare = fals
         draw();
       }
     }
-    // Only report what really arrived; failures already showed their own error.
     if (ok) toast(`${ok} dosya yüklendi. Logoysa üzerindeki "Logo olarak kullan"a basın.`);
   };
   input.addEventListener("change", () => upload([...input.files]));
@@ -178,5 +174,4 @@ export function mediaEditor(slug, inbox, assets = [], logo = null, { bare = fals
   return h("section", { class: "card media-card" }, h("h2", { text: "Dosyalar" }), note, zone);
 }
 
-/** The card form, as Müşteri Bilgileri uses it. */
 export const uploadCard = (slug, inbox, assets, logo) => mediaEditor(slug, inbox, assets, logo);

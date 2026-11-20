@@ -9,7 +9,6 @@ const { services } = ctx.content;
 const { t } = ctx;
 const p = isFood(ctx.config) ? "food" : ctx.config.design.personality;
 const TINTS = ["tint-accent", "tint-primary", "tint-secondary"] as const;
-// Bold bento on 3 columns: the first card takes a 2×2 block; the last card widens so no cell stays empty.
 const BENTO_COLS = 3;
 function bentoClass(i: number, n: number): string {
   if (n === 1) return "md:col-span-3";

@@ -8,7 +8,6 @@ import type { FactoryConfig } from "../../src/config.js";
 import { FACTORY_ROOT } from "../../src/config.js";
 import { createPanel, type Panel } from "../../src/panel/server.js";
 
-/** Shared pieces of the end-to-end tests: the browser, a panel whose agent is the scripted fake, and polling. */
 export type Browser = import("playwright-core").Browser;
 export type Page = import("playwright-core").Page;
 
@@ -19,7 +18,6 @@ const FAKE_AGENT = path.join(FACTORY_ROOT, "tests", "e2e", "fake-agent.ts");
 const JOB_MS = 120_000;
 const POLL_MS = 300;
 
-/** The newest Chromium that `npx playwright-core install chromium` downloaded (the README's step for WSL), or null. */
 export function playwrightCacheBrowser(): string | null {
   const cache = path.join(os.homedir(), ".cache", "ms-playwright");
   if (!existsSync(cache)) return null;
@@ -35,7 +33,6 @@ export function playwrightCacheBrowser(): string | null {
   return null;
 }
 
-/** A Linux Chromium for Playwright, or null (then the e2e tests are skipped). ARKE_E2E=off skips them on purpose. */
 export function findBrowser(): string | null {
   if (process.env.ARKE_E2E === "off" || process.env.ARKE_UI_TESTS === "off") return null;
   if (existsSync("/opt/pw-browsers/chromium")) return "/opt/pw-browsers/chromium";
@@ -45,9 +42,7 @@ export function findBrowser(): string | null {
     try {
       const p = execFileSync("sh", ["-c", `command -v ${c}`], { encoding: "utf8" }).trim();
       if (p) return p;
-    } catch {
-      // not on PATH: try the next name
-    }
+    } catch {}
   }
   return null;
 }
@@ -58,7 +53,7 @@ export async function launchBrowser(executable: string | null): Promise<Browser 
     const { chromium } = await import("playwright-core");
     return await chromium.launch({ executablePath: executable, args: ["--no-sandbox"] });
   } catch {
-    return null; // a browser that does not start is treated like no browser
+    return null;
   }
 }
 
@@ -76,11 +71,9 @@ export function freePort(): Promise<number> {
 export interface FakePanel {
   readonly panel: Panel;
   readonly base: string;
-  /** The command line the panel built for each agent run (the arguments real Claude Code would get). */
   readonly agentRuns: Array<{ command: string; args: readonly string[] }>;
 }
 
-/** The real panel, with tests/e2e/fake-agent.ts started in place of `claude` (same arguments and environment). */
 export async function startPanel(factory: FactoryConfig): Promise<FakePanel> {
   const agentRuns: FakePanel["agentRuns"] = [];
   const port = await freePort();
@@ -92,7 +85,6 @@ export async function startPanel(factory: FactoryConfig): Promise<FakePanel> {
     approvalCode: CODE,
     spawn: (command, args, options) => {
       agentRuns.push({ command, args });
-      // The MCP server finds this test's folders through these; everything else is the panel's own environment.
       const env = { ...options.env, ARKE_CLIENTS_ROOT: factory.clientsRoot, ARKE_INBOX_DIR: factory.inboxDir, ARKE_TEMPLATES_DIR: factory.templatesDir };
       return nodeSpawn(TSX, [FAKE_AGENT, ...args], { ...options, env });
     },
@@ -101,7 +93,6 @@ export async function startPanel(factory: FactoryConfig): Promise<FakePanel> {
   return { panel, base: `http://127.0.0.1:${port}`, agentRuns };
 }
 
-/** A logged-in panel page that records script errors; requests to other sites are blocked unless allowed. */
 export async function openPanel(browser: Browser, base: string, hash: string, allow: RegExp | null = null): Promise<{ page: Page; errors: string[] }> {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors: string[] = [];
@@ -125,7 +116,6 @@ export interface JobRecordView {
   readonly title: string;
 }
 
-/** Waits until the client has `count` finished jobs of this kind and returns the latest. */
 export async function jobDone(base: string, slug: string, kind: string, count: number): Promise<JobRecordView> {
   const end = Date.now() + JOB_MS;
   while (Date.now() < end) {
@@ -141,7 +131,6 @@ export async function jobDone(base: string, slug: string, kind: string, count: n
   );
 }
 
-/** Waits until no job runs, so the next job the test starts is not refused as "another job is running". */
 export async function idle(base: string): Promise<void> {
   const end = Date.now() + JOB_MS;
   while (Date.now() < end) {

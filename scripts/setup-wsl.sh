@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# Arke Web Studio: one-time environment check and folder setup (WSL2 Ubuntu, Linux or macOS). Called by scripts/install.sh.
-#
-# Safe to run more than once. It never deletes or overwrites anything and never installs
-# system packages; it tells you the command to run instead.
-#
-# Usage (inside WSL, from the extracted arke-web-studio folder):
-#   bash scripts/setup-wsl.sh            # check + create folders + git init + npm ci/build/test
-#   bash scripts/setup-wsl.sh --check    # only report, change nothing
 set -euo pipefail
 
 CHECK_ONLY=false
@@ -17,7 +9,7 @@ BASE_DIR="$(dirname "$FACTORY_DIR")"
 CLIENTS_DIR="$BASE_DIR/arke-clients"
 INBOX_DIR="$BASE_DIR/arke-inbox"
 MIN_NODE_MAJOR=22
-MIN_NODE_MINOR=23   # Astro 7.4 (template) needs Node >= 22.23.4
+MIN_NODE_MINOR=23
 
 ok=0; warn=0; fail=0
 pass() { echo "  [OK]   $*"; ok=$((ok + 1)); }
@@ -83,7 +75,6 @@ if [[ -f "$LOCAL_SETTINGS" ]]; then
 elif $CHECK_ONLY; then
   note "would create .claude/settings.local.json for $CLIENTS_DIR"
 else
-  # '//' = absolute path in Claude Code permission rules. An Edit rule covers every file-writing tool (Write too).
   cat > "$LOCAL_SETTINGS" <<JSON
 {
   "permissions": {
@@ -116,7 +107,6 @@ if $CHECK_ONLY; then
 elif (( fail > 0 )); then
   note "skipped: fix the FAIL items above, then run this script again"
 else
-  # if/else, not "cmd && pass": a failing step must show up as FAIL in the summary.
   if npm ci --no-fund --no-audit; then pass "npm ci"; else bad "npm ci failed"; fi
   if npm run build >/dev/null; then pass "npm run build (dist/server.js)"; else bad "npm run build failed"; fi
   if npm test --silent; then pass "npm test"; else bad "npm test failed (see the output above)"; fi
@@ -125,7 +115,6 @@ else
     name="$(basename "$t")"
     if (cd "$t" && npm ci --no-fund --no-audit); then pass "template $name: npm ci"; else bad "template $name: npm ci failed"; fi
   done
-  # Design tools: Impeccable comes with npm ci (devDependency); UI UX Pro Max is a pinned git checkout.
   UUPM_DIR="vendor/ui-ux-pro-max"
   UUPM_COMMIT="56ea9cf174ed86786187daa9de0e6247cb0747e4"
   if [[ ! -d "$UUPM_DIR/.git" ]]; then

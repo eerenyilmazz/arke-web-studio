@@ -6,11 +6,6 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-/**
- * JSON-merge-patch style merge: objects merge recursively, arrays and scalars replace,
- * and `null` is kept as a value (several config fields are intentionally nullable).
- * Prototype-pollution keys are rejected.
- */
 export function deepMerge(target: unknown, patch: unknown): unknown {
   if (!isPlainObject(patch)) return structuredClone(patch);
   const base: Record<string, unknown> = isPlainObject(target) ? { ...target } : {};
@@ -21,7 +16,6 @@ export function deepMerge(target: unknown, patch: unknown): unknown {
   return base;
 }
 
-/** Reads a value by path (["contact", "email"]); undefined if any step is missing. */
 export function getAtPath(obj: unknown, pathParts: ReadonlyArray<string | number | symbol>): unknown {
   let cur: unknown = obj;
   for (const part of pathParts) {

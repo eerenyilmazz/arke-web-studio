@@ -62,7 +62,7 @@ describe("what Cloudflare receives", () => {
       mkdirSync(path.dirname(path.join(d, rel)), { recursive: true });
       writeFileSync(path.join(d, rel), text);
     };
-    writeFileSync(path.join(d, "robots.txt"), "User-agent: *\nAllow: /\n"); // built before the address was known
+    writeFileSync(path.join(d, "robots.txt"), "User-agent: *\nAllow: /\n");
     w("about/index.html", "<h1>About</h1>");
     w("en/contact.html", "<h1>Contact</h1>");
     w("hizmetler & fiyat/index.html", "<h1>Prices</h1>");
@@ -73,7 +73,6 @@ describe("what Cloudflare receives", () => {
     const before = dirHash(d);
     const out = path.join(root, PUBLISH_DIR);
 
-    // Not known yet (first publish on workers.dev): nothing added. A preview never gets one.
     preparePublishDir(root, d, { target: "production", app: false, formAction: null, siteUrl: null });
     expect(existsSync(path.join(out, "sitemap.xml"))).toBe(false);
     preparePublishDir(root, d, { target: "preview", app: false, formAction: null, siteUrl: "https://kardesler.example" });
@@ -88,7 +87,7 @@ describe("what Cloudflare receives", () => {
       "https://arke-kardesler.ops.workers.dev/hizmetler%20&amp;%20fiyat/",
     ]);
     expect(readFileSync(path.join(out, "robots.txt"), "utf8")).toBe("User-agent: *\nAllow: /\n\nSitemap: https://arke-kardesler.ops.workers.dev/sitemap.xml\n");
-    expect(dirHash(d)).toBe(before); // what was approved is untouched
+    expect(dirHash(d)).toBe(before);
   });
 
   it("leaves a sitemap the site already has exactly as it is", () => {
@@ -104,7 +103,7 @@ describe("what Cloudflare receives", () => {
     expect(liveAddress(factoryDir, "kardesler.com.tr")).toBe("https://kardesler.com.tr");
     expect(liveAddress(factoryDir, null)).toBeNull();
     writeFileSync(path.join(factoryDir, "deploys.json"), JSON.stringify({ preview: { url: "https://p.ops.workers.dev" } }));
-    expect(liveAddress(factoryDir, null)).toBeNull(); // a preview's address is not the live site's
+    expect(liveAddress(factoryDir, null)).toBeNull();
     writeFileSync(path.join(factoryDir, "deploys.json"), JSON.stringify({ production: { url: "https://arke-k.ops.workers.dev/" } }));
     expect(liveAddress(factoryDir, null)).toBe("https://arke-k.ops.workers.dev");
     writeFileSync(path.join(factoryDir, "deploys.json"), JSON.stringify({ production: { url: "https://evil.example/x" } }));

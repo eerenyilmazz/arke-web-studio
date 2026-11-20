@@ -1,5 +1,3 @@
-// Arke Web Studio ready-made part: catalogue (products, services or menu items, with categories and images).
-// Factory-owned (app/parts/catalog.js); the agent never writes it. Tables: migration 0002_catalog.sql.
 import { HttpError, int, json, nowIso, randomKey, readJson, text } from "./core.js";
 
 const CURRENCIES = new Set(["TRY", "EUR", "USD", "GBP"]);
@@ -122,15 +120,12 @@ async function updateCategory(request, env, _ctx, m) {
 
 async function deleteCategory(_request, env, _ctx, m) {
   const id = Number(m[1]);
-  // Items stay; they only lose the category.
   await env.DB.batch([
     env.DB.prepare("UPDATE catalog_items SET category_id = NULL WHERE category_id = ?").bind(id),
     env.DB.prepare("DELETE FROM catalog_categories WHERE id = ?").bind(id),
   ]);
   return json(200, { ok: true });
 }
-
-// ---------------------------------------------------------------- images (R2 bucket MEDIA)
 
 async function uploadImage(request, env) {
   if (!env.MEDIA) throw new HttpError(503, "Görsel deposu bağlı değil.");

@@ -37,19 +37,11 @@ import { OPTION_IDS } from "../../lib/site/custom-site.js";
 import { type ApiDeps, type Route, SLUG, JSON_LIMIT, MAX_TEXT, asHttp, launchAgent, inboxFiles, stringRecord, isQa, lastBuildOf } from "./common.js";
 import { filledNote } from "./library.js";
 
-/**
- * Agent jobs started from the panel, one entry per kind. Each entry checks its input and returns the prompt and
- * the texts shown to the operator; starting, history and snapshots are shared (startAgent). A new kind of job is one
- * new entry here, no change elsewhere in this file (the route accepts exactly the kinds listed).
- */
 interface JobSpec {
   readonly prompt: string;
   readonly title: string;
-  /** Shown in the job list as what the operator asked for. */
   readonly request: string;
-  /** What the operator gave in this job, kept for later jobs (answers as "question: answer" lines). */
   readonly input?: string;
-  /** Runs only once the job has started (e.g. marking client comments as sent). */
   readonly afterStart?: () => void;
 }
 
@@ -61,7 +53,6 @@ interface JobContext {
 
 type JobBuilder = (ctx: JobContext) => JobSpec | Promise<JobSpec>;
 
-/** Design, concept and library jobs exist only for custom sites. */
 function requireCustom(ctx: JobContext, message: string): void {
   const template = (readDraftConfig(clientPaths(ctx.deps.factory.clientsRoot, ctx.slug)) as { template?: string }).template;
   if (template !== "custom") throw new HttpError(409, message);
@@ -71,14 +62,12 @@ function isCustomClient(ctx: JobContext): boolean {
   return (readDraftConfig(clientPaths(ctx.deps.factory.clientsRoot, ctx.slug)) as { template?: string }).template === "custom";
 }
 
-/** Replaces site/ with a library design (a version of the current site is saved first). */
 async function applyFromLibrary(ctx: JobContext, id: string) {
   if (ctx.deps.jobs.running()) throw new HttpError(409, "Agent başka bir işte; bitince tekrar dene.");
   await snapshot(clientPaths(ctx.deps.factory.clientsRoot, ctx.slug).root, "Önce: kütüphaneden tasarım").catch(versionNotSaved);
   return asHttp(() => applyLibraryDesign(ctx.deps.factory, ctx.slug, id));
 }
 
-/** "Sıkça Sorulan Sorular" → "sikca-sorulan-sorular" (the page's folder). */
 function pageSlug(name: string): string {
   const s = name
     .toLocaleLowerCase("tr")
@@ -132,7 +121,6 @@ const JOBS: Readonly<Record<string, JobBuilder>> = {
     };
     const hasInput = pasted.freeText.trim() !== "" || Object.values(pasted.answers).some((a) => a.trim()) || pasted.files.length > 0;
     const libraryId = str(body, "libraryId", { optional: true, max: 41 });
-    // A new design (no brand yet, or a library start) goes through the design plan the operator approves first.
     const cp = clientPaths(deps.factory.clientsRoot, slug);
     if (isCustomClient(ctx) && (libraryId || !existsSync(path.join(cp.root, "site", "brand", "brand.json")))) requirePlan(cp);
     let libraryName: string | undefined;
@@ -142,7 +130,6 @@ const JOBS: Readonly<Record<string, JobBuilder>> = {
       const applied = await applyFromLibrary(ctx, libraryId);
       libraryName = applied.entry.name;
       libraryFilled = filledNote(applied);
-      // The start design chosen at "Yeni müşteri" is used once; later runs must not replace the site again.
       clearStartDesign(deps.factory, slug);
     }
     return {
@@ -164,7 +151,6 @@ const JOBS: Readonly<Record<string, JobBuilder>> = {
 
   redesign: (ctx) => {
     requireCustom(ctx, "Marka kartı serbest tasarımlı sitelerde var. Önce 'Serbest tasarıma geç'.");
-    // A redesign is a new design: a new plan, approved again.
     const cp = clientPaths(ctx.deps.factory.clientsRoot, ctx.slug);
     requirePlan(cp);
     resetPlanApproval(cp);
@@ -185,7 +171,6 @@ const JOBS: Readonly<Record<string, JobBuilder>> = {
     requireCustom(ctx, "Tasarım önerileri serbest tasarımlı sitelerde var. Önce 'Serbest tasarıma geç'.");
     const option = str(ctx.body, "option", { max: 1 })!;
     if (!(OPTION_IDS as readonly string[]).includes(option)) throw new HttpError(400, "Öneri a, b ya da c olmalı.");
-    // Choosing one of the three full proposals is the operator's approval of that direction.
     waivePlan(clientPaths(ctx.deps.factory.clientsRoot, ctx.slug));
     return {
       prompt: chooseConceptPrompt(ctx.slug, option),
@@ -258,7 +243,6 @@ const JOBS: Readonly<Record<string, JobBuilder>> = {
     const locales = draft.i18n?.locales ?? [];
     const def = draft.i18n?.defaultLocale ?? locales[0] ?? "en";
     if (locales.length < 2) throw new HttpError(400, "Bu sitede tek dil var.");
-    // Translating pages that never built (missing config, unanswered questions) spends tokens on text that will change.
     if (!lastBuildOf(ctx.deps, ctx.slug)?.passed)
       throw new HttpError(
         409,
@@ -272,7 +256,6 @@ const JOBS: Readonly<Record<string, JobBuilder>> = {
     };
   },
 
-  /** Open portal comments, read from the client's folder by id (never text from the request). */
   "portal-comments": ({ deps, slug, body }) => {
     const ids = Array.isArray(body.ids) ? body.ids.filter((x): x is string => typeof x === "string").slice(0, 30) : [];
     const chosen = portalMessages(deps.factory, slug).comments.filter((f) => ids.includes(f.id) && f.status === "open");
@@ -294,14 +277,12 @@ const JOBS: Readonly<Record<string, JobBuilder>> = {
   },
 };
 
-/** Design jobs get everything pasted before; small changes only the most recent part (enough for noted facts). */
 const SMALL_JOB_HISTORY = 4000;
 
 export const agentRoutes: Route[] = [
   { method: "POST", pattern: new RegExp(`^/api/clients/${SLUG}/agent/(${Object.keys(JOBS).join("|")})$`), handler: startAgent },
 ];
 
-/** A site exists once the agent has written its first page (custom sites) or a build has run (template sites). */
 function siteStarted(deps: ApiDeps, slug: string): boolean {
   const cp = clientPaths(deps.factory.clientsRoot, slug);
   return existsSync(path.join(cp.root, "site", "index.html")) || existsSync(path.join(cp.distDir, "index.html"));
@@ -313,14 +294,11 @@ async function startAgent(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   if (!JOBS[asked!]) throw new HttpError(404, "Bilinmeyen iş türü.");
   let kind = asked!;
   let body = await readJsonBody(req, JSON_LIMIT);
-  // Before there is a site, what the operator types in "Özel Talep" answers the agent's questions: it continues
-  // "Siteyi hazırla" (with everything given before) instead of a change job that has nothing to change.
   if (kind === "revise" && !siteStarted(deps, s)) {
     kind = "create-site";
     body = { freeText: str(body, "request", { max: 4000 }) ?? "", askFirst: true };
   }
   const build = JOBS[kind]!;
-  // A design job with another client's logo wastes the whole job: stop before spending anything.
   const owner = DESIGN_KINDS.has(kind!) ? sharedLogo(deps.factory, s) : null;
   if (owner && body.allowSharedLogo !== true) {
     sendJson(res, 409, {
@@ -332,7 +310,6 @@ async function startAgent(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   }
   const earlier = readInputs(deps.factory, s);
   const spec = await build({ deps, slug: s, body });
-  // A version before the agent touches anything, so its changes can always be undone.
   if (!deps.jobs.running()) await snapshot(clientPaths(deps.factory.clientsRoot, s).root, `Önce: ${spec.title}`).catch(versionNotSaved);
   const history = DESIGN_KINDS.has(kind!) || kind === "answers" ? earlierInputsBlock(earlier) : earlierInputsBlock(earlier, SMALL_JOB_HISTORY);
   const stale = DESIGN_KINDS.has(kind!) ? readBrandStale(deps.factory, s) : null;

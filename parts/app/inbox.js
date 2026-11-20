@@ -1,7 +1,3 @@
-// Arke Web Studio ready-made part: notifications (the inbox). Messages from the site's forms land here; later parts
-// (orders, bookings) add their own entries through addEntry(). Optionally each new entry is also sent to a
-// webhook the client chose (NOTIFY_WEBHOOK_URL secret: Slack, Discord, a Telegram relay…).
-// Factory-owned (app/parts/inbox.js); the agent never writes it. Table: migration 0003_inbox.sql.
 import { HttpError, clientKey, cutoffIso, int, json, limit, nowIso, readJson, text } from "./core.js";
 
 const STATUSES = new Set(["new", "read", "done", "archived"]);
@@ -10,7 +6,6 @@ const PUBLIC_WINDOW_SECONDS = 3600;
 const PAGE_SIZE = 50;
 const WEBHOOK_TIMEOUT_MS = 5000;
 
-/** Adds an entry and notifies (used by this part's form endpoint and by later parts). */
 export async function addEntry(env, ctx, entry) {
   const row = await env.DB.prepare("INSERT INTO inbox (kind, name, contact, message, data, status, created_at) VALUES (?, ?, ?, ?, ?, 'new', ?) RETURNING id")
     .bind(entry.kind, entry.name, entry.contact, entry.message ?? "", JSON.stringify(entry.data ?? {}), nowIso())
@@ -23,7 +18,7 @@ export async function addEntry(env, ctx, entry) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: summary, content: summary }),
       signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
-    }).catch(() => undefined); // a failing webhook never loses the entry
+    }).catch(() => undefined);
     if (ctx?.waitUntil) ctx.waitUntil(send);
   }
   return row.id;
@@ -31,7 +26,6 @@ export async function addEntry(env, ctx, entry) {
 
 async function submit(request, env, ctx) {
   const body = await readJson(request);
-  // Honeypot: people never fill the hidden "website" field; bots get a quiet success.
   if (text(body, "website", { max: 200 })) return json(200, { ok: true });
   await limit(env.DB, `inbox:${await clientKey(request, env)}`, PUBLIC_LIMIT, PUBLIC_WINDOW_SECONDS);
   const id = await addEntry(env, ctx, {
@@ -90,14 +84,10 @@ async function remove(_request, env, _ctx, m) {
   return json(200, { ok: true });
 }
 
-// ---------------------------------------------------------------- personal data (core.js privacy routes, daily clean-up)
-
-/** Which retention applies to an entry kind; later parts add "booking" and "order" entries. */
 const RETENTION_OF = { message: "messages", booking: "bookings", order: "orders" };
 const DIGITS = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(contact, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '')";
 
 const personal = {
-  /** Entries whose contact, name or text holds the query; phone numbers match without spaces and signs. */
   async find(env, q) {
     const like = `%${q.replace(/[%_]/g, "")}%`;
     const digits = q.replace(/\D/g, "");
@@ -113,7 +103,6 @@ const personal = {
     for (const id of ids) n += Number((await env.DB.prepare("DELETE FROM inbox WHERE id = ?").bind(id).run()).meta?.changes ?? 0);
     return n;
   },
-  /** Deletes entries past their kind's retention (messages after a year unless the market says otherwise). */
   async purge(env, settings, now) {
     let n = 0;
     const kinds = await env.DB.prepare("SELECT DISTINCT kind FROM inbox").all();

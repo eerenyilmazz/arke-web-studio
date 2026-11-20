@@ -1,6 +1,5 @@
 import type { PageContext } from "./site";
 
-/** schema.org LocalBusiness for the home page. `</` is escaped so client text cannot close the script tag. */
 export function localBusinessJsonLd(ctx: PageContext): string {
   const { config, site, content } = ctx;
   const abs = (p: string) => (site.baseUrl ? `${site.baseUrl}${p}` : undefined);

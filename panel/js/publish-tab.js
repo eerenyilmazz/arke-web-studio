@@ -1,11 +1,8 @@
-// Approvals and publishing for one client: preview, production, rollback and unpublish.
 import { approveDialog } from "./approval.js";
 import { deployProduction, rollbackSite, unpublish } from "./client-actions.js";
 import { APPROVAL_NAMES, copyButton, h, isBusy, time } from "./core.js";
 import { runTask } from "./jobs.js";
 import { render } from "./router.js";
-
-// ---------------------------------------------------------------- tab: approvals and publish
 
 export function tabPublish(body, d) {
   const slug = d.status.slug;

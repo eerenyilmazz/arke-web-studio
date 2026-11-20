@@ -10,11 +10,6 @@ import { playwrightCacheBrowser } from "./e2e/harness.js";
 import * as tools from "../src/tools.js";
 import { COMPLETE_CONTENT, COMPLETE_PATCH, installStubTemplate, tempFactory, writePassingCustomSite } from "./helpers.js";
 
-/**
- * Smoke tests of the panel UI in a real headless browser: every main screen renders without a script error and
- * the key forms work. They guard refactors of panel/app.js. Skipped (not failed) when no Linux Chromium/Chrome
- * is available, e.g. on WSL with only Windows browsers; ARKE_UI_TESTS=off skips them on purpose.
- */
 type Browser = import("playwright-core").Browser;
 type Page = import("playwright-core").Page;
 
@@ -32,9 +27,7 @@ function findLinuxBrowser(): string | null {
     try {
       const p = execFileSync("sh", ["-c", `command -v ${c}`], { encoding: "utf8" }).trim();
       if (p) return p;
-    } catch {
-      // not on PATH: try the next name
-    }
+    } catch {}
   }
   return null;
 }
@@ -62,11 +55,11 @@ beforeAll(async () => {
     const { chromium } = await import("playwright-core");
     browser = await chromium.launch({ executablePath: executable, args: ["--no-sandbox"] });
   } catch {
-    browser = null; // a browser that does not start is treated like no browser
+    browser = null;
     return;
   }
   factory = tempFactory();
-  process.env.ARKE_PORTAL_CONFIG_DIR = mkdtempSync(path.join(os.tmpdir(), "arke-ui-portal-")); // no portal set up
+  process.env.ARKE_PORTAL_CONFIG_DIR = mkdtempSync(path.join(os.tmpdir(), "arke-ui-portal-"));
   const port = await freePort();
   panel = createPanel({
     factory,
@@ -80,12 +73,10 @@ beforeAll(async () => {
   await panel.listen();
   base = `http://127.0.0.1:${port}`;
 
-  // One finished custom client with a site, saved to the library.
   await tools.createClient(factory, { slug: "ui-bakery", businessName: "UI Bakery", industry: "bakery", hostingModel: "managed", template: "custom" });
   tools.updateClientConfig(factory, { slug: "ui-bakery", patch: COMPLETE_PATCH });
   tools.saveContent(factory, { slug: "ui-bakery", locale: "en", content: COMPLETE_CONTENT });
   writePassingCustomSite(factory, "ui-bakery", "UI Bakery");
-  // A signature demo with a script placed before <head>: the panel's policy must still come first.
   tools.writeSiteFileTool(factory, {
     slug: "ui-bakery",
     path: "brand/signature.html",
@@ -104,7 +95,6 @@ afterAll(async () => {
   panel?.close();
 });
 
-/** A logged-in page that collects script errors; outside requests (fonts) are blocked so tests run offline. */
 async function open(hash: string, viewport = { width: 1280, height: 900 }): Promise<{ page: Page; errors: string[] }> {
   const page = await browser!.newPage({ viewport });
   const errors: string[] = [];
@@ -112,12 +102,10 @@ async function open(hash: string, viewport = { width: 1280, height: 900 }): Prom
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   await page.goto(`${base}/login?key=${KEY}`);
   await page.goto(`${base}/${hash}`);
-  // The client page polls for job status, so "network idle" never comes: wait for the view to render instead.
   await page.waitForSelector("#view h1", { timeout: 10_000 });
   return { page, errors };
 }
 
-/** Decided when tests are collected (before the browser starts); a browser that fails to start skips at run time. */
 const ui = () => (executable ? it : it.skip);
 const needBrowser = (ctx: { skip: () => void }) => {
   if (!browser) ctx.skip();
@@ -141,7 +129,6 @@ describe("panel UI smoke (headless browser)", { timeout: 30_000 }, () => {
     await page.fill("#nc-industry", "bakery");
     await page.dispatchEvent("#nc-industry", "change");
     await expect.poll(() => page.locator("#nc-design option").allInnerTexts()).toContain("★ UI Fırın · bakery");
-    // Nothing is saved until the last step; with no information the site cannot start yet, only be saved.
     for (let i = 0; i < 4; i++) await page.click("#nc-next");
     expect(await page.locator("#nc-start").isDisabled()).toBe(true);
     await page.click("#nc-save");
@@ -157,12 +144,10 @@ describe("panel UI smoke (headless browser)", { timeout: 30_000 }, () => {
       const { page, errors } = await open(`#/musteri/ui-bakery/${tab}`);
       await expect.poll(() => page.locator("h1").first().textContent()).toContain("UI Bakery");
       if (tab === "duzenle") {
-        // The quick-edit list appears once the site is built; a row opens its editor, the back link the list again.
         await page.locator('.qe-row[data-edit="colors"]').click({ timeout: 5000 });
         await page.waitForSelector(".qe-editor .qe-foot");
         await page.click(".qe-back");
         await expect.poll(() => page.locator(".qe-row").count()).toBe(7);
-        // The action bar counts changes, blocks a nameless row and "Vazgeç" puts everything back.
         await page.locator('.qe-row[data-edit="services"]').click();
         const apply = page.locator(".qe-foot .btn-primary");
         expect(await apply.isDisabled()).toBe(true);
@@ -224,7 +209,6 @@ describe("panel UI smoke (headless browser)", { timeout: 30_000 }, () => {
     await page.getByRole("button", { name: "Yazdır / PDF" }).click();
     await expect.poll(() => page.evaluate("window.__printed === true")).toBe(true);
     await page.emulateMedia({ media: "print" });
-    // Only the document is in the layout; the panel is out of it (not just invisible).
     expect(await page.evaluate("[...document.body.children].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.id)")).toEqual(["print-root"]);
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     expect((pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length).toBe(1);
@@ -311,7 +295,6 @@ describe("panel UI smoke (headless browser)", { timeout: 30_000 }, () => {
       request: "Başlığı kısalt.",
     });
     const { page, errors } = await open("#/musteri/ui-bakery/teklif");
-    // An English site: the proposal opens in English, dates and all.
     await page.waitForSelector(".proposal");
     expect(await page.locator(".proposal").first().getAttribute("lang")).toBe("en");
     expect(await page.locator(".proposal .p-kicker").textContent()).toBe("Website proposal");
@@ -374,7 +357,6 @@ describe("first start and the panel language (headless browser)", { timeout: 30_
     await Promise.all([page.waitForEvent("load"), page.click("#welcome-profile button[type=submit]")]);
     await page.waitForSelector("#view h1");
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("en");
-    // Later the name changes in Ayarlar → Hesabım; the language stays (it is changed in Genel, at once).
     await page.goto(`${base}/#/ayarlar`);
     await page.click('.settings-nav a[data-tab="hesap"]');
     await page.fill("#prof-name", "Deniz Kaya");
@@ -386,7 +368,6 @@ describe("first start and the panel language (headless browser)", { timeout: 30_
     await Promise.all([page.waitForEvent("load"), page.selectOption("#panel-lang", "tr")]);
     await page.waitForSelector("#view h1");
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("tr");
-    // The new-client form's patterns compile (a broken one only shows up as a console error).
     await page.goto(`${base}/#/yeni`);
     await page.fill("#nc-name", "Test Co");
     await page.fill("#nc-industry", "bakery");

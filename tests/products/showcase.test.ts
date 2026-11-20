@@ -11,7 +11,7 @@ const read = (rel: string) => readFileSync(path.join(FACTORY_ROOT, rel), "utf8")
 describe("showcase kind: its own page rules", () => {
   it("names rules/products/showcase.md for a showcase client and nothing for a kind without its own file", () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "arke-kind-"));
-    expect(kindNote(dir)).toMatch(/rules\/products\/showcase\.md/); // no product.json: a showcase site
+    expect(kindNote(dir)).toMatch(/rules\/products\/showcase\.md/);
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, "product.json"), JSON.stringify({ product: "ecommerce" }));
     expect(kindNote(dir)).toBeNull();
@@ -24,7 +24,6 @@ describe("showcase kind: its own page rules", () => {
     expect(showcase).toMatch(/only when `get_client_status` shows `contactForm`/);
     for (const file of ["AGENTS.md", "rules/custom-site.md", "rules/custom/build.md", "rules/local-seo.md"])
       expect(read(file), file).toContain("rules/products/");
-    // The page list lives only in the kind's file now.
     expect(read("rules/custom/build.md")).not.toMatch(/services\/index\.html\s+gallery\/index\.html/);
   });
 

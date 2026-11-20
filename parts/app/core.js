@@ -1,7 +1,3 @@
-// Arke Web Studio ready-made part: the app Worker core (router, admin sign-in, rate limits, shared helpers).
-// Factory-owned: copied into every app site as app/parts/core.js and replaced by newer factory versions.
-// The agent never writes or edits this file.
-
 const SESSION_COOKIE = "__Host-arke_admin";
 const SESSION_HOURS = 12;
 const LOGIN_FAILS_ALLOWED = 5;
@@ -11,12 +7,6 @@ const JSON_LIMIT_BYTES = 64 * 1024;
 
 const encoder = new TextEncoder();
 
-// ---------------------------------------------------------------- messages (Turkish source, English for the admin screen)
-
-/**
- * Error messages are written in Turkish; the admin screen asks for English with the X-Arke-Lang header (its own
- * language switch), and gets this wording. Exact texts first, then texts with a variable part.
- */
 const EN_EXACT = {
   "Gönderilen veri çok büyük.": "The data sent is too large.",
   "Geçersiz veri.": "Invalid data.",
@@ -51,7 +41,6 @@ const EN_PATTERNS = [
   [/^En az (\d+) karakter yazın \(e-posta, telefon ya da ad\)\.$/, (m) => `Type at least ${m[1]} characters (email, phone or name).`],
 ];
 
-/** The message in the language the admin screen asked for (Turkish unless it asked for English). */
 export function localize(request, message) {
   if (request?.headers?.get("X-Arke-Lang") !== "en") return message;
   if (EN_EXACT[message]) return EN_EXACT[message];
@@ -61,8 +50,6 @@ export function localize(request, message) {
   }
   return message;
 }
-
-// ---------------------------------------------------------------- responses
 
 const SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
@@ -92,12 +79,10 @@ export async function readJson(request) {
     const body = JSON.parse(text || "{}");
     if (body && typeof body === "object" && !Array.isArray(body)) return body;
   } catch {
-    /* falls through */
   }
   throw new HttpError(400, "Geçersiz veri.");
 }
 
-/** A trimmed string field with a length limit; `required` refuses an empty one. */
 export function text(body, key, { max, required = false } = {}) {
   const v = typeof body[key] === "string" ? body[key].trim() : body[key] == null ? "" : String(body[key]).trim();
   if (required && !v) throw new HttpError(400, `"${key}" boş olamaz.`);
@@ -105,7 +90,6 @@ export function text(body, key, { max, required = false } = {}) {
   return v;
 }
 
-/** A whole number field (or null when empty) within limits. */
 export function int(body, key, { min = 0, max = 2_000_000_000 } = {}) {
   const raw = body[key];
   if (raw === null || raw === undefined || raw === "") return null;
@@ -117,15 +101,9 @@ export function int(body, key, { min = 0, max = 2_000_000_000 } = {}) {
 export const nowIso = () => new Date().toISOString();
 export const clientIp = (request) => request.headers.get("CF-Connecting-IP") ?? "local";
 
-/**
- * The visitor's address as rate limits store it: a keyed hash, never the address itself (personal data that only
- * counting needs). The key is the site's session secret, so the hash means nothing outside this site.
- */
 export async function clientKey(request, env) {
   return (await hmac(env.SESSION_SECRET || "arke-rate", clientIp(request))).slice(0, 22);
 }
-
-// ---------------------------------------------------------------- rate limits (table rate_hits, migration 0001)
 
 export async function recentHits(db, bucket, windowSeconds) {
   const since = Math.floor(Date.now() / 1000) - windowSeconds;
@@ -138,13 +116,10 @@ export async function addHit(db, bucket) {
   await db.prepare("INSERT INTO rate_hits (bucket, at) VALUES (?, ?)").bind(bucket, Math.floor(Date.now() / 1000)).run();
 }
 
-/** Refuses with 429 once `limit` hits happened in the window, otherwise counts this one. */
 export async function limit(db, bucket, max, windowSeconds) {
   if ((await recentHits(db, bucket, windowSeconds)) >= max) throw new HttpError(429, "Çok fazla deneme. Lütfen biraz sonra tekrar deneyin.");
   await addHit(db, bucket);
 }
-
-// ---------------------------------------------------------------- crypto helpers
 
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -157,7 +132,6 @@ function sameBytes(a, b) {
   return diff === 0;
 }
 
-/** Checks a password against "pbkdf2-sha256$<iterations>$<salt b64>$<hash b64>" (written by the panel). */
 export async function verifyPassword(password, stored) {
   const [prefix, iter, salt, hash] = String(stored ?? "").split("$");
   const iterations = Number(iter);
@@ -175,8 +149,6 @@ async function hmac(secret, data) {
 export function randomKey(bytes = 18) {
   return b64url(crypto.getRandomValues(new Uint8Array(bytes)));
 }
-
-// ---------------------------------------------------------------- admin session
 
 function cookieValue(request, name) {
   for (const part of (request.headers.get("Cookie") ?? "").split(";")) {
@@ -201,7 +173,6 @@ async function sessionCookie(env) {
 
 const CLEAR_COOKIE = `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
 
-/** Changes from the admin screen must come from this site (the cookie is SameSite=Strict as well). */
 function sameOrigin(request) {
   const origin = request.headers.get("Origin");
   return origin !== null && origin === new URL(request.url).origin;
@@ -221,8 +192,6 @@ async function login(request, env) {
   return json(200, { ok: true }, { "Set-Cookie": await sessionCookie(env) });
 }
 
-// ---------------------------------------------------------------- admin page
-
 function adminPage(html) {
   const nonce = randomKey(16);
   return new Response(html.replaceAll("{{NONCE}}", nonce), {
@@ -237,14 +206,11 @@ function adminPage(html) {
   });
 }
 
-// ---------------------------------------------------------------- personal data (KVKK / GDPR)
-
 const DAY_MS = 86_400_000;
 const MIN_QUERY = 3;
 const MAX_ERASE = 500;
 const RATE_ROWS_DAYS = 1;
 
-/** Retention and the request deadline, from the settings the factory writes into the Worker (src/lib/client/privacy.ts). */
 export function privacySettings(env) {
   const days = (name, fallback) => {
     const n = Number(env[name]);
@@ -261,17 +227,12 @@ export function privacySettings(env) {
   };
 }
 
-/** The ISO time before which a record of this kind is past its retention. */
 export const cutoffIso = (days, now = Date.now()) => new Date(now - days * DAY_MS).toISOString();
 
 async function logPrivacy(env, action, count) {
   await env.DB.prepare("INSERT INTO privacy_log (action, count, at) VALUES (?, ?, ?)").bind(action, count, nowIso()).run();
 }
 
-/**
- * The daily clean-up: every part deletes its records past their retention, rate-limit rows go after a day. Only the
- * number of deleted records is logged, never who they were about.
- */
 export async function purge(env, parts, now = Date.now()) {
   if (!env.DB) return 0;
   const settings = privacySettings(env);
@@ -282,7 +243,6 @@ export async function purge(env, parts, now = Date.now()) {
   return deleted;
 }
 
-/** Admin: a person's records across the parts (find, download, delete), so a request is answered in minutes. */
 function privacyRoutes(parts) {
   const holders = parts.filter((p) => p.personal);
   const query = (request) => {
@@ -341,14 +301,6 @@ function privacyRoutes(parts) {
   ];
 }
 
-// ---------------------------------------------------------------- the app
-
-/**
- * Builds the Worker from the parts a site uses. A part is { id, routes: [{ method, path: RegExp, admin?, handle }],
- * personal? }; admin routes need the sign-in cookie, and their changes must come from this site. A part that keeps
- * personal data gives `personal: { find(env, q), erase(env, ids), purge(env, settings, now) }`, used by the admin's
- * data-request tools and the daily clean-up. Everything that is not an API route is the built site (ASSETS).
- */
 export function createApp({ adminHtml, parts }) {
   const routes = [...parts.flatMap((p) => p.routes), ...privacyRoutes(parts)];
   const partIds = parts.map((p) => p.id);
@@ -371,7 +323,6 @@ export function createApp({ adminHtml, parts }) {
             parts: partIds,
             personal: parts.some((x) => x.personal),
             configured: Boolean(env.ADMIN_PASSWORD_HASH),
-            // Where the admin screen starts (the client's market); the screen's own switch can change the language.
             lang: env.ARKE_ADMIN_LANG === "en" ? "en" : "tr",
             locale: typeof env.ARKE_LOCALE === "string" ? env.ARKE_LOCALE : "tr-TR",
           });
@@ -392,7 +343,6 @@ export function createApp({ adminHtml, parts }) {
         return json(500, { error: localize(request, "Beklenmeyen bir hata oluştu.") });
       }
     },
-    /** The daily trigger (wrangler triggers.crons): personal data past its retention is deleted. */
     async scheduled(_event, env, ctx) {
       const work = purge(env, parts).catch((e) => console.error("purge failed", e?.message ?? e));
       if (ctx?.waitUntil) ctx.waitUntil(work);

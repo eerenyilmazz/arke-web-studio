@@ -16,7 +16,6 @@ function bareRepo(): { dir: string; url: string } {
   return { dir, url: `file://${dir}` };
 }
 
-/** A client folder as the panel makes it, with a site and the files that must never leave this computer. */
 function client(root: string, slug: string, title: string) {
   const dir = path.join(root, slug);
   mkdirSync(path.join(dir, "site"), { recursive: true });
@@ -53,7 +52,6 @@ describe("team sharing through one Git repository", () => {
     expect(files).toEqual([".factory/business.json", "site.config.json", "site/index.html"]);
     expect(git(remote.dir, "log", "-1", "--format=%an", "clients/atlas-dis").trim()).toBe("Deniz");
 
-    // A teammate's panel gets the client, changes the site, and sends it back.
     const got = await syncTeam(yours, remote.url, YOU);
     expect(got.added).toEqual(["atlas-dis"]);
     expect(existsSync(path.join(yours, "atlas-dis", ".factory", "approvals.json"))).toBe(false);
@@ -63,7 +61,7 @@ describe("team sharing through one Git repository", () => {
     const back = await syncTeam(mine, remote.url, ME);
     expect(back.pulled).toEqual(["atlas-dis"]);
     expect(readFileSync(path.join(mine, "atlas-dis", "site", "index.html"), "utf8")).toBe("<h1>Atlas Diş Kliniği</h1>");
-    expect(readFileSync(path.join(mine, "atlas-dis", ".factory", "approvals.json"), "utf8")).toContain("mine"); // untouched
+    expect(readFileSync(path.join(mine, "atlas-dis", ".factory", "approvals.json"), "utf8")).toContain("mine");
     expect((await syncTeam(mine, remote.url, ME)).upToDate).toEqual(["atlas-dis"]);
 
     const status = await teamStatus(mine, remote.url);
@@ -86,7 +84,7 @@ describe("team sharing through one Git repository", () => {
     expect(r.skipped).toEqual([{ slug: "busy-co", reason: "agent işi sürüyor" }]);
     expect(readFileSync(path.join(mine, "mavi-kapi", "site", "index.html"), "utf8")).toBe("<h1>Deniz</h1>");
     expect(git(remote.dir, "show", "clients/mavi-kapi:site/index.html")).toBe("<h1>Ece</h1>");
-    expect(existsSync(path.join(mine, "mavi-kapi", ".git", "rebase-merge"))).toBe(false); // left clean
+    expect(existsSync(path.join(mine, "mavi-kapi", ".git", "rebase-merge"))).toBe(false);
   });
 
   it("keeps a client on this panel only: not sent, not updated, and a team client of that name not brought in", async () => {
@@ -99,7 +97,6 @@ describe("team sharing through one Git repository", () => {
     expect(first).toMatchObject({ pushed: ["ortak-co"], localOnly: ["gizli-co"] });
     expect(await remoteClients(remote.url, { cwd: mine })).toEqual(["ortak-co"]);
 
-    // A teammate shares a client this panel keeps out; it is not brought in.
     client(yours, "ekip-co", "Ekip");
     await syncTeam(yours, remote.url, YOU);
     const second = await syncTeam(mine, remote.url, ME, { localOnly: ["gizli-co", "ekip-co"] });
@@ -112,7 +109,6 @@ describe("team sharing through one Git repository", () => {
 });
 
 describe("updating Arke Web Studio from the panel", () => {
-  /** An "upstream" repository with a newer version, and an install cloned from it one version behind. */
   function installBehind() {
     const upstream = tmp("arke-up-");
     git(upstream, "init", "--quiet", "-b", "main");
@@ -142,7 +138,6 @@ describe("updating Arke Web Studio from the panel", () => {
     await expect(applyUpdate(install)).rejects.toThrow(/kaydedilmemiş değişiklikler/);
     git(install, "checkout", "--", "package.json");
     const calls: string[] = [];
-    // git runs for real; npm is stood in for (no packages to install in a test).
     const { run } = await import("../src/lib/core/exec.js");
     const runner = async (cmd: string, args: readonly string[], o: Parameters<typeof run>[2]) => {
       calls.push(`${cmd} ${args.join(" ")}`);
@@ -162,7 +157,6 @@ describe("updating Arke Web Studio from the panel", () => {
   it("keeps ArkeLab's blocks and MCP server through an update that changes the same files", async () => {
     resetUpdateProgress();
     const { upstream, install } = installBehind();
-    // The factory's agent files, committed upstream and pulled into the install (one version behind again).
     writeFileSync(path.join(upstream, "AGENTS.md"), "# Agents\n\nOld rules.\n");
     writeFileSync(path.join(upstream, ".mcp.json"), JSON.stringify({ mcpServers: { "arke-web": { command: "node", args: ["dist/server.js"] } } }));
     git(upstream, "add", "-A");
@@ -172,7 +166,6 @@ describe("updating Arke Web Studio from the panel", () => {
     writeFileSync(path.join(upstream, "package.json"), JSON.stringify({ name: "arke-web-studio", version: "1.2.0" }));
     git(upstream, "commit", "--quiet", "-am", "1.2.0");
 
-    // ArkeLab injects its blocks and its server; the operator also has an untracked note (never a problem).
     const block = "<!-- arkelab:context:start -->\nRead arkelab-context.md.\n<!-- arkelab:context:end -->";
     writeFileSync(path.join(install, "AGENTS.md"), `# Agents\n\nOld rules.\n\n${block}\n`);
     writeFileSync(
@@ -200,7 +193,6 @@ describe("updating Arke Web Studio from the panel", () => {
     expect(readFileSync(path.join(install, "AGENTS.md"), "utf8")).toBe(`# Agents\n\nNew rules.\n\n${block}\n`);
     expect(JSON.parse(readFileSync(path.join(install, ".mcp.json"), "utf8")).mcpServers.arkelab).toEqual({ command: "node", args: ["arkelab-agent/mcp.cjs"] });
     expect(git(install, "log", "-1", "--format=%s").trim()).toBe("1.2.0");
-    // Still only ArkeLab's additions, so the next update will keep them too.
     expect((await checkForUpdate(install, { fetch: false })).kept).toEqual([".mcp.json", "AGENTS.md"]);
   });
 

@@ -11,10 +11,6 @@ import Process from "./Process.astro";
 import Services from "./Services.astro";
 import Testimonials from "./Testimonials.astro";
 
-/**
- * Section name (from site.config.json) → component. A new section is a new component plus one line here.
- * null = known to the schema but not built in this template version (skipped with a build warning).
- */
 export const SECTIONS: Readonly<Record<SectionId, typeof Hero | null>> = {
   hero: Hero,
   intro: Intro,

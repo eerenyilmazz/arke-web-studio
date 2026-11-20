@@ -3,18 +3,6 @@ import path from "node:path";
 import { run as realRun, type RunOptions, type RunResult } from "../lib/core/exec.js";
 import { findToolAddition, reapplyToolAddition, type ToolAddition } from "./tool-additions.js";
 
-/**
- * Updating Arke Web Studio from the panel. Two kinds of install:
- *
- *   git  installed with `git clone` (scripts/install.sh): the panel checks the remote and, on request, runs
- *        git pull --ff-only → npm ci → npm run build. Local changes stop it (nothing is overwritten); a bad update
- *        is undone with `git reset --hard <previous commit>`, which the log shows. The one exception is what agent
- *        tools such as ArkeLab add to AGENTS.md, CLAUDE.md and .mcp.json (see tool-additions.ts): those are set
- *        aside before the pull and put back on the new files.
- *   zip  installed from a release zip: the panel shows the version and the `arke-update <zip>` command.
- *
- * The new code runs after the panel is restarted. Only one update runs at a time, never during an agent job.
- */
 export type Runner = (command: string, args: readonly string[], options: RunOptions) => Promise<RunResult>;
 
 export interface UpdateStatus {
@@ -23,7 +11,6 @@ export interface UpdateStatus {
   readonly latest: string | null;
   readonly behind: number;
   readonly dirty: boolean;
-  /** Files with agent-tool additions that the update keeps (they do not make the install dirty). */
   readonly kept: readonly string[];
   readonly upstream: string | null;
   readonly checkedAt: string;
@@ -45,7 +32,6 @@ const PULL_MS = 120_000;
 const NPM_CI_MS = 600_000;
 const BUILD_MS = 240_000;
 const GIT_MS = 20_000;
-/** Enough for any tracked text file; run() keeps only the tail of longer output. */
 const FILE_OUTPUT_CHARS = 5_000_000;
 
 const version = (root: string): string => {
@@ -60,10 +46,6 @@ async function git(run: Runner, root: string, args: string[], timeoutMs = GIT_MS
   return run("git", args, { cwd: root, timeoutMs, maxOutputChars, env: { GIT_TERMINAL_PROMPT: "0" } });
 }
 
-/**
- * Changed tracked files, split into agent-tool additions (kept by the update) and anything else (which stops it).
- * Only a plain unstaged edit can be an addition; staged, deleted or renamed files always count as other changes.
- */
 async function localChanges(run: Runner, root: string): Promise<{ additions: ToolAddition[]; other: string[] }> {
   const out = (await git(run, root, ["status", "--porcelain", "-z", "--untracked-files=no"], GIT_MS, FILE_OUTPUT_CHARS)).stdout;
   const additions: ToolAddition[] = [];
@@ -73,7 +55,7 @@ async function localChanges(run: Runner, root: string): Promise<{ additions: Too
     const entry = entries[i] ?? "";
     const code = entry.slice(0, 2);
     const file = entry.slice(3);
-    if (code[0] === "R" || code[0] === "C") i++; // the source path follows as its own entry
+    if (code[0] === "R" || code[0] === "C") i++;
     if (code !== " M") {
       other.push(file);
       continue;
@@ -92,7 +74,6 @@ async function localChanges(run: Runner, root: string): Promise<{ additions: Too
   return { additions, other };
 }
 
-/** Where the install stands; `fetch` asks the remote (a network call). */
 export async function checkForUpdate(root: string, opts: { run?: Runner; fetch?: boolean } = {}): Promise<UpdateStatus> {
   const run = opts.run ?? realRun;
   const current = version(root);
@@ -128,7 +109,6 @@ export async function checkForUpdate(root: string, opts: { run?: Runner; fetch?:
   return { ...base, mode: "git", latest, behind, dirty, kept, upstream, message };
 }
 
-/** Puts each addition back on the updated file; if the update stopped, the files are restored exactly as they were. */
 function restoreAdditions(root: string, additions: readonly ToolAddition[], updated: boolean): string[] {
   const problems: string[] = [];
   for (const a of additions) {
@@ -142,7 +122,6 @@ function restoreAdditions(root: string, additions: readonly ToolAddition[], upda
       }
     }
     if (text === null) {
-      // The new file cannot take the addition: keep the new file, and the old one beside it for the operator.
       writeFileSync(`${target}.local`, a.original);
       problems.push(`${a.file} (eski hâli ${a.file}.local dosyasında)`);
       continue;
@@ -156,15 +135,10 @@ let progress: UpdateProgress = { running: false, done: false, error: null, log: 
 
 export const updateProgress = (): UpdateProgress => progress;
 
-/** For tests. */
 export function resetUpdateProgress(): void {
   progress = { running: false, done: false, error: null, log: [], from: null, to: null, previousCommit: null };
 }
 
-/**
- * Runs the update in the background (the panel polls updateProgress). Refuses zip installs, local changes and a
- * second run. Each step must pass before the next; a failed step stops with its output's last lines.
- */
 export async function applyUpdate(root: string, opts: { run?: Runner } = {}): Promise<UpdateProgress> {
   const run = opts.run ?? realRun;
   if (progress.running) throw new Error("Bir güncelleme zaten sürüyor.");

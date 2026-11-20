@@ -6,29 +6,15 @@ import { APP_ENTRY, MIGRATIONS_DIR, readProductRecord, writeProductRecord } from
 import type { ClientPaths } from "../lib/core/paths.js";
 import type { FactoryPart, ProductModule } from "../products/registry.js";
 
-/**
- * Ready-made parts of app sites (Web Stüdyosu, step 3): tested factory code in parts/, copied into a client by this
- * installer, never written by the agent. The agent only places the site-side markup (rules/parts.md).
- *
- *   parts/app/core.js         router, admin sign-in, rate limits      → app/parts/core.js     (every app site)
- *   parts/app/admin.html      the client's admin screen               → app/admin.html        (every app site)
- *   parts/app/<part>.js       one module per part                     → app/parts/<part>.js
- *   parts/migrations/NNNN_*   tables; numbers are global and fixed    → app/migrations/        (added, never changed)
- *   parts/site/arke-parts.js    site side: catalogue and forms          → site/js/arke-parts.js
- *
- * app/worker.js is generated from the parts the kind uses, so a kind ships only its own code.
- */
 export const PARTS_DIR = path.join(FACTORY_ROOT, "parts");
 export const SITE_PARTS_JS = "js/arke-parts.js";
-/** Written into the client by the panel, so the deploy tool knows which secrets the installed parts need. */
 export const ADMIN_PASSWORD_SECRET = "ADMIN_PASSWORD_HASH";
 export const SESSION_SECRET = "SESSION_SECRET";
 export const NOTIFY_WEBHOOK_SECRET = "NOTIFY_WEBHOOK_URL";
-const PBKDF2_ITERATIONS = 100_000; // the most Cloudflare Workers' WebCrypto allows
+const PBKDF2_ITERATIONS = 100_000;
 export const MIN_ADMIN_PASSWORD = 10;
 
 interface PartSpec {
-  /** The part's Worker module (parts/app/<file>), imported by the generated worker.js. */
   readonly module?: { readonly file: string; readonly name: string };
   readonly migrations: readonly string[];
   readonly site: boolean;
@@ -43,7 +29,6 @@ const CORE: PartSpec = {
   optionalSecrets: [],
 };
 
-/** Parts that are ready today; the others (cart, payments, calendar, menu-qr, legal-pages) come in later steps. */
 export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
   admin: CORE,
   catalog: { module: { file: "catalog.js", name: "catalog" }, migrations: ["0002_catalog.sql"], site: true, secrets: [], optionalSecrets: [] },
@@ -59,9 +44,7 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
 export interface InstallResult {
   readonly installed: boolean;
   readonly parts: readonly FactoryPart[];
-  /** Files written or replaced (relative to the client folder). */
   readonly written: readonly string[];
-  /** Factory migrations whose copy in the client differs (left alone: an applied migration is never changed). */
   readonly migrationConflicts: readonly string[];
 }
 
@@ -85,10 +68,6 @@ export function workerSource(specs: readonly PartSpec[]): string {
   ].join("\n");
 }
 
-/**
- * Copies the ready parts a kind uses into the client (idempotent; only changed files are written) and records the
- * secrets they need. Static kinds get nothing. Runs in the panel and before an app publish, never for the agent.
- */
 export function installParts(paths: ClientPaths, module: ProductModule): InstallResult {
   if (module.deploy !== "app") return { installed: false, parts: [], written: [], migrationConflicts: [] };
   const parts = module.parts.filter((p) => READY_PARTS[p]);
@@ -119,7 +98,6 @@ export function installParts(paths: ClientPaths, module: ProductModule): Install
   return { installed: true, parts: ["admin", ...parts.filter((p) => p !== "admin")], written, migrationConflicts: conflicts };
 }
 
-/** True when `text` is exactly the factory's site script: only then may it make requests (to this site's own API). */
 export function isFactorySiteScript(rel: string, text: string): boolean {
   if (rel !== SITE_PARTS_JS) return false;
   const file = path.join(PARTS_DIR, "site", "arke-parts.js");
@@ -128,7 +106,6 @@ export function isFactorySiteScript(rel: string, text: string): boolean {
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-/** The admin password as the Worker checks it (core.js verifyPassword). The password itself is never kept. */
 export function hashAdminPassword(password: string): string {
   if (password.length < MIN_ADMIN_PASSWORD) throw new Error(`Parola en az ${MIN_ADMIN_PASSWORD} karakter olmalı.`);
   if (password.length > 200) throw new Error("Parola en fazla 200 karakter olabilir.");
@@ -137,5 +114,4 @@ export function hashAdminPassword(password: string): string {
   return `pbkdf2-sha256$${PBKDF2_ITERATIONS}$${salt.toString("base64")}$${hash.toString("base64")}`;
 }
 
-/** A fresh random key for signing the admin screen's sign-in cookie. */
 export const newSessionSecret = (): string => randomBytes(48).toString("base64url");

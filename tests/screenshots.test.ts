@@ -54,7 +54,7 @@ describe("signature motion frames", () => {
         const r = await takeSignatureFrames(dist, path.join(dir, "shots"), 1000);
         expect(r?.status).toBe("pass");
         const frames = [1, 2, 3, 4].map((i) => readFileSync(path.join(dir, "shots", `imza-${i}.png`)));
-        expect(frames[0]!.equals(frames[3]!)).toBe(false); // the bar has grown between the first and the last
+        expect(frames[0]!.equals(frames[3]!)).toBe(false);
       } finally {
         process.env.ARKE_SCREENSHOTS = prev.s;
         process.env.ARKE_BROWSER = prev.b;
@@ -78,7 +78,6 @@ describe("screenshot server stays inside dist/", () => {
     const { url, close } = await serveDistForTest(path.join(base, "dist"));
     try {
       expect((await fetch(`${url}/`)).status).toBe(200);
-      // fetch() would normalise "..", so the raw path goes out through node:http, as a local process could send it.
       const { request } = await import("node:http");
       const status = await new Promise<number>((resolve, reject) => {
         const req = request(`${url}/`, { path: "/../dist2/secret.txt" }, (res) => {

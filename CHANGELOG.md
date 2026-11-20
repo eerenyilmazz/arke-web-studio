@@ -2,6 +2,23 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.12: No comments in code
+
+- **All comments removed** from the project's own code (1,831 in 267 files: TypeScript, panel JavaScript, ready-made
+  parts, the portal, templates, the site kit, CSS, HTML, SQL, shell scripts and workflows). They were found with the
+  TypeScript parser, so text inside strings, templates and regular expressions was never touched. Tool directives stay
+  (`@ts-expect-error`); third-party files under `.claude/skills/` are untouched.
+- **The rule from now on:** no comments in code, by people or agents. `AGENTS.md` (hard rules) and `CONTRIBUTING.md`
+  say so, and every agent job's prompt now says to write no comments in the site files (`rules/jobs.md`, so it also
+  reaches Codex).
+- **`rules/site-kit.md`:** the usage of the site kit (`css/base.css`, `js/kit.js`, `js/motion.js`) used to be a comment
+  at the top of each file, which the agent was told to read. It is now a rules file; `rules/custom/build.md` points to
+  it and `AGENTS.md` lists it.
+- `rules/parts.md`: the examples no longer carry `<!-- optional -->` comments; the optional parts are named in the text.
+- The template type generator (`gen-types.mjs`) writes its types without comments, so they do not come back.
+- Lint: an empty `catch {}` is now the way to ignore an error on purpose (the empty-block rule is off); empty default
+  callbacks are `() => undefined`.
+
 ## 2.4.11: Panel screens in smaller files (behaviour unchanged)
 
 The two largest panel screens were split by what they show; the panel looks and works the same.

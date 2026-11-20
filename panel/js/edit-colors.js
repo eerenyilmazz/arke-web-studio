@@ -1,17 +1,14 @@
-// Hızlı Düzenleme → Renkler: the palette by role, with the readability (contrast) check next to the pickers.
 import { PALETTE_TR } from "./brand.js";
 import { api, h, ICON, svg } from "./core.js";
 import { editorShell, submitEdit } from "./edit-core.js";
 import { actionBar } from "./ui-kit.js";
 
-/** The colours as name → #rrggbb: the brand file for custom sites, the config palette for template sites. */
 export async function paletteOf(d) {
   const raw =
     d.template === "custom" ? ((await api("GET", `/api/clients/${d.status.slug}/brand`).catch(() => null))?.brand?.palette ?? {}) : (d.design?.palette ?? {});
   return Object.fromEntries(Object.entries(raw).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(String(v))));
 }
 
-/** WCAG relative luminance and contrast ratio, for the readability check next to the pickers. */
 const luminance = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const v = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -25,11 +22,6 @@ export const contrast = (a, b) => {
 };
 const AA_TEXT = 4.5;
 const AA_LARGE = 3;
-/**
- * Which colour is the page ground, which the text and which the brand colour. Names decide when they say it (background,
- * text, primary…); otherwise the lightest colour is the ground, the one that reads best on it is the text, and the most
- * saturated of the rest is the brand colour.
- */
 function paletteRoles(pal) {
   const keys = Object.keys(pal);
   if (keys.length < 2) return {};

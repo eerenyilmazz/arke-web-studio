@@ -1,16 +1,3 @@
-/**
- * Client questionnaire as data. The questionnaire text, follow-up rounds and the
- * "which answers are still missing" check are all generated from this list, so a
- * question can never exist without saying where its answer goes.
- *
- * targets:
- *   "config:<path>"  -> a field in site.config.json (dot path)
- *   "content:<path>" -> a field in content/<locale>.json
- *   "brief"          -> free notes the agent folds into brief.* (no single field)
- *   "asset"          -> a file the client sends (saved with save_asset)
- *   "record"         -> kept for the business side only (meta / approvals), never rendered
- */
-
 export type Round = 1 | 2 | "later";
 export type Audience = "client" | "internal";
 
@@ -19,7 +6,6 @@ export interface Question {
   readonly round: Round;
   readonly audience: Audience;
   readonly required: boolean;
-  /** Why the build needs it. Shown to the agent, never to the client. */
   readonly why?: string;
   readonly text: string;
   readonly hint?: string;
@@ -29,7 +15,6 @@ export interface Question {
 }
 
 export const QUESTIONS: readonly Question[] = [
-  // ---------- Round 1: the ten-minute form ----------
   {
     id: "business-name",
     round: 1,
@@ -128,7 +113,6 @@ export const QUESTIONS: readonly Question[] = [
     targets: ["config:i18n.locales", "config:i18n.defaultLocale"],
   },
 
-  // ---------- Round 2: only what is still missing ----------
   {
     id: "about",
     round: 2,
@@ -235,7 +219,6 @@ export const QUESTIONS: readonly Question[] = [
     targets: ["record"],
   },
 
-  // ---------- Internal: decided by you, never sent to the client ----------
   {
     id: "hosting",
     round: 1,
@@ -247,7 +230,6 @@ export const QUESTIONS: readonly Question[] = [
     targets: ["config:hosting.model"],
   },
 
-  // ---------- Later: interest only, never affects the build ----------
   ...(
     [
       ["multi-location", "More than one branch/location on the site"],
@@ -274,7 +256,6 @@ export const QUESTIONS: readonly Question[] = [
   ),
 ];
 
-/** Extra round-2 questions for common sectors. Matched by substring of business.industry. */
 export const INDUSTRY_EXTRAS: Readonly<Record<string, readonly string[]>> = {
   restaurant: ["Please share your menu (PDF or text) and say whether you take reservations."],
   cafe: ["Please share your menu and say whether you offer takeaway or delivery."],

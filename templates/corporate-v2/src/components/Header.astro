@@ -8,9 +8,7 @@ const { config, site, t, page } = ctx;
 const logo = config.brand.logo ? site.images.get(config.brand.logo) : null;
 const cta = primaryCta(ctx);
 const links = config.pages.filter((p) => p !== "home").map((p) => ({ id: p, href: ctx.url(p), label: t.nav[p] }));
-// Bold sites open on a dark hero: the header joins it on the home page.
 const family = sectorFamily(config);
-// Bold, food and trades sites open every page on a dark band (home hero or page hero): the header joins it.
 const onHero = config.design.personality === "bold" || family === "food" || family === "trades";
 const external = cta.external ? { target: "_blank", rel: "noopener" } : {};
 const darkMode = config.design.darkMode === "auto";
@@ -56,7 +54,6 @@ const darkMode = config.design.darkMode === "auto";
 </header>
 
 <script>
-  // Light/dark switch: remembers the choice on this device only (no cookie), and cross-fades where supported.
   const STORAGE_KEY = "arke-theme";
   const root = document.documentElement;
   const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
@@ -72,7 +69,7 @@ const darkMode = config.design.darkMode === "auto";
       const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
       if (doc.startViewTransition && !reduce) doc.startViewTransition(apply);
       else apply();
-      try { localStorage.setItem(STORAGE_KEY, next); } catch { /* private mode: the choice lasts for this page only */ }
+      try { localStorage.setItem(STORAGE_KEY, next); } catch { }
     });
   }
 </script>

@@ -4,23 +4,6 @@ import { RESEARCH_FILE } from "../lib/client/client.js";
 import { run as realRun } from "../lib/core/exec.js";
 import type { Runner } from "./updater.js";
 
-/**
- * Team sharing: several people work on the same clients through one private Git repository (the same kind of
- * repository an ArkeLab team uses). Every client already has its own git history (lib/client/versions.ts); sharing
- * pushes that history to the team repository as the branch `clients/<slug>` and pulls teammates' work back.
- *
- * Shared: the site's inputs (config, texts, images, site code), the design plan, research notes, the client's kind
- *         and sales tracking. The app code (app/) is not: each panel installs the factory's own parts.
- * Never shared: approvals and build records (each person approves on their own panel), Cloudflare resources and
- *         deploy records (each person publishes with their own account), secrets (they are not in the client folder).
- *
- * Nothing is merged by guesswork: when two people changed the same client, the sync stops for that client and
- * says so; the other clients still sync. A client with a running agent job is skipped.
- *
- * Every client is shared unless the operator keeps it on this panel only (settings team.localOnly): such a client is
- * neither sent nor updated, and a team client of that name is not brought in. What is already in the team repository
- * stays there (removing it is the team's decision, made in the repository).
- */
 export const TEAM_REMOTE = "team";
 const BRANCH_PREFIX = "clients/";
 export const SHARED_PATHS = [
@@ -37,7 +20,6 @@ export const SHARED_PATHS = [
 const GIT_MS = 30_000;
 const NET_MS = 120_000;
 const SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/;
-/** https://host/path or git@host:path; never something git would read as an option. */
 const REMOTE = /^(?:https:\/\/[A-Za-z0-9.-]+(?::\d+)?\/[A-Za-z0-9._~\/-]+|git@[A-Za-z0-9.-]+:[A-Za-z0-9._~\/-]+|file:\/\/\/[A-Za-z0-9._~\/-]+)$/;
 
 export interface Teammate {
@@ -52,7 +34,6 @@ export interface SyncResult {
   readonly upToDate: string[];
   readonly conflicts: string[];
   readonly skipped: Array<{ slug: string; reason: string }>;
-  /** Kept on this panel only (team.localOnly): not sent, not updated. */
   readonly localOnly: string[];
 }
 
@@ -69,7 +50,6 @@ export interface TeamStatus {
   }>;
 }
 
-/** Valid client folder name (the same rule as the folders the panel creates). */
 export const isClientSlug = (s: string): boolean => SLUG.test(s);
 
 export function validRemote(url: string): string {
@@ -79,7 +59,6 @@ export function validRemote(url: string): string {
   return u;
 }
 
-/** Shows a remote without any password or token someone may have put in it. */
 export const safeRemote = (url: string | null): string | null => (url ? url.replace(/\/\/[^@/]+@/, "//") : null);
 
 function clientSlugs(clientsRoot: string): string[] {
@@ -102,14 +81,12 @@ function gitIn(run: Runner, root: string, me: Teammate) {
   return (args: string[], timeoutMs = GIT_MS) => run("git", [...author(me), ...args], { cwd: root, timeoutMs, env: { GIT_TERMINAL_PROMPT: "0" } });
 }
 
-/** Records the shared files of one client as a commit by this person (nothing to record: no commit). */
 async function commitShared(git: ReturnType<typeof gitIn>, root: string, me: Teammate): Promise<void> {
   if (!existsSync(path.join(root, ".git"))) {
     const init = await git(["init", "--quiet", "-b", "main"]);
     if (init.code !== 0) throw new Error("git init başarısız.");
   }
   const present = SHARED_PATHS.filter((p) => existsSync(path.join(root, p)));
-  // -f: .factory/ files may be ignored in an older client repository; only these two are ever added from it.
   if (present.length) await git(["add", "-A", "-f", "--", ...present]);
   const staged = await git(["diff", "--cached", "--quiet"]);
   if (staged.code !== 0) await git(["commit", "--quiet", "--no-verify", "-m", `Ekip: ${me.name || "değişiklikler"}`]);
@@ -126,7 +103,6 @@ async function count(git: ReturnType<typeof gitIn>, range: string): Promise<numb
   return r.code === 0 ? Number(r.stdout.trim()) || 0 : 0;
 }
 
-/** Remote client branches: the clients the team shares. */
 export async function remoteClients(remote: string, opts: { run?: Runner; cwd: string }): Promise<string[]> {
   const run = opts.run ?? realRun;
   const r = await run("git", ["ls-remote", "--heads", "--", validRemote(remote), `${BRANCH_PREFIX}*`], {
@@ -144,11 +120,6 @@ export async function remoteClients(remote: string, opts: { run?: Runner; cwd: s
     .sort();
 }
 
-/**
- * One sync: for every local client, record its shared files, take teammates' commits (fast-forward or a clean
- * rebase), push; then fetch clients that exist only in the team repository. `busy` names clients to leave alone this
- * time; `localOnly` names clients that are never synced from this panel.
- */
 export async function syncTeam(
   clientsRoot: string,
   remote: string,
@@ -202,7 +173,7 @@ export async function syncTeam(
       }
       const p = await git(["push", "--quiet", TEAM_REMOTE, `HEAD:refs/heads/${branch}`], NET_MS);
       if (p.code !== 0) {
-        out.conflicts.push(slug); // someone pushed in between: the next sync takes their work first
+        out.conflicts.push(slug);
         continue;
       }
       out.pushed.push(slug);
@@ -219,7 +190,6 @@ export async function syncTeam(
       env: { GIT_TERMINAL_PROMPT: "0" },
     });
     if (r.code === 0) {
-      // Work happens on main locally (as in every client repository); the team branch is where it is pushed.
       await gitIn(run, path.join(clientsRoot, slug), me)(["checkout", "--quiet", "-B", "main"]);
       out.added.push(slug);
     } else out.skipped.push({ slug, reason: "indirilemedi" });
@@ -227,7 +197,6 @@ export async function syncTeam(
   return out;
 }
 
-/** Per client: shared or not, commits to send and to take (from the last fetch), who changed it last. */
 export async function teamStatus(clientsRoot: string, remote: string | null, opts: { run?: Runner; localOnly?: readonly string[] } = {}): Promise<TeamStatus> {
   const run = opts.run ?? realRun;
   const keep = new Set(opts.localOnly ?? []);

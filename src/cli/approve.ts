@@ -1,10 +1,3 @@
-/**
- * Human approval: npm run approve -- <slug> <content|visual|production> [note]
- *
- * Runs only in an interactive terminal and asks you to type the slug back, so an agent
- * running shell commands cannot approve on your behalf. The approval pins the current
- * content hash; any later edit to config, text or images invalidates it.
- */
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import { createInterface } from "node:readline/promises";
@@ -34,7 +27,6 @@ async function main(): Promise<void> {
   }
 
   const status = clientStatus(factory, slug);
-  // Throws (nothing approved) if visual/production has no passing, untouched build to pin.
   const pinsNow = (): ApprovalPins[] => kinds.map((k) => approvalPins(k, paths.root, paths.distDir, clientStatus(factory, slug).lastBuild));
   const shown = pinsNow();
   const first = shown[shown.length - 1]!;
@@ -53,7 +45,6 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Re-check: if anything changed while the prompt was open, the person approved something else.
   const now = pinsNow();
   if (now.some((p, i) => p.hash !== shown[i]!.hash || p.distHash !== shown[i]!.distHash)) {
     console.error("Content or build changed while you were reviewing. Nothing approved; run the command again.");

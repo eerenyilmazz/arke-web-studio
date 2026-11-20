@@ -1,10 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { serveFile } from "./static.js";
 
-/**
- * Serves one client's dist/ at the root of a second port, because built sites use root-relative links.
- * Read-only; only answers requests addressed to its own localhost address.
- */
 export class PreviewServer {
   private distDir: string | null = null;
   private readonly server: Server;

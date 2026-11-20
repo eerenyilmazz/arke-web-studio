@@ -1,14 +1,11 @@
-// Client portal: setup card (Settings → Yayın) and the per-client links card (Müşteri Bilgileri).
 import { api, ask, copyButton, guarded, h, isBusy, time, toast } from "./core.js";
 import { PAGE_TR } from "./edit-core.js";
 import { runAgent } from "./jobs.js";
 import { render } from "./router.js";
 
 const LINK_KIND_TR = { intake: "Bilgi formu", review: "Yorum ve onay" };
-/** The page a comment is about, by name: "other" (the portal's "General" choice) or none is "Genel". */
 const commentPage = (id) => (!id || id === "other" ? "Genel" : PAGE_TR[id] || id);
 
-/** Settings card: one-time setup on the operator's Cloudflare account. The secret is never shown. */
 export function portalSettingsCard() {
   const card = h(
     "section",
@@ -43,12 +40,10 @@ export function portalSettingsCard() {
         class: "muted small",
         text: "Müşteriye bir link gönderirsiniz: bilgilerini ve fotoğraflarını bir formdan yollar ya da önizlemeye bakıp yorum yazar ve onaylar. Gelenler 5 dakikada bir panele alınır. Cloudflare'in ücretsiz planında çalışır (günde 1.000 gönderime kadar).",
       }),
-      // replaceChildren() writes false as the text "false"; an empty string adds nothing visible.
       st.configured ? h("p", { class: "small" }, "Adres: ", h("code", { text: st.url }), " · kuruldu: ", time(st.at)) : "",
       h(
         "ol",
         { class: "setup-steps" },
-        // Only before the first install: once the portal works, the token already has the permission.
         st.configured
           ? null
           : h(
@@ -84,7 +79,6 @@ export function portalSettingsCard() {
   return card;
 }
 
-/** Per-client card: links, what the client sent, approval. */
 export function portalCard(d) {
   const slug = d.status.slug;
   const box = h("div", { class: "stack portal-card" }, h("p", { class: "muted small", text: "Yükleniyor…" }));

@@ -7,11 +7,6 @@ import type { ClientPaths } from "../core/paths.js";
 import { safeJoin } from "../core/paths.js";
 import type { CheckResult } from "../checks/quality.js";
 
-/**
- * "custom" sites: the agent designs and writes the whole site (HTML, CSS, JS) for one client into <client>/site/.
- * The factory only lets it write there, through these functions, and checks the result on every build.
- * Images still come in through save_asset (type and SVG checks) and are served from /assets/.
- */
 export const CUSTOM_TEMPLATE = "custom";
 const SITE_DIR = "site";
 const ASSETS_URL_DIR = "assets";
@@ -84,7 +79,6 @@ export function writeSiteFile(paths: ClientPaths, rel: string, content: string):
   return { path: rel, bytes, totalFiles: files.length + (existing ? 0 : 1) };
 }
 
-/** A part of a file around the first match of `around` (the line numbers say where it is). Saves reading whole files. */
 export function readSiteFileAround(
   paths: ClientPaths,
   rel: string,
@@ -99,10 +93,6 @@ export function readSiteFileAround(
   return { path: rel, from: from + 1, to, totalLines: all.length, content: all.slice(from, to).join("\n") };
 }
 
-/**
- * Replaces exact text in one site file: the cheap way to change a few lines without rewriting the file.
- * `oldText` must occur exactly once (or pass all=true to replace every occurrence).
- */
 export function editSiteFile(
   paths: ClientPaths,
   rel: string,
@@ -128,11 +118,6 @@ export function editSiteFile(
   return { path: rel, replaced: all ? count : 1, bytes: r.bytes };
 }
 
-/**
- * A compact map of the site so the agent knows where things are without reading every file: per page its
- * title, h1 and sections (id/class and first heading), per stylesheet its colour and size variables and
- * keyframes, and for every file its size.
- */
 export function siteMap(paths: ClientPaths): string {
   const root = siteDir(paths);
   const { files, totalBytes } = listSiteFiles(paths);
@@ -181,7 +166,6 @@ export function deleteSiteFile(paths: ClientPaths, rel: string): { deleted: stri
   return { deleted: rel };
 }
 
-/** Copies site/ and the client's assets/ into a fresh dist/. */
 export function buildCustomSite(paths: ClientPaths): CheckResult {
   const src = siteDir(paths);
   if (!existsSync(path.join(src, "index.html"))) {
@@ -193,7 +177,6 @@ export function buildCustomSite(paths: ClientPaths): CheckResult {
   }
   rmSync(paths.distDir, { recursive: true, force: true });
   mkdirSync(paths.distDir, { recursive: true });
-  // Design proposals (brand/options/) are for choosing, not for the published site.
   cpSync(src, paths.distDir, {
     recursive: true,
     dereference: false,
@@ -203,9 +186,6 @@ export function buildCustomSite(paths: ClientPaths): CheckResult {
   return { name: "Custom site build", status: "pass", detail: `${listSiteFiles(paths).files.length} file(s) from site/ plus assets/` };
 }
 
-// ---------------------------------------------------------------- checks on the written code
-
-/** Hosts a custom site may load from: Google Fonts stylesheets and font files only. */
 const ALLOWED_STYLE_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 interface Rule {
@@ -259,7 +239,6 @@ function inlineScripts(html: string): string {
   return [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1] ?? "").join("\n");
 }
 
-/** Internal links (href/src starting with "/") must point at a file that exists in dist/. */
 function brokenLinks(distDir: string, rel: string, html: string): string[] {
   const out: string[] = [];
   for (const m of html.matchAll(/\b(?:href|src)\s*=\s*["'](\/[^"'#?]*)["']/gi)) {
@@ -270,8 +249,6 @@ function brokenLinks(distDir: string, rel: string, html: string): string[] {
   return out;
 }
 
-/** Form posts may only go to the factory's form service (ARKE_FORM_ACTION). */
-/** App sites' own inbox endpoint (parts/app/inbox.js), used by <form data-arke-inquiry> through js/arke-parts.js. */
 export const APP_INBOX_ACTION = "/api/inbox";
 
 function formProblems(rel: string, html: string, formAction: string | null, appSite: boolean): string[] {
@@ -287,14 +264,9 @@ function formProblems(rel: string, html: string, formAction: string | null, appS
   return out;
 }
 
-/**
- * Safety problems of one file on its own (everything except links between files and the 404 page). Used by the
- * build and right when a file is written, so the agent fixes a problem at once instead of after a full build.
- */
 export function fileProblems(rel: string, text: string, formAction: string | null, appSite = false): string[] {
   const problems: string[] = [];
   const ext = path.extname(rel).toLowerCase();
-  // The factory's own site script talks to the site's own API; only an exact copy is exempt.
   if (appSite && isFactorySiteScript(rel, text)) return problems;
   if (ext === ".html") {
     const markup = stripScripts(text);
@@ -336,15 +308,7 @@ export function checkCustomCode(distDir: string, formAction: string | null, appS
   ];
 }
 
-// ---------------------------------------------------------------- brand identity (required for custom sites)
-
-/**
- * Every custom site starts from a brand identity the agent designs first: site/brand/brand.json and
- * site/brand/logo.svg. The build checks that it exists, is complete, and that the site really uses it
- * (logo shown, brand colours in the CSS, each signature animation present in the code).
- */
 export const BRAND_FILE = "brand/brand.json";
-/** Three brand proposals the operator chooses from: brand/options/{a,b,c}.json and {a,b,c}-logo.svg. */
 export const OPTIONS_DIR = "brand/options";
 export const OPTION_IDS = ["a", "b", "c"] as const;
 
@@ -355,7 +319,6 @@ export interface BrandOption {
   readonly logoSvg: string | null;
 }
 
-/** The proposals written so far, each checked like a real brand.json. */
 export function readBrandOptions(paths: ClientPaths): BrandOption[] {
   const out: BrandOption[] = [];
   for (const id of OPTION_IDS) {
@@ -392,7 +355,6 @@ interface Brand {
   readonly visualLanguage: string;
   readonly animations: readonly BrandAnimation[];
   readonly voice: string;
-  /** Brand board (Marka Atölyesi) fields: slogan, signature motion with its own demo, type specimen. */
   readonly tagline?: string;
   readonly signature?: { readonly id?: string; readonly name?: string; readonly idea?: string; readonly file?: string };
   readonly typeSample?: string;
@@ -401,30 +363,17 @@ interface Brand {
 
 export const SIGNATURE_FILE = "brand/signature.html";
 
-/**
- * The signature demo may load the motion kit (<script src="/js/motion.js">). Where it is shown on its own (the
- * panel's sandboxed frame allows no script files), the kit is put inline in its place.
- */
 export function inlineMotionKit(html: string): string {
   const kit = path.join(FACTORY_ROOT, "rules", "site-kit", "motion.js");
   if (!existsSync(kit)) return html;
   const code = readFileSync(kit, "utf8").replace(/<\/script/gi, "<\\/script");
   return html.replace(/<script\b[^>]*\bsrc=["'](?:\.\.\/|\/)?js\/motion\.js["'][^>]*>\s*<\/script>/gi, () => `<script>${code}</script>`);
 }
-/** The factory's brand-neutral base stylesheet, copied into every custom site so the agent does not write it. */
 export const BASE_CSS = "css/base.css";
 
-/** The factory's small script for the theme toggle and the phone menu (rules/site-kit/kit.js). */
 export const KIT_JS = "js/kit.js";
-/** The first line of the factory's base stylesheet: a file starting with it is the factory's to update. */
 const KIT_MARKER = "Arke Web Studio base layer";
 
-/**
- * Copies the factory's parts into a custom site: css/base.css and js/kit.js. Both are factory-owned (the agent must
- * not rewrite them), so a newer factory version replaces them; a base.css without the factory's header (written by
- * hand) is left alone. Returns whether anything was written.
- */
-/** The factory's motion kit (rules/site-kit/motion.js), copied like kit.js. */
 export const MOTION_JS = "js/motion.js";
 
 export function ensureBaseKit(paths: ClientPaths, kitFile: string): boolean {
@@ -448,10 +397,8 @@ export function ensureBaseKit(paths: ClientPaths, kitFile: string): boolean {
   }
   return wrote;
 }
-/** Written by the panel when a site starts from a library design: the source client's facts (see panel/library.ts). */
 export const LIBRARY_SOURCE_FILE = "library-source.json";
 
-/** A site started from a library design must not keep the source client's name, phone, e-mail or address. */
 export function checkLibraryLeftovers(distDir: string, factoryDir: string): CheckResult[] {
   const f = path.join(factoryDir, LIBRARY_SOURCE_FILE);
   if (!existsSync(f)) return [];
@@ -480,7 +427,6 @@ export function checkLibraryLeftovers(distDir: string, factoryDir: string): Chec
   ];
 }
 
-/** Brand board completeness. Warnings only, so sites made before the board existed keep building. */
 export function brandBoardProblems(raw: unknown, siteRoot: string): string[] {
   const b = (raw ?? {}) as Brand;
   const text = (v: unknown, min: number) => typeof v === "string" && v.trim().length >= min;
@@ -496,18 +442,14 @@ export function brandBoardProblems(raw: unknown, siteRoot: string): string[] {
 const MAX_BOARD_FILE = 120_000;
 
 export interface BrandBoard {
-  /** "custom": the brand the agent designed (brand.json). "template": palette and fonts from the config only. */
   readonly source: "custom" | "template";
   readonly brand: Brand | null;
   readonly logoSvg: string | null;
   readonly signatureHtml: string | null;
-  /** The client's own logo (uploaded file), when there is one. */
   readonly clientLogo?: string | null;
-  /** What is missing for a complete board (custom sites only). */
   readonly missing: string[];
 }
 
-/** Everything the panel's brand board (Marka Atölyesi) shows. Read-only. */
 const LOGO_MIME: Readonly<Record<string, string>> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -516,7 +458,6 @@ const LOGO_MIME: Readonly<Record<string, string>> = {
   ".svg": "image/svg+xml",
 };
 
-/** The client's own logo file as a data URI for the panel (shown as an image, never run). */
 function clientLogoDataUri(paths: ClientPaths, clientLogo: string | null): string | null {
   if (!clientLogo) return null;
   const file = safeJoin(paths.root, clientLogo);
@@ -545,15 +486,10 @@ export function readBrandBoard(paths: ClientPaths, template: string, clientLogo:
   return { source: "custom", brand, logoSvg: read(LOGO_FILE), signatureHtml: sig === null ? null : inlineMotionKit(sig), clientLogo: own, missing };
 }
 
-/** Drawn graphics on the home page besides the logo: one with a purpose is enough (no filler decoration). */
 const MIN_HOME_SVGS = 1;
 const MIN_LAYOUT_WIDTH_PX = 1100;
 const REM_PX = 16;
 
-/**
- * "Signature design" (rules/custom/brand.md): the brand must be visible on the pages, not only in brand.json.
- * Cheap, structural signals only; a warning, so existing sites keep building.
- */
 export function designDepth(distDir: string, code: string, brand: Brand): CheckResult {
   const homeFile = path.join(distDir, "index.html");
   const home = existsSync(homeFile) ? readFileSync(homeFile, "utf8") : "";
@@ -562,12 +498,10 @@ export function designDepth(distDir: string, code: string, brand: Brand): CheckR
   const out: string[] = [];
   const sig = brand.signature?.id;
   if (sig && !firstBlock.includes(sig)) out.push(`the signature motion "${sig}" is not in the home page's first section (the hero)`);
-  // No minimum number of sections: a count only produced filler. Each section must earn its place (rules).
   const sections = (main.match(/<section\b/gi) ?? []).length;
   const svgs = (home.match(/<svg\b/gi) ?? []).length + (home.match(/<img[^>]+\.svg/gi) ?? []).length;
   if (svgs < MIN_HOME_SVGS + 1)
     out.push("home page has no drawn graphic besides the logo: draw the product, the craft or the place in the brand's visual language");
-  // Container widths: max-width declarations (not media queries) and width-like custom properties (--wrap: 76rem).
   const css = code.replace(/@media[^{]*/gi, "");
   const px = (m: RegExpMatchArray) => Number(m[1]) * (m[2]!.toLowerCase() === "rem" ? REM_PX : 1);
   const widths = [
@@ -605,10 +539,8 @@ export function brandProblems(raw: unknown): string[] {
   return out;
 }
 
-/** Brand identity present, complete, and used by the site. */
 export function checkBrand(distDir: string, clientLogo: string | null = null): CheckResult[] {
   const brandPath = path.join(distDir, BRAND_FILE);
-  // The client's own logo (config brand.logo, e.g. "assets/logo.png") is used as it is; then no drawn logo is needed.
   const ownLogo = clientLogo && existsSync(path.join(distDir, clientLogo)) ? clientLogo : null;
   if (!existsSync(brandPath) || (!ownLogo && !existsSync(path.join(distDir, LOGO_FILE)))) {
     return [
@@ -629,13 +561,11 @@ export function checkBrand(distDir: string, clientLogo: string | null = null): C
   if (problems.length > 0) return [{ name: "Brand identity", status: "fail", detail: `site/${BRAND_FILE} incomplete: ${problems.join("; ")}` }];
 
   const code = readdirSync(distDir, { recursive: true, withFileTypes: true })
-    // The site's own pages and code only: assets/ and brand/ (board files, signature demo) do not count as usage.
     .filter((e) => e.isFile() && /\.(html|css|js)$/.test(e.name) && !/^(assets|brand)[\\/]/.test(path.relative(distDir, path.join(e.parentPath, e.name))))
     .map((e) => readFileSync(path.join(e.parentPath, e.name), "utf8"))
     .join("\n");
   const lower = code.toLowerCase();
   const usage: string[] = [];
-  // With a client logo, only that file counts: a drawn logo (brand/logo.svg or an inline "logo" SVG) must not replace it.
   const logoUsed = ownLogo !== null ? code.includes(`/${ownLogo}`) : /brand\/logo\.svg/.test(code) || /<svg[^>]*class=["'][^"']*logo/i.test(code);
   if (!logoUsed)
     usage.push(

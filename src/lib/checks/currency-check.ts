@@ -2,10 +2,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { CheckResult } from "./quality.js";
 
-/** Money signs that may stand before or after an amount, per currency code. */
 const SIGNS: Readonly<Record<string, readonly string[]>> = { TRY: ["₺", "TL"], GBP: ["£"], EUR: ["€"], USD: ["$"] };
 
-/** Visible text of a page: scripts, styles, code samples and tags removed. */
 function visibleText(html: string): string {
   return html
     .replace(/<(script|style|code|pre)\b[\s\S]*?<\/\1>/gi, " ")
@@ -13,10 +11,6 @@ function visibleText(html: string): string {
     .replace(/&nbsp;/g, " ");
 }
 
-/**
- * Prices are shown in the client's currency on every page and in every language (a translation once turned
- * "₺100.000" into "£100,000"). An amount with another currency's sign fails the build.
- */
 export function checkCurrency(distDir: string, currency: string): CheckResult {
   const name = "Prices in the client's currency";
   const own = SIGNS[currency];

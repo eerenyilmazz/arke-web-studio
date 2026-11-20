@@ -1,12 +1,9 @@
-// Teklif tab: the proposal sheet, with the work and monthly reports (reports.js) one click away.
 import { docLocale, translateDoc } from "./i18n.js";
 import { addonLabel } from "./addons.js";
 import { CURRENCY_SIGNS } from "./business.js";
 import { api, h, LANG_NAMES, nameLang, printDoc, state } from "./core.js";
 import { PAGE_TR } from "./edit.js";
 import { docLangOf, monthlyReport, workReport } from "./reports.js";
-
-// ---------------------------------------------------------------- Teklif (proposal), printable
 
 export const FEATURE_TR = [
   "Markaya özel tasarım: logo kullanımı ya da yeni logo, renkler, yazı tipleri ve imza hareketi",
@@ -17,10 +14,6 @@ export const FEATURE_TR = [
   "Yayına alma ve SSL (https)",
 ];
 
-/**
- * The base scope for this client. With extras recorded, the two lines extras can take away follow them
- * (one theme without the theme extra; phone-only contact without WhatsApp); without a record, the old list.
- */
 export function featuresFor(addons) {
   if (!addons) return FEATURE_TR;
   const has = (id) => addons.some((a) => a.id === id);
@@ -33,7 +26,6 @@ export function featuresFor(addons) {
   );
 }
 
-/** Teklif tab: the proposal, or the work report ("ne istendi, ne yapıldı"), both printable. */
 export async function tabProposal(body, d) {
   const which = state.docView?.[d.status.slug] || "teklif";
   const switcher = h(
@@ -99,7 +91,6 @@ async function proposalSheet(body, d, switcher, docLang = docLangOf(d)) {
     api("GET", "/api/settings").catch(() => ({ sender: {} })),
     api("GET", `/api/clients/${slug}/brand`).catch(() => null),
   ]);
-  // The sender falls back to the profile name until the proposal's own fields are filled in.
   const s = { ...(settings.sender || {}) };
   if (!s.name) s.name = settings.profile?.studio || settings.profile?.name || "";
   const b = d.businessTracking || {};
@@ -112,7 +103,6 @@ async function proposalSheet(body, d, switcher, docLang = docLangOf(d)) {
   const extraName = (a) => (a.id === "language" && a.value ? `${addonLabel(a.id)} (${LANG_NAMES[a.value] || a.value})` : addonLabel(a.id));
   const palette = Object.entries(brand?.brand?.palette || d.design?.palette || {}).filter(([, v]) => /^#[0-9a-f]{6}$/i.test(String(v)));
   const logo = brand?.clientLogo || (brand?.logoSvg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(brand.logoSvg)}` : null);
-  // Editable on screen before printing (not saved): The operator adjusts wording per client.
   const editable = (tag, text, cls = "") => h(tag, { class: cls, contenteditable: "true", spellcheck: "true", text });
   const sheet = h(
     "article",
@@ -162,7 +152,6 @@ async function proposalSheet(body, d, switcher, docLang = docLangOf(d)) {
       h(
         "table",
         {},
-        // With priced extras the total is broken down: the site, each extra, then the total.
         ...(b.price != null && extrasSum > 0
           ? [
               h("tr", {}, h("th", { text: "Site" }), h("td", { text: fmt(b.price) })),

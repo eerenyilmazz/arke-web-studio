@@ -1,4 +1,3 @@
-/** WCAG 2.x contrast ratio between two #RRGGBB colours (1–21). */
 export function contrastRatio(a: string, b: string): number {
   const [la, lb] = [luminance(a), luminance(b)];
   const [hi, lo] = la > lb ? [la, lb] : [lb, la];
@@ -11,6 +10,5 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** WCAG AA thresholds. */
 export const AA_NORMAL_TEXT = 4.5;
 export const AA_LARGE_TEXT = 3;

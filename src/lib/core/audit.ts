@@ -5,12 +5,10 @@ export interface AuditEntry {
   readonly tool: string;
   readonly ok: boolean;
   readonly ms: number;
-  /** Argument names and short scalar values only; long strings and objects are summarised. */
   readonly args: Record<string, unknown>;
   readonly error?: string;
 }
 
-/** One id per server process, so all lines from one agent session can be grouped. */
 export const RUN_ID = `${new Date().toISOString().slice(0, 19).replaceAll(":", "")}-${process.pid}`;
 
 const SECRET_KEY = /token|secret|password|key/i;
@@ -27,7 +25,6 @@ export function summariseArgs(args: Record<string, unknown>): Record<string, unk
   return out;
 }
 
-/** Appends a JSON line to the client's audit log. Never throws: logging must not break a tool. */
 export function audit(logFile: string, entry: AuditEntry): void {
   try {
     if (!existsSync(path.dirname(logFile))) mkdirSync(path.dirname(logFile), { recursive: true });

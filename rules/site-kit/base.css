@@ -1,8 +1,3 @@
-/*
- * Arke Web Studio base layer (provided by the factory; do not rewrite it, link it before css/site.css).
- * Brand-neutral: colours and fonts come from these variables, which css/site.css sets:
- *   --c-bg --c-surface --c-ink --c-muted --c-line --c-accent --c-accent-ink --font-heading --font-body --wrap
- */
 :root { --wrap: 76rem; --gap: clamp(1rem, 3vw, 2rem); --radius: 12px; --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-in-out: cubic-bezier(.65, 0, .35, 1);
   --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1); }
 *, *::before, *::after { box-sizing: border-box; }
@@ -16,7 +11,6 @@ a { color: inherit; text-underline-offset: .18em; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--c-accent, currentColor); outline-offset: 3px; border-radius: 4px; }
 
-/* Layout */
 .wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: var(--gap); }
 .section { padding-block: clamp(2.5rem, 5vw, 4.5rem); }
 .section + .section { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
@@ -25,20 +19,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cluster { display: flex; flex-wrap: wrap; gap: var(--space, .75rem); align-items: center; }
 .full-bleed { width: 100%; }
 
-/* Accessibility */
 .skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: .6rem 1rem; background: var(--c-ink, #111); color: var(--c-bg, #fff); border-radius: 8px; text-decoration: none; transition: top .2s; }
 .skip-link:focus { top: 1rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* Controls (the brand restyles them in site.css) */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .7rem 1.3rem; border-radius: var(--radius); border: 2px solid transparent; background: var(--c-accent, #111); color: var(--c-accent-ink, #fff); font-weight: 700; text-decoration: none; cursor: pointer; transition: transform .14s var(--ease-out), background-color .18s ease, border-color .18s ease; }
 .btn:active { transform: scale(.97); }
 .btn--ghost { background: transparent; color: var(--c-ink, #111); border-color: currentColor; }
 input:not([type="checkbox"]):not([type="radio"]), select, textarea { display: block; width: 100%; min-height: 44px; padding: .65rem .8rem; border: 1px solid var(--c-line, #ccc); border-radius: 10px; background: var(--c-surface, #fff); }
 label { display: grid; gap: .3rem; font-weight: 600; }
 
-/* Factory parts driven by /js/kit.js (markup in rules/custom-site.md) */
-/* Theme toggle: shows the icon of the theme a press switches to. */
 .theme-toggle { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--c-line, currentColor); border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
 .theme-toggle svg { width: 20px; height: 20px; }
 .theme-toggle .icon-sun { display: none; }
@@ -48,7 +38,6 @@ label { display: grid; gap: .3rem; font-weight: 600; }
   :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
   :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
 }
-/* Phone menu: the nav folds into the button below 48rem. */
 .nav-toggle { display: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--c-line, currentColor); border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
 .nav-toggle svg { width: 22px; height: 22px; margin: auto; }
 @media (max-width: 48rem) {
@@ -57,14 +46,10 @@ label { display: grid; gap: .3rem; font-weight: 600; }
   [data-nav][data-nav-open] { display: flex; flex-direction: column; align-items: stretch; position: absolute; inset-inline: 0; top: 100%; z-index: 50; padding: var(--gap); gap: .25rem; background: var(--c-bg, #fff); border-bottom: 1px solid var(--c-line, #ccc); box-shadow: 0 12px 24px rgb(0 0 0 / .12); }
   [data-nav][data-nav-open] a { padding: .75rem .5rem; }
 }
-/* A fixed button (WhatsApp, booking) never covers the end of the page. */
 body:has(.float-btn) { padding-bottom: 5.5rem; }
 .float-btn { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40; }
-/* Decoration stays inside its section: no sideways scroll, no shapes over the next block. */
 .section { position: relative; overflow-x: clip; }
 
-/* Motion kit (js/motion.js): start states, hidden only while scripts run and motion is allowed. A safety
-   animation shows anything the script has not revealed within 3 s, so content never stays hidden. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   [data-reveal]:not(.is-in), [data-split]:not(.is-in) .arke-split { opacity: 0; animation: arke-failsafe 0s 3s forwards; }
   [data-reveal="up"]:not(.is-in), [data-split]:not(.is-in) .arke-split { transform: translateY(1.2rem); }
@@ -78,7 +63,6 @@ body:has(.float-btn) { padding-bottom: 5.5rem; }
 .arke-split { display: inline-block; }
 @keyframes arke-failsafe { to { opacity: 1; transform: none; clip-path: none; } }
 
-/* Motion safety: everything calms down for visitors who ask for less motion. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

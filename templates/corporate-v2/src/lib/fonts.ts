@@ -1,19 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-/*
- * Google Fonts, self-hosted: downloaded at build time into dist/fonts so visitors' browsers never
- * contact Google (no third-party requests, faster first paint). If the download fails the site
- * still builds and falls back to system fonts; the build log says so.
- */
-
 const CSS_API = "https://fonts.googleapis.com/css2";
 const FONT_HOST = /^https:\/\/fonts\.gstatic\.com\//;
-/** A modern browser user agent makes the API return woff2. */
 const WOFF2_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 const REQUEST_TIMEOUT_MS = 10_000;
 const WEIGHT_SETS = ["400;600;700", "400;700", ""] as const;
-/** Font family names are restricted so they are safe inside CSS and URLs. */
 export const SAFE_FONT_NAME = /^[A-Za-z0-9 ]{2,60}$/;
 
 export function fontStack(name: string): string {
@@ -26,7 +18,6 @@ async function fetchText(url: string): Promise<string | null> {
   return res.ok ? res.text() : null;
 }
 
-/** Keeps only the @font-face blocks for the scripts the site's languages need. */
 function filterSubsets(css: string, subsets: ReadonlySet<string>): string {
   return css
     .split(/(?=\/\* [a-z-]+ \*\/)/)
@@ -46,7 +37,6 @@ async function familyCss(name: string, subsets: ReadonlySet<string>): Promise<st
   return null;
 }
 
-/** Writes dist/fonts/fonts.css (+ woff2 files). Returns warnings for the build log. */
 export async function selfHostFonts(outDir: string, families: readonly string[], subsets: ReadonlySet<string>): Promise<string[]> {
   const fontsDir = path.join(outDir, "fonts");
   mkdirSync(fontsDir, { recursive: true });

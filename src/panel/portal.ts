@@ -13,14 +13,6 @@ import { QUESTIONS } from "../schema/questions.js";
 import { localizedQuestion } from "../schema/questions-tr.js";
 import * as tools from "../tools.js";
 
-/**
- * The panel's side of the client portal (portal/worker.js on the operator's Cloudflare account).
- *
- * The portal secret and address are kept in ~/.config/arke-web-studio/portal.json: outside the client folders,
- * where agent jobs are refused reads (AGENT_DENIED_READS covers ~/.config), so no agent can call the portal.
- * Links are created here and pushed to the portal; what clients send is pulled here, saved in the client's
- * folder (files into the inbox, text into .factory/), and then deleted from the portal.
- */
 const LINK_DAYS = 60;
 const PORTAL_NAME = "arke-portal";
 const KV_TITLE = "arke-portal-store";
@@ -30,7 +22,6 @@ const LINKS_FILE = "portal-links.json";
 const INTAKE_FILE = "portal-intake.json";
 const COMMENTS_FILE = "portal-comments.json";
 const APPROVAL_FILE = "portal-approval.json";
-/** 1.15.0 names of the same files, moved to the new names the first time they are read. */
 const OLD_NAMES: Readonly<Record<string, string>> = {
   [INTAKE_FILE]: "portal-inbox.json",
   [COMMENTS_FILE]: "client-feedback.json",
@@ -44,7 +35,6 @@ export interface PortalConfig {
   readonly at: string;
 }
 
-/** Overridable in tests. */
 export const portalPaths = {
   file: () => path.join(process.env.ARKE_PORTAL_CONFIG_DIR ?? userConfigDir(), "portal.json"),
 };
@@ -60,28 +50,18 @@ function writePortal(c: PortalConfig): void {
   writeFileSync(file, JSON.stringify(c, null, 2), { mode: 0o600 });
   try {
     chmodSync(file, 0o600);
-  } catch {
-    /* Windows file systems ignore modes */
-  }
+  } catch {}
 }
 
-/** Whether the portal is set up (never the secret). */
 export function portalStatus(): { configured: boolean; url: string | null; at: string | null } {
   const c = readPortal();
   return { configured: Boolean(c), url: c?.url ?? null, at: c?.at ?? null };
 }
 
-// ---------------------------------------------------------------- setup (wrangler, the operator's managed account)
-
-/** The person's own account (Ayarlar → Hesabım), else the environment variables. */
 function managedCreds(): { token: string; accountId: string } | null {
   return managedCloudflare();
 }
 
-/**
- * Creates (or finds) the KV store, deploys the portal Worker and sets its secret. Safe to run again: it updates
- * the Worker and keeps the store and the secret, so existing links keep working.
- */
 export async function setupPortal(factory: FactoryConfig, log: (t: string) => void): Promise<string> {
   const creds = managedCreds();
   if (!creds) throw new Error("Cloudflare hesabı eklenmemiş. Ayarlar → Hesabım bölümünden ekleyiniz.");
@@ -109,9 +89,7 @@ export async function setupPortal(factory: FactoryConfig, log: (t: string) => vo
           (n) => n.title === KV_TITLE || n.title.endsWith(KV_TITLE),
         );
         if (found) kvId = found.id;
-      } catch {
-        /* not JSON: create below */
-      }
+      } catch {}
     }
     if (!kvId) {
       log("Depolama (KV) oluşturuluyor…");
@@ -149,8 +127,6 @@ export async function setupPortal(factory: FactoryConfig, log: (t: string) => vo
     rmSync(dir, { recursive: true, force: true });
   }
 }
-
-// ---------------------------------------------------------------- talking to the portal
 
 export type PortalFetch = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -195,7 +171,6 @@ const PAGE_LABELS: Readonly<Record<string, Record<string, string>>> = {
 
 const MAX_QUESTIONS = 25;
 
-/** Client questions for the intake form, in the client's language (Turkish or English). */
 function intakeQuestions(lang: string): Array<{ id: string; text: string; hint?: string }> {
   return QUESTIONS.filter((q) => q.audience === "client" && q.round !== "later")
     .slice(0, MAX_QUESTIONS)
@@ -205,7 +180,6 @@ function intakeQuestions(lang: string): Array<{ id: string; text: string; hint?:
     });
 }
 
-/** A new link for this client: the details form, or the preview with comments and approval. */
 export async function createLink(factory: FactoryConfig, slug: string, kind: "intake" | "review", fetcher?: PortalFetch): Promise<PortalLink> {
   const c = readPortal();
   if (!c) throw new Error("Müşteri portalı kurulmadı (Ayarlar → Yayın → Müşteri Portalı).");
@@ -250,8 +224,6 @@ export async function closeLink(factory: FactoryConfig, slug: string, token: str
   );
 }
 
-// ---------------------------------------------------------------- what clients sent
-
 export interface IntakeEntry {
   readonly id: string;
   readonly at: string;
@@ -270,7 +242,6 @@ export interface CommentEntry {
 }
 
 const fdir = (factory: FactoryConfig, slug: string) => clientPaths(factory.clientsRoot, slug).factoryDir;
-/** A portal file of this client; a file still under its 1.15.0 name is renamed first. */
 function portalFile(factory: FactoryConfig, slug: string, name: string): string {
   const file = path.join(fdir(factory, slug), name);
   const old = path.join(fdir(factory, slug), OLD_NAMES[name] ?? name);
@@ -288,7 +259,6 @@ export function portalMessages(factory: FactoryConfig, slug: string) {
   };
 }
 
-/** Marks one entry (an intake used for a job, a comment sent to the agent or done). */
 export function updateEntry(factory: FactoryConfig, slug: string, kind: "intake" | "comment", id: string, patch: Record<string, unknown>): void {
   const file = portalFile(factory, slug, kind === "intake" ? INTAKE_FILE : COMMENTS_FILE);
   const list = readList<{ id: string }>(file);
@@ -301,10 +271,6 @@ export function updateEntry(factory: FactoryConfig, slug: string, kind: "intake"
 
 const SAFE_NAME = /[^\w.-]+/g;
 
-/**
- * Collects everything clients sent since the last time, for every client: files into the client's inbox, text
- * into .factory/, then deletes it from the portal. Items for unknown clients are left alone.
- */
 export async function pullPortal(factory: FactoryConfig, fetcher?: PortalFetch): Promise<{ intake: number; comments: number; approvals: number }> {
   const c = readPortal();
   if (!c) return { intake: 0, comments: 0, approvals: 0 };
@@ -361,7 +327,6 @@ export async function pullPortal(factory: FactoryConfig, fetcher?: PortalFetch):
   return counts;
 }
 
-/** The intake as text for an agent job (answers as "question: answer"); data from the client. */
 export function intakeText(e: IntakeEntry): string {
   const lines = Object.values(e.answers).map((a) => `${a.question}: ${a.answer}`);
   if (e.freeText) lines.push(e.freeText);
@@ -372,7 +337,6 @@ export function intakeText(e: IntakeEntry): string {
 const AUTO_PULL_MS = 5 * 60_000;
 let pulling: Promise<unknown> | null = null;
 
-/** One pull at a time (the timer and the button may meet). */
 export function pullOnce(factory: FactoryConfig, fetcher?: PortalFetch): Promise<{ intake: number; comments: number; approvals: number }> {
   if (pulling) return pulling as Promise<{ intake: number; comments: number; approvals: number }>;
   const p = pullPortal(factory, fetcher).finally(() => {
@@ -382,7 +346,6 @@ export function pullOnce(factory: FactoryConfig, fetcher?: PortalFetch): Promise
   return p;
 }
 
-/** Collects new client messages every 5 minutes while the panel runs (only when the portal is set up). */
 export function startAutoPull(factory: FactoryConfig, log: (t: string) => void): () => void {
   const timer = setInterval(() => {
     if (!readPortal()) return;

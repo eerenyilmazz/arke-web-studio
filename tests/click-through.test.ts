@@ -3,15 +3,6 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { type Browser, type FakePanel, findBrowser, idle, jobDone, KEY, launchBrowser, type Page, startPanel } from "./e2e/harness.js";
 import { tempFactory } from "./helpers.js";
 
-/**
- * Clicks every button, link, tab, option, toggle and select on every panel screen, one at a time on a freshly loaded
- * page, and records what went wrong: script errors, console errors, failed requests (5xx), error toasts, and controls
- * that did nothing at all. Confirmation dialogs are answered both ways (except removals, answered "no").
- * Runs against the real panel with the fake agent in a temporary folder; nothing real is touched.
- *   ARKE_CLICK_OUT=<folder>   keeps click-report.json and a screenshot of each problem
- *   ARKE_CLICK_ONLY=a,b       explores only the screens whose names start with these
- * Slow (every control gets its own page load), so it runs only with ARKE_CLICK=1.
- */
 const OUT = process.env.ARKE_CLICK_OUT;
 const executable = process.env.ARKE_CLICK === "1" ? findBrowser() : null;
 const factory = { ...tempFactory(), defaultTemplate: "custom" };
@@ -35,14 +26,11 @@ const call = async (base: string, method: string, p: string, body: unknown) => {
   return r.json() as Promise<{ slug: string }>;
 };
 
-/** Controls that reach this computer's repository or the internet (updating the panel, Cloudflare, publishing). */
 const NEVER =
   /^(Güncelle|Update|Güncellemeleri Denetle|Check for updates|Yayınla|Canlıya al|Yayından kaldır|Önceki sürüme dön|Şimdi Eşitle|Sync now|Hesabı Kaldır|Bağlantıyı Test Et|Kaydet ve Test Et|Portalı kur|Önizlemeyi Yayınla)$/i;
-/** Dialogs whose "yes" would remove the client under test; they are answered "no" only. */
 const ONLY_CANCEL = /arşiv|sil|kaldır|delete|remove|archive/i;
 const IN_VIEW =
   "#view button:not([disabled]), #view a[href], #view summary, #view label.opt-card, #view label.kind-opt:not(.is-soon), #view .switch-input:not([disabled]), #view select:not([disabled])";
-/** The top bar and the main menu are the same on every screen: explored once, on the home screen. */
 const WITH_SHELL = `${IN_VIEW}, .topbar button, .sidebar a[href]`;
 
 interface Finding {
@@ -77,7 +65,6 @@ async function newTab(base: string): Promise<Tab> {
 }
 
 let loads = 0;
-/** A fresh load of the screen in Turkish (a new query string forces a real reload). */
 async function load(tab: Tab, base: string, hash: string, prep?: Prep) {
   await call(base, "PUT", "/api/settings", { panelLanguage: "tr" });
   await tab.page.evaluate(() => localStorage.clear()).catch(() => undefined);
@@ -99,10 +86,8 @@ async function describe(page: Page, sel: string, i: number): Promise<string> {
   });
 }
 
-/** Only what the person can see and reach (hidden tabs and closed sections are left out). */
 const visible = (page: Page, sel: string) => page.locator(sel).locator("visible=true");
 
-/** A fingerprint of what the person sees, to tell whether a click did anything. */
 const snapshot = (page: Page) =>
   page.evaluate(() =>
     [
@@ -142,7 +127,6 @@ async function clickOne(tab: Tab, base: string, screen: string, hash: string, pr
         await el.click({ timeout: 2500 });
       }
     } catch (e) {
-      // Say what was in the way, then click anyway: the control itself may still work.
       const cover = await el
         .evaluate((node) => {
           const r = node.getBoundingClientRect();
@@ -177,7 +161,7 @@ async function clickOne(tab: Tab, base: string, screen: string, hash: string, pr
     if ((log.errors.length || log.bad.length || (await toast.count())) && OUT)
       await page.screenshot({ path: `${OUT}/${screen}-${i}-${answer}.png` }).catch(() => undefined);
     await idle(base).catch(() => undefined);
-    if (!dialogTitle) return; // no dialog: one pass is enough
+    if (!dialogTitle) return;
   }
 }
 
@@ -242,7 +226,6 @@ async function clickOne(tab: Tab, base: string, screen: string, hash: string, pr
   ];
   const only = (process.env.ARKE_CLICK_ONLY || "").split(",").filter(Boolean);
 
-  // Count each screen's controls once, then click them one per page load, with a few tabs side by side.
   const tasks: Array<{ screen: string; hash: string; prep?: Prep; sel: string; i: number }> = [];
   const counter = await newTab(base);
   for (const [screen, hash, prep] of screens) {
@@ -268,7 +251,5 @@ async function clickOne(tab: Tab, base: string, screen: string, hash: string, pr
     }),
   );
   if (OUT) writeFileSync(`${OUT}/click-report.json`, JSON.stringify(found, null, 2));
-  // Script and console errors, failed requests and native dialogs fail the run. The rest (no visible effect, a click
-  // that had to be forced while the page redrew, error toasts from a job another tab started) is for reading by eye.
   expect(found.filter((f) => /^(script error|console|request failed|native)/.test(f.problem))).toEqual([]);
 });

@@ -18,7 +18,6 @@ export interface BuildRecord {
   readonly at: string;
   readonly passed: boolean;
   readonly failures: string[];
-  /** Hash of dist/ right after this build. Missing in records written before it existed. */
   readonly distHash?: string;
 }
 
@@ -27,7 +26,6 @@ export interface DeployRecord {
   readonly at: string;
   readonly target: "preview" | "production";
   readonly url: string | null;
-  /** Who published (added in 1.18.0; older records have none). */
   readonly by?: string;
 }
 
@@ -53,13 +51,9 @@ export interface ClientStatus {
   readonly lastBuild: BuildRecord | null;
   readonly lastDeploy: DeployRecord | null;
   readonly contentHash: string;
-  /** Research saved by an earlier job (save_research_notes): reuse it instead of searching the web again. */
   readonly researchNotes: { savedAt: string; text: string } | null;
-  /** Where a contact form may post (set by the operator in the panel), or null: then no <form>, only contact buttons. */
   readonly contactForm: { action: string; accessKey?: string } | null;
-  /** New designs: the plan the operator approves before the site is built (rules/custom/plan.md). */
   readonly designPlan: { state: PlanState; next: string | null };
-  /** The personal-data facts the privacy notice states (by market, rules/privacy.md); never invent others. */
   readonly privacy: { law: PrivacyLaw; notice: string; messagesKeptDays: number; requestDays: number; dataRegion: "EU" | "default" };
 }
 
@@ -87,14 +81,12 @@ export function readDraftConfig(paths: ClientPaths): Record<string, unknown> {
   return raw as Record<string, unknown>;
 }
 
-/** Locales listed in the draft config (falls back to the default locale or "en"). */
 export function draftLocales(draft: Record<string, unknown>): string[] {
   const i18n = draft.i18n as { locales?: unknown; defaultLocale?: unknown } | undefined;
   if (Array.isArray(i18n?.locales) && i18n.locales.every((l) => typeof l === "string")) return i18n.locales as string[];
   return [typeof i18n?.defaultLocale === "string" ? i18n.defaultLocale : "en"];
 }
 
-/** Questions whose config targets are still missing, plus required record/content ones not yet confirmed. */
 export function openQuestionsFor(missingPaths: readonly string[], contentMissing: boolean): Question[] {
   return QUESTIONS.filter((q) => {
     if (q.round === "later") return false;
@@ -200,7 +192,6 @@ function privacyFacts(country: string | undefined): ClientStatus["privacy"] {
   };
 }
 
-/** Full validation for build/deploy: throws with every problem listed. */
 export function loadValidClient(factory: FactoryConfig, slug: string): { paths: ClientPaths; config: SiteConfig; content: Record<string, Content> } {
   const paths = openClient(factory, slug);
   const cfg = validateDraft(SiteConfigSchema, readDraftConfig(paths));

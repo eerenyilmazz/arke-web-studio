@@ -6,17 +6,8 @@ import path from "node:path";
 import { promisify } from "node:util";
 import type { CheckResult } from "./quality.js";
 
-/**
- * Phone and desktop screenshots of a built site, so the agent can look at what it made (Read shows images).
- * Uses a browser already on the machine (no download): ARKE_BROWSER, a Linux Chrome/Chromium, or on WSL the
- * Windows Edge/Chrome. Best effort: without a browser the check is skipped and nothing else changes.
- */
 const run = promisify(execFile);
 const TIMEOUT_MS = 45_000;
-/**
- * Headless Chrome will not make a window narrower than about 500px, so the phone shot loads the page in a
- * 390px-wide frame inside a wider window (grey margins around a real phone-width layout).
- */
 const PHONE_WIDTH = 390;
 export const SHOTS = [
   { name: "telefon", width: 520, height: 1700, path: "/__phone__" },
@@ -66,7 +57,6 @@ const TYPES: Readonly<Record<string, string>> = {
   ".txt": "text/plain",
 };
 
-/** A tiny static server for dist/ on a random local port (closed right after). */
 function serve(distDir: string): Promise<Server> {
   const root = path.resolve(distDir);
   const server = createServer((req, res) => {
@@ -76,7 +66,6 @@ function serve(distDir: string): Promise<Server> {
       return;
     }
     let file = path.resolve(root, `.${url}`);
-    // Inside dist/ only: a plain prefix test would also accept a sibling such as dist2/.
     const rel = path.relative(root, file);
     if (rel.startsWith("..") || path.isAbsolute(rel)) {
       res.writeHead(403).end();
@@ -93,7 +82,6 @@ function serve(distDir: string): Promise<Server> {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
-/** The same server for tests: its address and a way to close it. */
 export async function serveDistForTest(distDir: string): Promise<{ url: string; close: () => void }> {
   const server = await serve(distDir);
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => server.close() };
@@ -145,14 +133,9 @@ export async function takeScreenshots(distDir: string, outDir: string): Promise<
     : { name, status: "skip", detail: `The browser (${path.basename(browser.bin)}) did not produce screenshots. Nothing else is affected.` };
 }
 
-/** Moments of the signature motion captured as stills, as a share of its total length (then just after the end). */
 const FRAME_POINTS = [0.05, 0.3, 0.6, 1] as const;
 const FRAME_SIZE = { width: 900, height: 640 } as const;
 
-/**
- * The signature motion as four stills (start, a third, two thirds, end), so the agent can see how it moves:
- * headless Chrome runs the page on virtual time for a set budget, then takes the picture.
- */
 export async function takeSignatureFrames(distDir: string, outDir: string, totalMs: number): Promise<CheckResult | null> {
   const name = "Signature motion frames (look at them in order)";
   if (!existsSync(path.join(distDir, "brand", "signature.html"))) return null;

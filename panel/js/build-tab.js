@@ -1,8 +1,5 @@
-// The build tab and the quality report in plain Turkish (also used on the client page).
 import { h, isBusy, time } from "./core.js";
 import { runAgent, runTask } from "./jobs.js";
-
-// ---------------------------------------------------------------- tab: build
 
 export function tabBuild(body, d) {
   const slug = d.status.slug;
@@ -48,7 +45,6 @@ export function tabBuild(body, d) {
   );
 }
 
-/** Short Turkish names for the open questions (the questions themselves are written for the client, in English). */
 export const MISSING_TR = {
   "business-name": "İşletmenin tam adı",
   services: "Hizmetler / ürünler (3–8 tane, fiyatlarıyla)",
@@ -74,7 +70,6 @@ export const MISSING_TR = {
   approver: "Siteyi kim onaylayacak",
 };
 
-/** Check names from the quality report, in plain Turkish for the panel. */
 export const CHECK_NAMES = [
   [/^Config and content schema/, "Bilgiler eksiksiz"],
   [/^Contrast: body/, "Yazı okunurluğu"],

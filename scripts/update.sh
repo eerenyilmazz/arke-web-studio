@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-# Arke Web Studio: update an install, keeping everything local. Two ways, chosen by what you pass:
-#
-#   bash scripts/update.sh                         # git install (scripts/install.sh): pull the new version from its repository
-#   bash scripts/update.sh <arke-web-studio-X.Y.Z.zip> # zip install: install a release zip over this folder
-#   (optional second argument: the install folder; default: the folder this script is in)
-#
-# Kept as they are: client folders (../arke-clients), the inbox, .claude/settings.local.json, vendor/, graphify-out/,
-# node_modules/ and git history. Your settings and accounts live outside the install (~/.config/arke-web-studio and the
-# clients folder), so no update touches them.
-#   git: refuses to run over local changes; undo with: git reset --hard <previous commit> (printed below).
-#   zip: commits the current state first; undo with: git reset --hard HEAD~1
 set -euo pipefail
 
 ZIP="${1:-}"
@@ -61,7 +50,6 @@ if [[ -d .git ]] && [[ -n "$(git status --porcelain)" ]]; then
   git add -A && git commit -qm "Before update to $TO" && echo "  saved current state (undo with: git reset --hard HEAD~1)"
 fi
 
-# Replace the release files: park what stays local, clear the rest, copy the new release, put the parked files back.
 KEEP="$TMP/keep"
 mkdir -p "$KEEP/templates"
 [[ -f .claude/settings.local.json ]] && cp .claude/settings.local.json "$KEEP/settings.local.json"
@@ -82,7 +70,6 @@ bash scripts/link-skills.sh
 npm ci --no-fund --no-audit
 npm run build >/dev/null
 for t in templates/*/; do [[ -f "$t/package.json" ]] && (cd "$t" && npm ci --no-fund --no-audit); done
-# The end-to-end tests (a few minutes) are left out here; run them with: npm run test:e2e
 ARKE_E2E=off npm test --silent
 
 if [[ -d .git ]]; then git add -A && git commit -qm "Update to $TO" && echo "  committed: Update to $TO"; fi

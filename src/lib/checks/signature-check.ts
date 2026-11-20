@@ -2,11 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { CheckResult } from "./quality.js";
 
-/**
- * The signature motion's demo page (brand/signature.html) must really move: several animated steps (CSS keyframes
- * in use, Web Animations calls or the factory's motion kit), and a still version for visitors who ask for less
- * motion. Required for new designs (those with a design plan); a warning for older sites.
- */
 const MIN_STEPS = 3;
 
 export function countMotionSteps(html: string): number {
@@ -16,7 +11,7 @@ export function countMotionSteps(html: string): number {
   for (const m of css.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)) for (const name of defined) if (m[1]!.includes(name!)) used.add(name!);
   const waapi = (html.match(/\.animate\(/g) ?? []).length;
   const kit = (html.match(/\bdata-(draw|reveal|split|scene|count)\b/g) ?? []).length;
-  const sequence = (html.match(/\bat\s*:\s*\d+/g) ?? []).length; // ArkeMotion.sequence steps
+  const sequence = (html.match(/\bat\s*:\s*\d+/g) ?? []).length;
   return used.size + waapi + kit + sequence;
 }
 

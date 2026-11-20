@@ -9,27 +9,12 @@ import { BRAND_FILE, LIBRARY_SOURCE_FILE, OPTIONS_DIR, isCustom, siteDir } from 
 import { readJsonIfExists, writeJson } from "../lib/core/files.js";
 import { clientPaths, safeJoin } from "../lib/core/paths.js";
 
-/**
- * Design library: a good custom site saved as a starting point for other clients.
- *
- * What is kept: the site's code (layout, sections, CSS, JS, motion) and its brand.json as a reference.
- * What is not: the logo, proposals and the client's uploads. The client's own facts (name, phone, e-mail,
- * address, domain) are recorded as "forbidden" strings: a site started from this design fails the build while
- * any of them is still on its pages (checked from .factory/, which the agent cannot write).
- *
- * Stored next to the client folders (<clientsRoot>/_library), so factory updates keep it.
- */
 const LIBRARY_DIR = "_library";
 const META = "meta.json";
 const PREVIEW = "preview.png";
 const MIN_FORBIDDEN = 4;
 const START_FILE = "start-design.json";
 
-/**
- * Fixed places ("sabit alanlar") of a design: a text in the design that stands for one of the client's facts.
- * When the design is used for a new client, the panel puts the new client's value there itself (no agent);
- * texts whose field is still empty stay and are left to the agent (and the build fails while they remain).
- */
 export const SLOT_FIELDS = {
   name: "İşletme adı",
   phone: "Telefon",
@@ -56,7 +41,6 @@ export const LibraryMetaSchema = z.object({
   sourceSlug: z.string(),
   createdAt: z.string(),
   forbidden: z.array(z.string()).default([]),
-  /** The source client's own facts as saved; fixed-place texts are added to these (removing a place un-forbids only it). */
   baseForbidden: z.array(z.string()).optional(),
   slots: z.array(SlotSchema).max(40).default([]),
 });
@@ -84,7 +68,6 @@ function slugify(name: string): string {
   );
 }
 
-/** The client's own facts that must not survive into another client's site. */
 function forbiddenStrings(draft: Record<string, unknown>): string[] {
   const d = draft as {
     business?: { name?: string };
@@ -100,7 +83,6 @@ function forbiddenStrings(draft: Record<string, unknown>): string[] {
     d.site?.domain,
     d.whatsapp?.number,
     ...Object.values(d.contact ?? {}),
-    // Links and company details are that business's too (a booking page, social accounts, its registered name).
     ...Object.values(d.social ?? {}),
     d.integrations?.bookingUrl,
     d.legal?.companyName,
@@ -109,13 +91,11 @@ function forbiddenStrings(draft: Record<string, unknown>): string[] {
   const out = new Set<string>();
   for (const v of values) {
     if (typeof v !== "string") continue;
-    // Links are matched without https:// and www., the way they also appear in a page's text.
     const t = v
       .trim()
       .replace(/^https?:\/\/(www\.)?/i, "")
       .replace(/\/$/, "");
     if (t.length >= MIN_FORBIDDEN && !/^(google\.|maps\.|yandex\.|goo\.gl)/i.test(t)) out.add(t);
-    // Phone numbers also appear without the +country prefix or spaces.
     if (/^\+\d{8,15}$/.test(t)) out.add(t.slice(-7));
   }
   return [...out];
@@ -129,7 +109,6 @@ type Draft = {
   social?: Record<string, unknown>;
 };
 
-/** A client's value for a fixed place, or null when the client does not have it yet. */
 export function slotValue(draft: Record<string, unknown>, field: SlotField): string | null {
   const d = draft as Draft;
   const v = {
@@ -147,7 +126,6 @@ export function slotValue(draft: Record<string, unknown>, field: SlotField): str
   return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
-/** The source client's facts as fixed places (the operator can edit them later in the library). */
 function autoSlots(draft: Record<string, unknown>): Slot[] {
   const out: Slot[] = [];
   for (const field of SLOT_KEYS) {
@@ -157,17 +135,14 @@ function autoSlots(draft: Record<string, unknown>): Slot[] {
   return out;
 }
 
-/** A library design's folder as ClientPaths (only root is used: site files live in <root>/site). */
 const designPaths = (factory: FactoryConfig, id: string) => ({ root: safeJoin(root(factory), id) }) as ClientPaths;
 
-/** How many times each fixed place's text occurs in the design (0 = the operator typed something that is not there). */
 export function slotCounts(factory: FactoryConfig, id: string): number[] {
   const entry = listLibrary(factory).find((e) => e.id === id);
   if (!entry) throw new Error("Kütüphanede böyle bir tasarım yok.");
   return entry.slots.map((x) => findInSite(designPaths(factory, entry.id), x.text, { html: true }));
 }
 
-/** Name, tags and fixed places of a saved design. Fixed-place texts are also kept as forbidden strings. */
 export function updateLibraryEntry(factory: FactoryConfig, id: string, input: { name?: string; tags?: string[]; slots?: unknown }): LibraryEntry {
   const entry = listLibrary(factory).find((e) => e.id === id);
   if (!entry) throw new Error("Kütüphanede böyle bir tasarım yok.");
@@ -188,8 +163,6 @@ export function updateLibraryEntry(factory: FactoryConfig, id: string, input: { 
   return listLibrary(factory).find((e) => e.id === id)!;
 }
 
-// ---------------------------------------------------------------- start design chosen at "Yeni müşteri"
-
 export function setStartDesign(factory: FactoryConfig, slug: string, id: string): void {
   if (!listLibrary(factory).some((e) => e.id === id)) throw new Error("Kütüphanede böyle bir tasarım yok.");
   writeJson(path.join(clientPaths(factory.clientsRoot, slug).factoryDir, START_FILE), { id });
@@ -200,7 +173,6 @@ export function readStartDesign(factory: FactoryConfig, slug: string): string | 
   return typeof v?.id === "string" && listLibrary(factory).some((e) => e.id === v.id) ? v.id : null;
 }
 
-/** Used once: after the design is applied, later runs must not replace the site again. */
 export function clearStartDesign(factory: FactoryConfig, slug: string): void {
   rmSync(path.join(clientPaths(factory.clientsRoot, slug).factoryDir, START_FILE), { force: true });
 }
@@ -250,7 +222,6 @@ export function saveToLibrary(factory: FactoryConfig, slug: string, input: { nam
   });
   const dest = safeJoin(root(factory), id);
   mkdirSync(dest, { recursive: true });
-  // The logo and the proposals belong to the client; everything else is the design.
   cpSync(src, path.join(dest, "site"), {
     recursive: true,
     filter: (p) => {
@@ -258,14 +229,12 @@ export function saveToLibrary(factory: FactoryConfig, slug: string, input: { nam
       return rel !== "brand/logo.svg" && rel !== OPTIONS_DIR && !rel.startsWith(`${OPTIONS_DIR}/`);
     },
   });
-  // The latest desktop screenshot of the source site, if the build made one, as the card's preview.
   const shot = path.join(paths.factoryDir, "shots", "masaustu.png");
   if (existsSync(shot)) cpSync(shot, path.join(dest, PREVIEW));
   writeJson(path.join(dest, META), meta);
   return meta;
 }
 
-/** The preview image of a design, or null. */
 export function libraryPreview(factory: FactoryConfig, id: string): string | null {
   const entry = listLibrary(factory).find((e) => e.id === id);
   if (!entry) return null;
@@ -287,18 +256,12 @@ export interface FilledSlot {
 
 export interface ApplyResult {
   readonly entry: LibraryEntry;
-  /** Fixed places the panel filled with this client's values. */
   readonly filled: FilledSlot[];
-  /** Fixed places left for the agent (the client has no value yet). */
   readonly missing: string[];
 }
 
 const jsonEscape = (s: string) => JSON.stringify(s).slice(1, -1);
 
-/**
- * Copies a library design into a client's site/ (the caller snapshots first), fills the fixed places with this
- * client's values, and records the source's forbidden strings in .factory/, where the build reads them.
- */
 export function applyLibraryDesign(factory: FactoryConfig, slug: string, id: string): ApplyResult {
   const entry = listLibrary(factory).find((e) => e.id === id);
   if (!entry) throw new Error("Kütüphanede böyle bir tasarım yok.");
@@ -319,10 +282,8 @@ export function applyLibraryDesign(factory: FactoryConfig, slug: string, id: str
     }
     if (to === x.text) continue;
     pairs.push({ from: x.text, to, field: x.field });
-    // Phone numbers also appear without "+" in links (wa.me/905…, tel:905…).
     if (/^\+\d{8,15}$/.test(x.text) && /^\+\d{8,15}$/.test(to)) pairs.push({ from: x.text.slice(1), to: to.slice(1), field: x.field });
   }
-  // Longest first, so "Mono Erkek Kuaförü" is replaced before "Mono".
   pairs.sort((a, b) => b.from.length - a.from.length);
   const counts = new Map<SlotField, number>();
   const add = (field: SlotField, n: number) => counts.set(field, (counts.get(field) ?? 0) + n);
@@ -340,10 +301,7 @@ export function applyLibraryDesign(factory: FactoryConfig, slug: string, id: str
   pairs.forEach((p, i) => add(p.field, (a.counts[i] ?? 0) + (b.counts[i] ?? 0)));
   const filled = [...counts].filter(([, n]) => n > 0).map(([field, count]) => ({ field, label: SLOT_FIELDS[field], count }));
 
-  // A forbidden string that is part of this client's own values (same street, same first word) is not a leftover.
   const own = SLOT_KEYS.map((f) => slotValue(draft, f)).filter((v): v is string => Boolean(v));
-  // The source client's facts as they are today (when it still exists), so designs saved before a fact was
-  // listed here are covered too.
   const sourceNow = (() => {
     try {
       return forbiddenStrings(readDraftConfig(clientPaths(factory.clientsRoot, entry.sourceSlug)));

@@ -1,4 +1,3 @@
-// Hızlı Düzenleme → Sayfalar: the standard pages on and off, one extra page, a blog post.
 import { ask, h, isBusy } from "./core.js";
 import { editorShell, PAGE_TR, submitEdit } from "./edit-core.js";
 import { runAgent } from "./jobs.js";
@@ -12,13 +11,10 @@ const PAGE_DESC = {
   contact: "Adres, harita, saatler ve iletişim butonları.",
 };
 
-// ---------------------------------------------------------------- pages
-
 export function pagesEditor(d, back) {
   const slug = d.status.slug;
   const busy = isBusy();
   const custom = d.template === "custom";
-  // Standard pages first, then any page this site has beyond them (kept unless switched off).
   const ids = [...Object.keys(PAGE_TR), ...d.pages.filter((p) => !(p in PAGE_TR))];
   const diff = h("p", { class: "qe-diff small", "aria-live": "polite" });
   const bar = actionBar({
@@ -70,7 +66,6 @@ export function pagesEditor(d, back) {
   return editorShell({ title: "Sayfalar", note: "Açık sayfalar sitede ve menüde yer alır.", back, body, bar: bar.el });
 }
 
-/** A page outside the five standard ones (Randevu, SSS, Kampanyalar…): designed by the agent in the site's brand. */
 function extraPageForm(slug, busy) {
   const name = h("input", { type: "text", id: "xp-name", maxlength: 40, placeholder: "ör. Sıkça Sorulan Sorular" });
   const purpose = h("textarea", {
@@ -103,7 +98,6 @@ function extraPageForm(slug, busy) {
   );
 }
 
-/** One blog post: the agent writes it in the site's design and keeps a blog index; facts only. */
 function blogForm(slug, busy) {
   const title = h("input", { type: "text", id: "bl-title", maxlength: 100, placeholder: "ör. Sakal bakımı: evde 5 kolay adım" });
   const notes = h("textarea", {

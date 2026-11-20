@@ -1,9 +1,5 @@
 import type { Question } from "./questions.js";
 
-/**
- * Turkish wording of the client questions (questionnaire, portal form). Same ids and meaning as questions.ts;
- * the English text stays the source the agent reads. A question without an entry falls back to English.
- */
 export const QUESTIONS_TR: Readonly<Record<string, { text: string; hint?: string; choices?: readonly string[] }>> = {
   "business-name": { text: "İşletmenizin adı, sitede tam olarak nasıl görünmeli?" },
   services: { text: "Ne iş yapıyorsunuz? Ana hizmetlerinizi (3–8 tane) her biri bir satırda yazın." },
@@ -59,7 +55,6 @@ export const QUESTIONS_TR: Readonly<Record<string, { text: string; hint?: string
   "later-maintenance": { text: "Aylık bakım ve güncellemeler" },
 };
 
-/** A client question in the client's language: Turkish when the site's main language is Turkish, else English. */
 export function localizedQuestion(q: Question, lang: string): { text: string; hint?: string; choices?: readonly string[] } {
   const tr = lang === "tr" ? QUESTIONS_TR[q.id] : undefined;
   return {

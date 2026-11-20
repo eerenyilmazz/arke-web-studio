@@ -1,12 +1,8 @@
-// Design library, fixed places and library controls.
 import { locale } from "./i18n.js";
 import { $, api, ask, guarded, h, ignoreOptional, isBusy, state, toast } from "./core.js";
 import { runAgent } from "./jobs.js";
 import { render } from "./router.js";
 
-// ---------------------------------------------------------------- design library
-
-/** Words of a text, lowercased, Turkish letters folded (for library search and suggestions). */
 export function words(text) {
   return String(text || "")
     .toLowerCase()
@@ -15,7 +11,6 @@ export function words(text) {
     .filter((w) => w.length > 2);
 }
 
-/** How well a saved design fits a client: shared words in sector (counts double), tags, name and concept. */
 export function libraryScore(design, industry) {
   const want = new Set(words(industry));
   if (!want.size) return 0;
@@ -25,7 +20,6 @@ export function libraryScore(design, industry) {
   return score;
 }
 
-/** Library designs for a client, best fit first, with "önerilen" on those that match its sector. */
 export function rankedDesigns(designs, slug, industry) {
   return designs
     .filter((x) => x.sourceSlug !== slug)
@@ -44,7 +38,6 @@ export function swatchRow(palette) {
   );
 }
 
-/** Saved designs, grouped by sector. A design starts a new site faster and keeps the quality of a good one. */
 export async function renderLibrary() {
   if (state.libEdit) {
     const editor = await slotEditor(state.libEdit);
@@ -173,10 +166,6 @@ export async function renderLibrary() {
   );
 }
 
-/**
- * Fixed places of a saved design: texts in the design that stand for a client fact. When the design is used,
- * the panel puts the new client's value there itself; the agent only adapts the rest.
- */
 export async function slotEditor(id) {
   const data = await guarded(() => api("GET", `/api/library/${id}`));
   if (!data) return null;
@@ -281,7 +270,6 @@ export async function slotEditor(id) {
   );
 }
 
-/** Library controls on a custom site: save this design, or start over from a saved one. */
 export function libraryControls(slug, hasSite) {
   const box = h("div", { class: "card stack lib-controls" }, h("h3", { text: "Tasarım kütüphanesi" }));
   const name = h("input", { id: "lib-name", placeholder: "ör. Teknik koyu, kod pencereli", maxlength: 60 });

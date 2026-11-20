@@ -1,4 +1,3 @@
-/* Uzunoğlu Turşuculuk: kitchen-window jars, brine, kraft labels. Brand: brand/brand.json */
 :root {
   --salamura: #2F4A2A;
   --biber: #B3261E;
@@ -41,7 +40,6 @@ p { margin: 0; text-wrap: pretty; }
 .skip:focus { left: 1rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* ---------- header ---------- */
 .site-header { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; min-height: 4.6rem; }
 .logo { width: 11.5rem; height: auto; }
@@ -70,7 +68,6 @@ p { margin: 0; text-wrap: pretty; }
 .mobile-nav { display: none; }
 @media (max-width: 760px) { .mobile-nav { display: flex; gap: .4rem; overflow-x: auto; padding: .5rem clamp(1rem, 4vw, 2.5rem) .8rem; } .mobile-nav a { white-space: nowrap; padding: .45rem .8rem; border-radius: 999px; background: var(--surface); text-decoration: none; font-size: .95rem; } }
 
-/* ---------- hero: the kitchen window ---------- */
 .hero { position: relative; overflow: hidden; }
 .hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: clamp(2rem, 5vw, 4.5rem); padding-block: clamp(2.5rem, 6vw, 5.5rem) clamp(3rem, 7vw, 6rem); }
 .hero h1 { font-size: clamp(3rem, 7.4vw, 6.4rem); font-weight: 800; letter-spacing: -0.035em; }
@@ -91,7 +88,6 @@ p { margin: 0; text-wrap: pretty; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 @media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } .window { max-width: 26rem; margin-inline: auto; width: 100%; } }
 
-/* jar drawing (used in hero and on the shelf) */
 .jar .glass { fill: color-mix(in srgb, #FFFFFF 35%, transparent); stroke: var(--salamura); stroke-width: 3.5; }
 :root[data-theme="dark"] .jar .glass { stroke: #DCE6C4; fill: color-mix(in srgb, #FFFFFF 8%, transparent); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .jar .glass { stroke: #DCE6C4; fill: color-mix(in srgb, #FFFFFF 8%, transparent); } }
@@ -105,7 +101,6 @@ p { margin: 0; text-wrap: pretty; }
 .jar .label-text { font: 700 9px var(--f-body); fill: var(--murekkep); letter-spacing: .06em; }
 .jar .bubble { fill: #FFFFFF; opacity: 0; }
 
-/* jar-fill: brine rises on load, the vegetables float up with it, then the brine sloshes gently */
 .jar-fill .brine-group { transform-box: fill-box; transform-origin: 50% 100%; animation: jar-fill 1.8s cubic-bezier(.3, .7, .2, 1) both, brine-slosh 5s ease-in-out 2s infinite; }
 .jar-fill .veg-group { animation: veg-rise 2s cubic-bezier(.3, .7, .2, 1) both; }
 .jars .jar:nth-child(2) .brine-group, .jars .jar:nth-child(2) .veg-group { animation-delay: .25s, 2.3s; }
@@ -113,13 +108,11 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes jar-fill { from { transform: scaleY(.05); } to { transform: scaleY(1); } }
 @keyframes brine-slosh { 0%, 100% { transform: skewY(0deg); } 50% { transform: skewY(-1.6deg); } }
 @keyframes veg-rise { from { transform: translateY(26px); opacity: 0; } to { transform: none; opacity: 1; } }
-/* brine-bubbles inside the jars (the cursor bubbles are drawn by js/site.js) */
 .brine-bubbles .bubble { animation: bubble-up 3.4s ease-in infinite; }
 .brine-bubbles .bubble:nth-of-type(2) { animation-delay: 1.1s; }
 .brine-bubbles .bubble:nth-of-type(3) { animation-delay: 2.2s; }
 @keyframes bubble-up { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .8; } 100% { transform: translateY(-70px); opacity: 0; } }
 
-/* ---------- label stamps ---------- */
 .stamps { background: var(--kraft); color: var(--murekkep); position: relative; }
 .stamps::before { content: ""; position: absolute; inset: 0; opacity: .25; background-image: radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.2px); background-size: 7px 7px; pointer-events: none; }
 .stamps ul { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; padding-block: 2.6rem; position: relative; }
@@ -133,13 +126,11 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes label-stamp { from { opacity: 0; transform: scale(1.6) rotate(-18deg); } to { opacity: 1; } }
 @media (max-width: 760px) { .stamps ul { grid-template-columns: repeat(2, 1fr); } }
 
-/* ---------- sections ---------- */
 .section { padding-block: clamp(4rem, 9vw, 7rem); }
 .section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; margin-bottom: clamp(2rem, 4vw, 3.2rem); }
 .section-head h2 { font-size: clamp(2.2rem, 5vw, 3.8rem); font-weight: 800; }
 .section-head p { max-width: 30rem; color: var(--muted); }
 
-/* the shelf */
 .shelf { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: clamp(1rem, 3vw, 2.5rem); row-gap: 0; }
 .product { position: relative; padding: 1.4rem .4rem 1.6rem; text-align: center; }
 .shelf .product::after { content: ""; position: absolute; left: -1.5rem; right: -1.5rem; bottom: 0; height: 12px; border-radius: 3px; background: linear-gradient(180deg, var(--wood), color-mix(in srgb, var(--wood) 65%, #000)); box-shadow: 0 10px 18px -10px rgba(0,0,0,.5); }
@@ -148,14 +139,12 @@ p { margin: 0; text-wrap: pretty; }
 .product p { font-size: .92rem; color: var(--muted); margin-top: .35rem; min-height: 3em; }
 .tag { position: absolute; top: 2.4rem; right: 6%; background: var(--kraft); color: var(--murekkep); font-weight: 800; font-size: .95rem; padding: .35rem .7rem .35rem 1.1rem; border-radius: 6px; clip-path: polygon(14% 0, 100% 0, 100% 100%, 14% 100%, 0 50%); transform-origin: 0 50%; transform: rotate(8deg); }
 .tag::before { content: ""; position: absolute; left: 7%; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--bg); transform: translateY(-50%); }
-/* lid-twist: hovering a jar opens its lid and swings the price tag */
 .lid-twist .lid-group { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); }
 .lid-twist:hover .lid-group, .lid-twist:focus-within .lid-group { transform: translateY(-14px) rotate(-16deg); }
 .lid-twist:hover .tag { animation: tag-swing .9s ease; }
 @keyframes tag-swing { 0% { transform: rotate(8deg); } 30% { transform: rotate(-10deg); } 60% { transform: rotate(5deg); } 100% { transform: rotate(8deg); } }
 @media (max-width: 960px) { .shelf { grid-template-columns: repeat(2, 1fr); } }
 
-/* process */
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; position: relative; counter-reset: step; }
 .steps::before { content: ""; position: absolute; left: 4%; right: 4%; top: 1.9rem; height: 4px; border-radius: 4px; background: repeating-linear-gradient(90deg, var(--salamura) 0 12px, transparent 12px 22px); opacity: .5; }
 .steps li { position: relative; counter-increment: step; }
@@ -166,7 +155,6 @@ p { margin: 0; text-wrap: pretty; }
 .steps p { color: var(--muted); margin-top: .4rem; }
 @media (max-width: 860px) { .steps { grid-template-columns: 1fr 1fr; } .steps::before { display: none; } }
 
-/* order band */
 .order { background: var(--salamura); color: var(--kagit); position: relative; overflow: hidden; }
 .order h2 { color: var(--kagit); font-size: clamp(2.4rem, 6vw, 4.6rem); font-weight: 800; max-width: 15ch; }
 .order .wrap { display: grid; grid-template-columns: 1.3fr .7fr; gap: 2rem; align-items: center; }
@@ -178,7 +166,6 @@ p { margin: 0; text-wrap: pretty; }
 .order .free strong { display: block; font-family: var(--f-head); font-size: 2.1rem; line-height: 1; }
 @media (max-width: 860px) { .order .wrap { grid-template-columns: 1fr; } }
 
-/* faq */
 .faq { display: grid; grid-template-columns: .8fr 1.2fr; gap: 2rem 4rem; }
 .faq details { border-bottom: 1px solid var(--line); }
 .faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 1rem; padding: 1.15rem 0; font-weight: 700; font-size: 1.08rem; }
@@ -187,7 +174,6 @@ p { margin: 0; text-wrap: pretty; }
 .faq details p { padding-bottom: 1.2rem; color: var(--muted); max-width: 40rem; }
 @media (max-width: 860px) { .faq { grid-template-columns: 1fr; } }
 
-/* inner pages */
 .page-head { padding-block: clamp(3rem, 7vw, 5rem) clamp(2rem, 4vw, 3rem); border-bottom: 1px solid var(--line); }
 .page-head h1 { font-size: clamp(2.8rem, 7vw, 5.6rem); font-weight: 800; }
 .page-head p { margin-top: 1rem; color: var(--muted); max-width: 36rem; font-size: 1.15rem; }
@@ -207,7 +193,6 @@ p { margin: 0; text-wrap: pretty; }
 .contact-cards strong { display: block; font-family: var(--f-head); font-size: 1.5rem; color: var(--head); margin-top: .3rem; }
 @media (max-width: 860px) { .story, .contact-cards { grid-template-columns: 1fr; } }
 
-/* footer */
 .site-footer { background: var(--murekkep); color: #E9E3D2; padding-block: 3.5rem 2rem; }
 :root[data-theme="dark"] .site-footer { background: #0B0F0A; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .site-footer { background: #0B0F0A; } }
@@ -217,7 +202,6 @@ p { margin: 0; text-wrap: pretty; }
 .site-footer .small { grid-column: 1 / -1; border-top: 1px solid #2E3829; padding-top: 1.2rem; font-size: .88rem; opacity: .75; }
 @media (max-width: 760px) { .site-footer .wrap { grid-template-columns: 1fr; } }
 
-/* reveal on scroll */
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
 .reveal.in { opacity: 1; transform: none; }
 

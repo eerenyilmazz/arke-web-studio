@@ -8,13 +8,8 @@ import { faviconPath, robotsTxt, sitemapXml, wordmarkSvg } from "./files";
 import { selfHostFonts } from "./fonts";
 import { pageUrl } from "./site";
 
-/** Font subsets per locale; everything else is dropped to keep downloads small. */
 const LATIN_SUBSETS = ["latin", "latin-ext"] as const;
 
-/**
- * Writes the site-wide files that are not pages: client images, favicon, robots.txt,
- * sitemap.xml and self-hosted fonts. Runs after Astro has written the pages.
- */
 export function clientFiles(): AstroIntegration {
   return {
     name: "arke-web-studio-client-files",

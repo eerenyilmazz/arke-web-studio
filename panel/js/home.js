@@ -1,13 +1,9 @@
-// Home dashboard: one card per client with its next step, earnings and overdue payments.
 import { locale } from "./i18n.js";
 import { businessLine, CURRENCY_SIGNS } from "./business.js";
 import { api, avatar, h, isBusy, plainOf, state, stepIndex, STEPS } from "./core.js";
 import { render } from "./router.js";
 import { welcomeSlot } from "./profile.js";
 
-// ---------------------------------------------------------------- home and new client
-
-/** Home: who needs what, at a glance. One card per client with its next step. */
 export function renderHome() {
   if (!state.clients.length) {
     return h(
@@ -28,7 +24,6 @@ export function renderHome() {
     ["done", "Yayında", "Canlı siteler"],
   ];
   const order = { agent: 0, you: 1, bad: 2, client: 3, done: 4 };
-  // Grouping and filters (kept per browser): by step, by sector or by the operator's own tags.
   const pref = (() => {
     try {
       return JSON.parse(localStorage.getItem("arke-dash") || "{}");
@@ -41,9 +36,7 @@ export function renderHome() {
   const save = (p) => {
     try {
       localStorage.setItem("arke-dash", JSON.stringify({ groupBy, filter, ...p }));
-    } catch {
-      /* private mode */
-    }
+    } catch {}
     render();
   };
   const sectorOf = (c) => (c.industry || "Diğer").toLowerCase();
@@ -103,7 +96,6 @@ export function renderHome() {
     h(
       "div",
       { class: "dash-head" },
-      // One "Yeni Müşteri" for the whole panel: the one at the top of the rail.
       h("div", {}, h("h1", { text: "Müşteriler" }), h("p", { class: "muted", text: "İşlem bekleyen müşteriler üstte listelenir." })),
     ),
     h(
@@ -135,7 +127,6 @@ export function renderHome() {
   );
 }
 
-/** Column names over the client rows (each row also carries its own text, so this is for the eye only). */
 function tableHead() {
   return h(
     "div",
@@ -144,7 +135,6 @@ function tableHead() {
   );
 }
 
-/** One-line next step shown on a client card. */
 export function nextHint(c, tone) {
   if (tone === "agent") return "Tamamlandığında bildirim alacaksınız";
   switch (c.stage) {
@@ -170,7 +160,6 @@ export function nextHint(c, tone) {
 
 const fmtMoney = (n, cur) => `${CURRENCY_SIGNS[cur] || ""}${Number(n).toLocaleString(locale(), { maximumFractionDigits: 0 })}`;
 
-/** Price, own costs, agent cost and profit across clients, per currency (folded; loads after the page). */
 function profitSummaryCard() {
   const body = h("div", { class: "profit-body" }, h("p", { class: "muted small", text: "Hesaplanıyor…" }));
   const box = h(
@@ -235,7 +224,6 @@ function profitSummaryCard() {
   return box;
 }
 
-/** Clients whose payment day has passed and who have not paid: a reminder, with a way to the client. */
 function overdueCard() {
   const today = new Date().toISOString().slice(0, 10);
   const late = state.clients.filter((c) => c.business?.paymentDue && c.business.paymentDue < today && c.business.payment !== "paid");

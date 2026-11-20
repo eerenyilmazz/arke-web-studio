@@ -1,4 +1,3 @@
-// Agent job blocks and the record of past work.
 import { h, ICON, state, svg, time, usageLine } from "./core.js";
 import { cancelJob, jobProgress, runAgent } from "./jobs.js";
 
@@ -8,7 +7,6 @@ export function toolChips(names) {
   return h("div", { class: "tools" }, ...[...counts].map(([n, c]) => h("span", { class: "tool", text: c > 1 ? `${n} ×${c}` : n })));
 }
 
-/** The request for continuing a change request that stopped at its cap. */
 export function continueText(request) {
   return `Bu talep token tavanında yarıda kaldı; yazılanlar duruyor. Yapılmış olanı yeniden yapma: önce site_map ve get_client_status ile neyin bittiğine bak, sonra yalnızca kalan adımları tamamla ve build al.\n\nÖnceki talep:\n${request}`.slice(
     0,
@@ -41,8 +39,6 @@ export function agentBlock(job, live) {
     if (used) parts.push(used);
     if (job.summary) parts.push(richText(job.summary));
     const errs = job.errors || [];
-    // A finished job's tool errors were stumbles the agent got past (a wrong field name, a site that did not
-    // open): folded, so they do not read as a failure. A failed job shows them open.
     if (errs.length && job.status === "succeeded")
       parts.push(
         h(
@@ -53,7 +49,6 @@ export function agentBlock(job, live) {
         ),
       );
     else for (const e of errs) parts.push(h("p", { class: "err", text: e }));
-    // A change request stopped at its token cap: one press continues it, without redoing what was already written.
     const slug = state.detail?.status?.slug;
     if (job.status === "failed" && job.kind === "revise" && job.request && slug && errs.some((e) => e.includes("token tavanı")))
       parts.push(
@@ -87,10 +82,6 @@ export function agentBlock(job, live) {
   );
 }
 
-/**
- * The agent writes its summary in light Markdown (**bold**, - bullets, `code`). Rendered into DOM nodes
- * with textContent only, so nothing in the text can become HTML.
- */
 export function inline(text) {
   const out = [];
   const re = /\*\*(.+?)\*\*|`([^`]+)`/g;
@@ -164,7 +155,6 @@ export function drawFeed(feed, d) {
     items.push(agentBlock(running, true));
     state.logSince = running.logTotal ?? (running.log || []).length;
   }
-  // The approval step itself is shown once, in the "now" card above the tabs.
   if (!items.length)
     items.push(
       h(

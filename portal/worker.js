@@ -1,14 +1,3 @@
-// Arke Web Studio client portal: a small Cloudflare Worker on the operator's own account (free plan, Workers KV).
-//
-// Clients open a link the operator sends them:
-//   /f/<token>  a form for their business details, logo and photos
-//   /r/<token>  the preview of their site, with comments and "Onaylıyorum"
-// The panel (on the operator's computer) creates the links and collects what arrives through /api/*, which needs the
-// portal secret (Bearer). What the panel has collected is deleted here, so the store stays small.
-//
-// Pages are plain HTML forms: no scripts, no cookies, no trackers. Everything a client typed is escaped.
-// A link is an unguessable random token, expires after 60 days and takes a limited number of submissions.
-
 const MAX_FILES = 8;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_FILES * MAX_FILE_BYTES + 200_000;
@@ -75,7 +64,6 @@ a{color:var(--accent)}.frame{width:100%;height:70vh;border:1px solid var(--line)
   return new Response(html, { status, headers: headers({ "Content-Type": "text/html; charset=utf-8" }, frameOrigin) });
 }
 
-/** A closed or unknown link says nothing about the client's language: the message is shown in English and Turkish. */
 function bothLanguages(key, status) {
   return page("en", T.en[key], `<div class="card"><p>${esc(T.en[key])}</p><p lang="tr" class="mute">${esc(T.tr[key])}</p></div>`, null, status);
 }
@@ -89,7 +77,6 @@ async function getLink(env, token) {
   return link;
 }
 
-/** Counts a submission on the link; false when the link has reached its limit. */
 async function count(env, token, link) {
   const used = Number(link.count || 0);
   if (used >= Number(link.maxSubmissions || 20)) return false;
@@ -100,7 +87,6 @@ async function count(env, token, link) {
 
 const itemKey = (slug) => `item:${slug}:${Date.now()}-${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}`;
 
-/** Sniffs the first bytes: only real images are kept, whatever the browser said. */
 function imageType(bytes, declared) {
   const b = new Uint8Array(bytes.slice(0, 16));
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
@@ -110,7 +96,7 @@ function imageType(bytes, declared) {
   if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70 && (brand === "avif" || brand === "avis")) return "image/avif";
   if (declared === "image/svg+xml") {
     const head = new TextDecoder().decode(bytes.slice(0, 512)).toLowerCase();
-    if (head.includes("<svg")) return "image/svg+xml"; // the panel checks SVGs again before they reach a site
+    if (head.includes("<svg")) return "image/svg+xml";
   }
   return null;
 }
@@ -126,7 +112,6 @@ ${qs}
 <button type="submit">${esc(t.send)}</button></form>`;
 }
 
-/** The review page; after a comment it opens again with a note on top, so the next comment needs no extra clicks. */
 function reviewPage(link, t, token, notice = "", lastPage = "") {
   const pages = (link.pages || [])
     .map((p) => `<option value="${esc(p.id)}"${p.id === lastPage ? " selected" : ""}>${esc(p.label)}</option>`)
@@ -151,7 +136,7 @@ async function handleIntake(request, env, token, link, t) {
   if (Number(request.headers.get("content-length") || 0) > MAX_BODY_BYTES) return page(link.lang, t.bad, `<div class="card"><p>${esc(t.bad)}</p></div>`, null, 413);
   let form;
   try { form = await request.formData(); } catch { return page(link.lang, t.bad, `<div class="card"><p>${esc(t.bad)}</p></div>`, null, 400); }
-  if (form.get("website")) return page(link.lang, t.thanks, `<div class="card"><h1>${esc(t.thanks)}</h1></div>`); // bots
+  if (form.get("website")) return page(link.lang, t.thanks, `<div class="card"><h1>${esc(t.thanks)}</h1></div>`);
   if (!(await count(env, token, link))) return page(link.lang, t.full, `<div class="card"><p>${esc(t.full)}</p></div>`, null, 429);
   const answers = {};
   for (const q of link.questions || []) {
@@ -197,7 +182,6 @@ async function handleReview(request, env, token, action, link, t) {
   return page(link.lang, t.approveThanks, `<div class="card"><h1>${esc(t.approveThanks)}</h1>${back}</div>`);
 }
 
-/** Constant-time comparison of the Bearer secret. */
 function authorised(request, env) {
   const given = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const want = String(env.PORTAL_SECRET || "");
@@ -231,7 +215,6 @@ async function listItems(env) {
   return json({ items: out });
 }
 
-/** Deletes a collected item together with its files. */
 async function deleteItem(env, id) {
   const value = await env.ARKE_PORTAL.get(id, "json");
   for (const f of value?.files || []) await env.ARKE_PORTAL.delete(f.key);
@@ -245,7 +228,6 @@ async function getFile(env, id) {
   return new Response(value, { headers: headers({ "Content-Type": "application/octet-stream", "X-File-Name": metadata?.name || "file", "X-File-Type": metadata?.type || "" }) });
 }
 
-/** The panel's API (Bearer secret): one handler per route; anything else is "not found". */
 async function handleApi(request, env, parts) {
   if (!authorised(request, env)) return json({ error: "unauthorised" }, 401);
   const [what, id] = parts;

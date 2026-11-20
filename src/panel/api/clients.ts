@@ -30,7 +30,6 @@ import { clientSecretNames, removeClientSecret, saveClientSecret } from "../../l
 import { PRODUCT_IDS, PRODUCTS, type ProductId } from "../../products/registry.js";
 import { type ApiDeps, type Route, SLUG, JSON_LIMIT, UPLOAD_LIMIT, safeFileName, BUSY, asHttp, IMAGE_TYPES, assetFiles, inboxFiles } from "./common.js";
 
-/** Clients: list, create, archive, detail, questionnaires, uploads, logo, business, versions. */
 export const clientRoutes: Route[] = [
   { method: "GET", pattern: /^\/api\/clients$/, handler: listClients },
   { method: "POST", pattern: /^\/api\/clients$/, handler: createClient },
@@ -58,11 +57,9 @@ export const clientRoutes: Route[] = [
   { method: "GET", pattern: new RegExp(`^/api/clients/${SLUG}/versions$`), handler: versions },
   { method: "GET", pattern: new RegExp(`^/api/clients/${SLUG}/concepts$`), handler: concepts },
   { method: "GET", pattern: new RegExp(`^/api/clients/${SLUG}/design-plan$`), handler: designPlan },
-  // The client's own secrets for app sites: names only ever leave the panel process.
   { method: "GET", pattern: new RegExp(`^/api/clients/${SLUG}/secrets$`), handler: listSecrets },
   { method: "PUT", pattern: new RegExp(`^/api/clients/${SLUG}/secrets$`), handler: putSecret },
   { method: "DELETE", pattern: new RegExp(`^/api/clients/${SLUG}/secrets/([A-Z][A-Z0-9_]{1,63})$`), handler: deleteSecret },
-  // Ready-made parts of app sites: the client's admin screen password and the notification address.
   { method: "GET", pattern: new RegExp(`^/api/clients/${SLUG}/app$`), handler: appParts },
   { method: "PUT", pattern: new RegExp(`^/api/clients/${SLUG}/app/admin-password$`), handler: putAdminPassword },
   { method: "PUT", pattern: new RegExp(`^/api/clients/${SLUG}/app/notify-webhook$`), handler: putNotifyWebhook },
@@ -130,7 +127,6 @@ function putNotifyWebhook(deps: ApiDeps, req: IncomingMessage, res: ServerRespon
   return putAppSecret(deps, req, res, slug!, "url", setNotifyWebhook);
 }
 
-/** The design plan for the operator to read: state, the plan, how many earlier ones, and the signature preview if written. */
 function designPlan(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug]: string[]): void {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -144,7 +140,6 @@ function designPlan(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [
   });
 }
 
-/** The operator approves the plan in the panel (never the agent: the approval is written in .factory/). */
 function approveDesignPlan(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug]: string[]): void {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -163,7 +158,6 @@ function concepts(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [sl
   sendJson(res, 200, { options: readBrandOptions(clientPaths(deps.factory.clientsRoot, s)) });
 }
 
-/** The brand board: the custom brand (logo, signature demo) or, for template sites, the config's palette and fonts. */
 function brandBoard(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug]: string[]): void {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -189,7 +183,6 @@ async function versions(deps: ApiDeps, _req: IncomingMessage, res: ServerRespons
   sendJson(res, 200, { versions: await listVersions(clientPaths(deps.factory.clientsRoot, s).root) });
 }
 
-/** Back to an earlier version of config, texts, images and site code. Not while a job runs for this client. */
 async function restore(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -205,10 +198,6 @@ function listClients(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse):
   sendJson(res, 200, { clients: clients.map((c) => ({ ...c, business: c.stage === "unreadable" ? null : readBusiness(deps.factory, c.slug) })) });
 }
 
-/**
- * A second language sold as an extra is added to the site's languages (additive only: un-ticking it never removes
- * a language or its pages; that stays a deliberate edit).
- */
 function addSoldLanguage(deps: ApiDeps, slug: string, addons: Business["addons"]): void {
   const code = addons?.find((a) => a.id === "language")?.value;
   if (!code) return;
@@ -222,12 +211,10 @@ async function saveBusiness(deps: ApiDeps, req: IncomingMessage, res: ServerResp
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
   const body = await readJsonBody(req, JSON_LIMIT);
-  // Only kinds that are ready can be chosen (the others are listed as "yakında").
   if (typeof body.product === "string" && (PRODUCT_IDS as readonly string[]).includes(body.product) && PRODUCTS[body.product as ProductId].status !== "active")
     throw new HttpError(400, "Bu site türü henüz hazır değil.");
   try {
     const saved = writeBusiness(deps.factory, s, body);
-    // The deploy tool reads the kind from .factory/ (the agent cannot change it); installed parts' secret names stay.
     const cp = clientPaths(deps.factory.clientsRoot, s);
     writeProductRecord(cp, { ...readProductRecord(cp), product: saved.product ?? "showcase" });
     prepareAppParts(cp, s);
@@ -255,19 +242,15 @@ async function createClient(deps: ApiDeps, req: IncomingMessage, res: ServerResp
     country: country as tools.Country,
     ...(extra ? { extraLocale: extra as (typeof LOCALES)[number] } : {}),
   });
-  // Optional start design from the library; used by the first "Siteyi Oluştur" run.
   const startDesign = str(body, "startDesign", { optional: true, max: 41 });
   if (startDesign) {
     try {
       setStartDesign(deps.factory, result.slug, startDesign);
-    } catch {
-      // The client is created either way; a deleted design is simply not preselected.
-    }
+    } catch {}
   }
   sendJson(res, 201, result);
 }
 
-/** Archive, not delete: the operator must type the slug, and nothing may be running for this client. */
 async function archive(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   const body = await readJsonBody(req, JSON_LIMIT);
@@ -284,7 +267,6 @@ async function restoreFromArchive(deps: ApiDeps, _req: IncomingMessage, res: Ser
   sendJson(res, 200, { ...r, archived: listArchived(deps.factory) });
 }
 
-/** Permanent: the operator types the client's short name again; only archived clients can be deleted. */
 async function deleteFromArchive(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [id]: string[]): Promise<void> {
   const body = await readJsonBody(req, JSON_LIMIT);
   const entry = listArchived(deps.factory).find((e) => e.id === id);
@@ -375,10 +357,9 @@ async function writeQuestionnaire(deps: ApiDeps, req: IncomingMessage, res: Serv
   sendJson(res, 200, questionnaireView(deps, s, Number(round) as 1 | 2));
 }
 
-/** Uploads land in <inbox>/<slug>/; save_asset later checks type, size and SVG safety. */
 async function uploadInbox(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug, rawName]: string[]): Promise<void> {
   const s = assertSlug(slug!);
-  tools.getClientStatus(deps.factory, { slug: s }); // 404-style error if the client does not exist
+  tools.getClientStatus(deps.factory, { slug: s });
   const name = safeFileName(decodeURIComponent(rawName!));
   const bytes = await readBody(req, UPLOAD_LIMIT);
   if (bytes.length === 0) throw new HttpError(400, "Boş dosya.");
@@ -388,10 +369,6 @@ async function uploadInbox(deps: ApiDeps, req: IncomingMessage, res: ServerRespo
   sendJson(res, 201, { name, inbox: inboxFiles(deps.factory, s) });
 }
 
-/**
- * Thumbnails for the panel. Shown only with <img>; the headers stop anything in a file (an SVG script) from
- * running even if it were opened directly.
- */
 function serveClientImage(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug, where, rawName]: string[]): void {
   const s = assertSlug(slug!);
   const name = safeFileName(decodeURIComponent(rawName!));
@@ -408,7 +385,6 @@ function serveClientImage(deps: ApiDeps, _req: IncomingMessage, res: ServerRespo
   res.end(readFileSync(file));
 }
 
-/** The operator marks a file as the client's logo: saved (checked like save_asset) and set as brand.logo. No agent needed. */
 async function setLogo(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -416,8 +392,6 @@ async function setLogo(deps: ApiDeps, req: IncomingMessage, res: ServerResponse,
   const body = await readJsonBody(req, JSON_LIMIT);
   const name = safeFileName(str(body, "name", { max: 120 })!);
   const from = str(body, "from", { max: 10 });
-  // The same file as another client's logo is almost always a mix-up (a pickle shop's logo for a barber):
-  // refused unless the operator confirms it, before anything is saved or any job is paid for.
   const candidate =
     from === "inbox" ? safeJoin(deps.factory.inboxDir, s, name) : from === "assets" ? safeJoin(clientPaths(deps.factory.clientsRoot, s).assetsDir, name) : null;
   const owner = candidate && existsSync(candidate) ? logoUsedElsewhere(deps.factory, s, candidate) : null;
@@ -436,7 +410,6 @@ async function setLogo(deps: ApiDeps, req: IncomingMessage, res: ServerResponse,
   }
   const previous = (readDraftConfig(clientPaths(deps.factory.clientsRoot, s)) as { brand?: { logo?: string | null } }).brand?.logo ?? null;
   tools.updateClientConfig(deps.factory, { slug: s, patch: { brand: { logo: relPath } } });
-  // A new logo on an existing brand: colours, tagline and signature still follow the old one until redesigned.
   if (previous !== relPath) markBrandStale(deps.factory, s, relPath);
   appendInput(
     deps.factory,
@@ -447,10 +420,6 @@ async function setLogo(deps: ApiDeps, req: IncomingMessage, res: ServerResponse,
   sendJson(res, 200, { logo: relPath });
 }
 
-/**
- * The operator takes the logo off (a wrong or unwanted file): brand.logo is cleared and the next design job draws a
- * wordmark. The file stays among the images; deleting it is a separate, explicit step.
- */
 async function removeLogo(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -472,7 +441,6 @@ async function removeLogo(deps: ApiDeps, _req: IncomingMessage, res: ServerRespo
   sendJson(res, 200, { logo: null });
 }
 
-/** Where a file is still used: the logo, the content (gallery) or a page of the site. Null when it is free to go. */
 function imageInUse(deps: ApiDeps, slug: string, where: string, name: string): string | null {
   const paths = clientPaths(deps.factory.clientsRoot, slug);
   if (where !== "assets") return null;
@@ -492,7 +460,6 @@ function imageInUse(deps: ApiDeps, slug: string, where: string, name: string): s
   return null;
 }
 
-/** Deletes an uploaded or saved image that nothing uses any more (a wrong upload, a duplicate). */
 async function deleteClientImage(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug, where, rawName]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -503,7 +470,6 @@ async function deleteClientImage(deps: ApiDeps, _req: IncomingMessage, res: Serv
   if (!existsSync(file)) throw new HttpError(404, "Dosya yok.");
   const used = imageInUse(deps, s, where!, name);
   if (used) throw new HttpError(409, used);
-  // A saved image can be brought back from Versions (inbox uploads are not versioned: they are not the site yet).
   if (where === "assets") await snapshot(clientPaths(deps.factory.clientsRoot, s).root, `Önce: ${name} silindi`).catch(versionNotSaved);
   rmSync(file);
   sendJson(res, 200, { inbox: inboxFiles(deps.factory, s), assets: assetFiles(clientPaths(deps.factory.clientsRoot, s).assetsDir) });

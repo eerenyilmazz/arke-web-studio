@@ -13,11 +13,8 @@ export interface CheckResult {
 }
 
 const WHITE = "#FFFFFF";
-/** Display fonts that only have capitals or small caps (headline-only faces). */
 const CAPS_ONLY_FONT = /\bSC\b|small ?caps|cinzel|trajan|bebas|anton|oswald|league gothic|alfa slab one|abril fatface/i;
 
-/** Checks that need only config + content (run before the template build). */
-/** A meta description of at least 10 characters, attributes in any order, apostrophes allowed inside double quotes. */
 export function hasMetaDescription(html: string): boolean {
   for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
     const attr = (name: string) => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
@@ -95,7 +92,6 @@ export function checkInputs(clientRoot: string, config: SiteConfig, content: Rec
       detail: config.contact.formRecipient ?? `${config.contact.email} (public email)`,
     });
   }
-  // A company number is a UK/Irish rule; Turkish and other markets have their own legal check (checkLegal in seo.ts).
   const country = (config.business as { country?: string }).country ?? "GB";
   if (config.legal.companyNumber === null && COMPANY_NUMBER_RULE[country]) {
     results.push({ name: "Legal details", status: "warn", detail: COMPANY_NUMBER_RULE[country] });
@@ -108,7 +104,6 @@ const COMPANY_NUMBER_RULE: Readonly<Record<string, string>> = {
   IE: "No company number. Fine for sole traders; Irish companies must show their CRO number.",
 };
 
-/** Pages that need not carry the business name: the error page and the standalone signature-motion demo. */
 const NAME_EXEMPT = /^(404\.html$|brand\/)/;
 
 const LEAK_PATTERNS: ReadonlyArray<[RegExp, string]> = [
@@ -118,7 +113,6 @@ const LEAK_PATTERNS: ReadonlyArray<[RegExp, string]> = [
   [/https?:\/\/(?:localhost|127\.0\.0\.1)/i, "localhost URL"],
 ];
 
-/** Checks on the built HTML in dist/. */
 export function checkOutput(distDir: string, config: SiteConfig): CheckResult[] {
   if (!existsSync(path.join(distDir, "index.html"))) {
     return [{ name: "Build output", status: "fail", detail: "dist/index.html not found. The template build did not produce a site." }];

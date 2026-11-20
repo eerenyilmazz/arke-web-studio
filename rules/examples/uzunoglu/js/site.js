@@ -1,10 +1,8 @@
-// Uzunoğlu Turşuculuk: theme switch, scroll reveals, label stamps and brine bubbles from the cursor.
 (() => {
   const root = document.documentElement;
   const KEY = "uzunoglu-theme";
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Light/dark: follows the device, the button overrides and is remembered on this device only.
   const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
   for (const btn of document.querySelectorAll("[data-theme-toggle]")) {
     btn.setAttribute("aria-pressed", String(isDark()));
@@ -12,11 +10,10 @@
       const next = isDark() ? "light" : "dark";
       const apply = () => { root.dataset.theme = next; btn.setAttribute("aria-pressed", String(next === "dark")); };
       if (document.startViewTransition && !still) document.startViewTransition(apply); else apply();
-      try { localStorage.setItem(KEY, next); } catch (e) { /* private mode */ }
+      try { localStorage.setItem(KEY, next); } catch (e) { }
     });
   }
 
-  // label-stamp and reveal: elements are stamped / faded in once they enter the screen.
   const targets = document.querySelectorAll(".reveal, .label-stamp");
   if (still || !("IntersectionObserver" in window)) {
     targets.forEach((el) => el.classList.add("in"));
@@ -27,7 +24,6 @@
     targets.forEach((el) => io.observe(el));
   }
 
-  // brine-bubbles: fermentation bubbles rise from the cursor over the kitchen window.
   const scene = document.querySelector("[data-anim='brine-bubbles']");
   if (!scene || still || !matchMedia("(pointer: fine)").matches) return;
   const canvas = document.createElement("canvas");

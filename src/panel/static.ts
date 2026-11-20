@@ -19,10 +19,6 @@ const TYPES: Readonly<Record<string, string>> = {
   ".ico": "image/x-icon",
 };
 
-/**
- * Serves one file from `root` for a URL path. Paths go through safeJoin, so ../ and symlinks cannot leave `root`.
- * Directory URLs map to index.html; unknown paths fall back to 404.html when the site has one.
- */
 export function serveFile(res: ServerResponse, root: string, urlPath: string): void {
   let rel: string;
   try {

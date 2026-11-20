@@ -3,11 +3,6 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { type Browser, type FakePanel, findBrowser, idle, jobDone, KEY, launchBrowser, type Page, startPanel } from "./e2e/harness.js";
 import { tempFactory } from "./helpers.js";
 
-/**
- * Every panel screen, in both themes, on a desktop and a phone: text contrast (WCAG AA), no animation left running,
- * no sideways scroll, no button or heading text spilling out of its box, no script error.
- * ARKE_SHOT_OUT=<folder> also keeps a screenshot of each screen, for checking by eye.
- */
 const OUT = process.env.ARKE_SHOT_OUT;
 const executable = findBrowser();
 const factory = { ...tempFactory(), defaultTemplate: "custom" };
@@ -31,12 +26,10 @@ const call = async (base: string, method: string, p: string, body: unknown) => {
   return r.json() as Promise<{ slug: string }>;
 };
 
-/** Text with too little contrast against its effective background, running animations, overflow. */
 async function findings(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = [];
     const parse = (c: string) => {
-      // color-mix() results come back as color(srgb r g b / a) with 0–1 channels.
       const srgb = c.match(/color\(srgb ([^)]+)\)/);
       if (srgb) {
         const [r, g, b, a = "1"] = srgb[1]!.split(/[ /]+/).filter(Boolean);
@@ -96,7 +89,6 @@ async function findings(page: Page): Promise<string[]> {
     }
     const over = document.documentElement.scrollWidth - window.innerWidth;
     if (over > 1) out.push(`page scrolls sideways by ${over}px`);
-    // Elements wider than their box (clipped text that is not meant to be ellipsed).
     for (const el of document.querySelectorAll("button, .btn, .pill, .chip, label, th, h1, h2, h3")) {
       const cs = getComputedStyle(el);
       if (
@@ -132,7 +124,6 @@ async function findings(page: Page): Promise<string[]> {
       tags: ["acil"],
     });
   }
-  // Hollin: plan, approval, built site. Northgate: a plan waiting for the operator (the plan card is audited too).
   await call(base, "POST", "/api/clients/hollin/agent/create-site", { freeText: "Family bakery in Leeds." });
   await jobDone(base, "hollin", "create-site", 1);
   await call(base, "POST", "/api/clients/hollin/design-plan/approve", {});
@@ -232,9 +223,7 @@ async function findings(page: Page): Promise<string[]> {
       [1024, 720, "t"],
     ] as const) {
       for (const [name, hash, act] of screens) {
-        // ARKE_SHOT_ONLY=yeni,c-qe narrows the run while iterating on a screen.
         if (ONLY.length && !ONLY.some((o) => name.startsWith(o))) continue;
-        // A small laptop width, for the screens with side columns (settings, the new-client form, quick edit).
         if (tag === "t" && !/^(ayarlar|yeni|c-duzenle|c-qe-colors)/.test(name)) continue;
         const page = await browser!.newPage({ viewport: { width: vw, height: vh } });
         const errors: string[] = [];
@@ -242,9 +231,7 @@ async function findings(page: Page): Promise<string[]> {
         await page.addInitScript((t) => {
           try {
             localStorage.setItem("arke-theme", t);
-          } catch {
-            /* sandboxed frames (the signature preview) have no storage */
-          }
+          } catch {}
         }, theme);
         await page.goto(`${base}/login?key=${KEY}`);
         await page.goto(`${base}/${hash}`);

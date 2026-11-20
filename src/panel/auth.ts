@@ -1,15 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
-/*
- * The panel can create clients, run the agent and deploy, so only the person who started it may use it:
- *  - it listens on 127.0.0.1 only;
- *  - a random session key is printed in the terminal once and kept only in memory; the browser gets it as an
- *    HttpOnly, SameSite=Strict cookie, so other local programs and web pages cannot call the API;
- *  - the Host header must be the panel's own address (blocks DNS-rebinding), and state-changing requests
- *    must come from the panel's own origin.
- */
-
 export const COOKIE_NAME = "arke_panel";
 
 export function newSessionKey(): string {
@@ -44,7 +35,6 @@ export function allowedHost(req: IncomingMessage, port: number): boolean {
   return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
 }
 
-/** For POST/PUT/DELETE: browsers always send Origin; it must be the panel itself. */
 export function allowedOrigin(req: IncomingMessage, port: number): boolean {
   const origin = req.headers.origin;
   return origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`;

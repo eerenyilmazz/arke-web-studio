@@ -5,7 +5,6 @@ import { requireEnv, siteUrl } from "./src/lib/env";
 
 const site = siteUrl();
 
-// Contract: read the client folder from ARKE_CLIENT_DIR, write a static site to ARKE_OUT_DIR. Nothing else.
 export default defineConfig({
   output: "static",
   outDir: requireEnv("ARKE_OUT_DIR"),

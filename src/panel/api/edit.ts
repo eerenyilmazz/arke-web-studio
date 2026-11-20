@@ -14,7 +14,6 @@ import { HttpError, readJsonBody, sendJson, str } from "../http.js";
 import { serialiseJob, type Job } from "../jobs.js";
 import { type ApiDeps, type Route, SLUG, JSON_LIMIT, BUSY, runOrConflict, launchAgent, rebuildAfterDirectEdit, pageFiles } from "./common.js";
 
-/** Edits from the panel's forms: done directly when exact, otherwise a narrow agent job. */
 export const editRoutes: Route[] = [
   { method: "POST", pattern: new RegExp(`^/api/clients/${SLUG}/quick-edit$`), handler: quickEdit },
   { method: "POST", pattern: new RegExp(`^/api/clients/${SLUG}/edit/(colors|pages|services|text|form)$`), handler: structuredEdit },
@@ -22,14 +21,11 @@ export const editRoutes: Route[] = [
   { method: "GET", pattern: new RegExp(`^/api/clients/${SLUG}/texts$`), handler: pageTexts },
 ];
 
-/** "0534 985 63 19" → "+905349856319" (country decides the prefix for numbers starting with 0). */
 export function normalisePhone(raw: string, country: string): string {
   let n = raw.replace(/[\s().-]/g, "");
   if (n.startsWith("00")) n = `+${n.slice(2)}`;
-  // A national number ("0…") gets the market's calling code; unknown markets keep the number as typed.
   const code = tools.MARKETS[country as tools.Country]?.callingCode;
   if (!n.startsWith("+") && n.startsWith("0") && code) n = `${code}${n.slice(1)}`;
-  // US numbers are written without a leading 0: ten digits are a national number.
   if (country === "US" && /^1?\d{10}$/.test(n)) n = `+1${n.slice(-10)}`;
   if (!n.startsWith("+") && /^[1-9]\d{9,12}$/.test(n)) n = `+${n}`;
   return n;
@@ -37,10 +33,6 @@ export function normalisePhone(raw: string, country: string): string {
 
 const QUICK_FIELDS = ["phone", "email", "address", "hours"] as const;
 
-/**
- * Small fixes without writing to the agent: contact details are validated and saved in the config, then
- * template sites rebuild; custom sites get a short agent job that changes those values in the site files.
- */
 async function quickEdit(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   if (deps.jobs.running()) throw new HttpError(409, "Başka bir işlem sürüyor; tamamlanınca tekrar deneyiniz.");
@@ -59,7 +51,7 @@ async function quickEdit(deps: ApiDeps, req: IncomingMessage, res: ServerRespons
     if (v === undefined) continue;
     const t = v.trim();
     if (f === "email") {
-      if (t) contact.email = t; // the email is required: an empty box keeps the old one
+      if (t) contact.email = t;
       continue;
     }
     contact[f] = t === "" ? null : f === "phone" ? normalisePhone(t, country) : t;
@@ -75,8 +67,6 @@ async function quickEdit(deps: ApiDeps, req: IncomingMessage, res: ServerRespons
   ];
   if (changes.length === 0) throw new HttpError(400, "Değişiklik yok.");
   let job;
-  // E-mail, address and hours are written on the site exactly as saved: replace them directly when the old
-  // value is found. Phone numbers are shown in local formats, so those still go to the assistant.
   const paths2 = clientPaths(deps.factory.clientsRoot, s);
   const direct =
     before.template === "custom"
@@ -111,7 +101,6 @@ async function quickEdit(deps: ApiDeps, req: IncomingMessage, res: ServerRespons
   sendJson(res, 202, serialiseJob(job));
 }
 
-/** The operator's contact form endpoint for this client (.factory/form.json, never writable by the agent). Empty = remove. */
 async function saveForm(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -156,15 +145,10 @@ interface EditContext {
   readonly body: Record<string, unknown>;
 }
 
-/**
- * What one form led to: either the panel already did it ("direct": a rebuild job is running), or an instruction
- * for the agent (or, when needsAgent is false, only a rebuild of a template site).
- */
 type EditResult =
   | { readonly kind: "direct"; readonly job: Job }
   | { readonly kind: "plan"; readonly lines: string[]; readonly summary: string; readonly needsAgent: boolean };
 
-/** A template site only needs a rebuild after its config or content changed. */
 function rebuildTask(deps: ApiDeps, slug: string, title: string, request: string) {
   return runOrConflict(() =>
     deps.jobs.startTask(
@@ -201,7 +185,6 @@ async function editColors({ deps, slug, paths, draft, custom, body }: EditContex
   if (!custom) {
     tools.updateClientConfig(deps.factory, { slug, patch: { design: { palette: Object.fromEntries(changes.map((c) => [c.name, c.to])) } } });
   } else if (changes.every((c) => findInSite(paths, c.from, { caseInsensitive: true }) > 0)) {
-    // Every colour code is in the files: swap them directly (brand.json, CSS, SVG, signature demo).
     return {
       kind: "direct",
       job: await rebuildAfterDirectEdit(deps, slug, EDIT_TITLES.colors, summary, "Renkler güncellendi.", () => {
@@ -234,7 +217,6 @@ function editPages({ deps, slug, draft, custom, body }: EditContext): EditResult
   const add = next.filter((p) => !before.includes(p));
   const remove = before.filter((p) => !next.includes(p));
   if (add.length === 0 && remove.length === 0) throw new HttpError(400, "Sayfalarda değişiklik yok.");
-  // Removing is mechanical: saved here (its section settings go with it).
   if (remove.length && add.length === 0) tools.updateClientConfig(deps.factory, { slug, patch: { pages: next } });
   return {
     kind: "plan",
@@ -276,7 +258,6 @@ function editServices({ deps, slug, paths, draft, custom, body }: EditContext): 
     })
     .filter((x) => x.title);
   if (services.length === 0) throw new HttpError(400, "En az bir hizmet gerekli.");
-  // Keep icons that templates use for the same titles.
   const existing = (readJsonIfExists(paths.content(locale)) as { services?: Array<{ title: string; icon?: string }> } | null)?.services ?? [];
   const withIcons = services.map((x) => {
     const icon = existing.find((e) => e.title === x.title)?.icon;
@@ -320,7 +301,6 @@ function editForm({ paths }: EditContext): EditResult {
   };
 }
 
-/** The same text in content/*.json (JSON-escaped), so a later template build or translation keeps the change. */
 function replaceInContentFiles(paths: ClientPaths, locales: readonly string[], oldText: string, newText: string): void {
   const enc = (t: string) => JSON.stringify(t).slice(1, -1);
   for (const locale of locales) {
@@ -332,19 +312,15 @@ function replaceInContentFiles(paths: ClientPaths, locales: readonly string[], o
     try {
       JSON.parse(next);
       writeFileSync(file, next);
-    } catch {
-      // The replacement would break the JSON: the content file is left as it was (the site files are changed).
-    }
+    } catch {}
   }
 }
 
-/** The page's own file in the default language: home is index.html, any other page <page>/index.html. */
 function pageFile(page: string): string {
   if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(page)) throw new HttpError(400, "Geçersiz sayfa.");
   return page === "home" ? "index.html" : `${page}/index.html`;
 }
 
-/** Pages of a custom site in its default language (other languages live under <locale>/ and are translated). */
 function customPages(paths: ClientPaths, locales: readonly string[]): string[] {
   const pages: string[] = [];
   for (const f of listSiteFiles(paths).files) {
@@ -356,10 +332,6 @@ function customPages(paths: ClientPaths, locales: readonly string[]): string[] {
   return pages.sort((a, b) => (a === "home" ? -1 : b === "home" ? 1 : a.localeCompare(b)));
 }
 
-/**
- * Every text of a page with its id (custom sites: from the HTML; template sites: the content fields), so the operator
- * edits them in place instead of copying text from the site.
- */
 function pageTexts(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): void {
   const s = assertSlug(slug!);
   tools.getClientStatus(deps.factory, { slug: s });
@@ -390,12 +362,10 @@ function parseChanges(body: Record<string, unknown>): TextChange[] {
   return changes;
 }
 
-/** Edits by id: written directly (no agent), then the site is rebuilt. Other languages are re-translated by a job. */
 async function editTextsById({ deps, slug, paths, draft, custom, body }: EditContext): Promise<EditResult> {
   const changes = parseChanges(body);
   const locale = draft.i18n?.defaultLocale ?? "en";
   const summary = `${changes.length} metin`;
-  // Everything is checked and computed first; files are written only after the version is saved.
   let write: () => void;
   try {
     if (custom) {
@@ -404,7 +374,6 @@ async function editTextsById({ deps, slug, paths, draft, custom, body }: EditCon
       const next = applyHtmlChanges(readSiteFile(paths, file).content, changes);
       write = () => {
         writeSiteFile(paths, file, next);
-        // The same sentences in content/*.json, so a later template build or translation keeps them.
         for (const c of changes) replaceInContentFiles(paths, [locale], c.oldText, c.newText);
       };
     } else {
@@ -438,7 +407,6 @@ async function editText(ctx: EditContext): Promise<EditResult> {
   const newText = str(body, "newText", { max: 2000 })!.trim();
   if (!oldText || !newText) throw new HttpError(400, "Eski ve yeni metni yaz.");
   const summary = `${page}: "${oldText.slice(0, 40)}" → "${newText.slice(0, 40)}"`;
-  // The exact text is on that page: replace it directly (and in the content file, if it is there too).
   if (custom && findInSite(paths, oldText, { html: true, files: pageFiles(page) }) > 0) {
     return {
       kind: "direct",
@@ -471,13 +439,8 @@ const EDITS: Readonly<Record<EditType, (ctx: EditContext) => EditResult | Promis
   form: editForm,
 };
 
-/**
- * Structured edits from the panel's "Düzenle" cards. The operator fills a form instead of writing to the agent; the panel
- * validates it, saves what it can itself, and gives the agent an exact, narrow instruction (or none at all).
- */
 async function structuredEdit(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug, type]: string[]): Promise<void> {
   const s = assertSlug(slug!);
-  // Nothing is changed while another job works on the files.
   if (deps.jobs.running()) throw new HttpError(409, BUSY);
   tools.getClientStatus(deps.factory, { slug: s });
   const edit = EDITS[type as EditType];
@@ -486,7 +449,6 @@ async function structuredEdit(deps: ApiDeps, req: IncomingMessage, res: ServerRe
   const draft = readDraftConfig(paths) as Draft;
   const body = await readJsonBody(req, JSON_LIMIT);
   const title = EDIT_TITLES[type as EditType];
-  // The version before the edit is recorded before the form writes anything, whether or not the agent runs.
   await snapshot(paths.root, `Önce: ${title}`).catch(versionNotSaved);
   const result = await edit({ deps, slug: s, paths, draft, custom: draft.template === "custom", body });
   if (result.kind === "direct") {

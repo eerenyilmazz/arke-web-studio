@@ -12,7 +12,6 @@ const image = heroImage(ctx);
 const phone = config.contact.phone && config.contact.showCallButton ? config.contact.phone : null;
 const hours = config.contact.hours;
 const external = cta.external ? { target: "_blank", rel: "noopener" } : {};
-// The visual beside the headline: the sector motif when there is one, else the first photo, else the tagline.
 const showMotif = motif !== "none";
 const food = isFood(config);
 ---

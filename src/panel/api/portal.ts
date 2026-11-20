@@ -5,7 +5,6 @@ import { HttpError, readJsonBody, sendJson, str } from "../http.js";
 import { portalMessages, closeLink, createLink, listLinks, portalStatus, pullOnce, setupPortal, updateEntry } from "../portal.js";
 import { type ApiDeps, type Route, JSON_LIMIT, SLUG } from "./common.js";
 
-/** Client portal: set-up (panel only, never an MCP tool), links per client, and what clients sent. */
 export const portalRoutes: Route[] = [
   { method: "GET", pattern: /^\/api\/portal$/, handler: (_d, _r, res) => sendJson(res, 200, { ...portalStatus(), cloudflare: tools.cloudflareStatus() }) },
   { method: "POST", pattern: /^\/api\/portal\/setup$/, handler: setup },

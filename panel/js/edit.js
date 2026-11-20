@@ -1,7 +1,3 @@
-// Hızlı Düzenleme: what the site shows today (colours, pages, services, texts, contact, form, images), one row each.
-// A row opens its editor in the same card; every editor ends in the same action bar (changes, Vazgeç, apply) and sends
-// the same requests as before, so the server side is unchanged. The editors with most code have their own files:
-// edit-colors.js, edit-pages.js and edit-services.js.
 import { h, ICON, svg } from "./core.js";
 import { colorsEditor, paletteOf } from "./edit-colors.js";
 import { editorShell, PAGE_TR, submitEdit } from "./edit-core.js";
@@ -12,8 +8,6 @@ import { t } from "./i18n.js";
 import { mediaEditor } from "./media.js";
 
 export { PAGE_TR, submitEdit };
-
-// ---------------------------------------------------------------- the overview
 
 export const QUICK_EDITS = [
   { id: "colors", title: "Renk Paleti", icon: ICON.palette },
@@ -27,7 +21,6 @@ export const QUICK_EDITS = [
 
 const imageCount = (d) => (d.assets?.length || 0) + (d.inbox?.length || 0);
 
-/** One line under each row: the real value the site shows now, so the list reads like the site's inventory. */
 function summaryOf(id, d, palette) {
   const slug = d.status.slug;
   const sum = (...parts) => h("span", { class: "qe-sum" }, ...parts.filter(Boolean).map((p) => (p instanceof Node ? p : h("span", { text: p }))));
@@ -39,7 +32,6 @@ function summaryOf(id, d, palette) {
         : sum("Renk paleti henüz yok");
     }
     case "pages":
-      // Names are translated one by one: the list itself is not a text the translator knows.
       return d.pages.length
         ? sum(h("span", { class: "qe-clip", "data-no-i18n": "", text: d.pages.map((p) => (PAGE_TR[p] ? t(PAGE_TR[p]) : p)).join(", ") }))
         : sum("Sayfa yok");
@@ -76,7 +68,6 @@ export function swatchDot(hex) {
   return dot;
 }
 
-/** The Hızlı Düzenleme card: the list of rows, or the open editor with a way back. */
 export async function quickEditCard(d, open, setOpen) {
   const card = h("section", { class: "card quick qe" });
   if (open) {
@@ -108,7 +99,6 @@ export async function quickEditCard(d, open, setOpen) {
   return card;
 }
 
-/** One editor, chosen in the overview. */
 export async function editForm(id, d, back = () => undefined) {
   switch (id) {
     case "colors":
@@ -132,5 +122,3 @@ export async function editForm(id, d, back = () => undefined) {
       });
   }
 }
-
-// ---------------------------------------------------------------- colours

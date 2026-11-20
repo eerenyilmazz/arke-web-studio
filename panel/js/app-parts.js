@@ -1,5 +1,3 @@
-// App sites (e-commerce, booking, restaurant): the client's own admin screen and where new messages are sent.
-// Passwords and addresses are typed once, kept encrypted on this computer and never shown again.
 import { api, guarded, h, toast } from "./core.js";
 
 const PART_NAMES = {
@@ -56,7 +54,6 @@ function secretForm({ id, label, type, placeholder, hint, button, field, url, on
 const LAW_NAMES = { KVKK: "KVKK", UK_GDPR: "UK GDPR", GDPR: "GDPR", NONE: "Genel" };
 const months = (days) => `${Math.round(days / 30.4)} ay`;
 
-/** The client's personal-data profile (by market): what the site keeps, for how long, and where. */
 function privacyBox(p) {
   const rows = [
     ["Kural", LAW_NAMES[p.law] ?? p.law],
@@ -76,7 +73,6 @@ function privacyBox(p) {
   );
 }
 
-/** The card, or null for static sites (tanıtım). */
 export async function appPartsCard(slug) {
   const v = await guarded(() => api("GET", `/api/clients/${slug}/app`));
   if (!v?.app) return null;

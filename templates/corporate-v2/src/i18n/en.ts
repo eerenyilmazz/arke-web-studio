@@ -1,4 +1,3 @@
-/** Interface strings (not client text). Every locale file must define every key; TypeScript enforces it. */
 export const en = {
   languageName: "English",
   nav: { home: "Home", about: "About", services: "Services", gallery: "Gallery", contact: "Contact" },
