@@ -43,6 +43,7 @@ const EN_EXACT = {
   "Bu sipariş iade edilemez.": "This order cannot be refunded.",
   "Bu sipariş için alınmış bir ödeme yok.": "No payment was taken for this order.",
   "Ödeme sağlayıcısı bağlı değil.": "The payment provider is not connected.",
+  "Kargo takip bağlantısı geçersiz.": "Invalid tracking link.",
   "İade ödeme sağlayıcısında yapılamadı. Biraz sonra tekrar deneyin.": "The payment provider could not make the refund. Try again in a moment.",
 };
 const EN_PATTERNS = [
@@ -155,6 +156,17 @@ export async function verifyPassword(password, stored) {
 export async function hmac(secret, data) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64url(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
+}
+
+export function jsonSecret(env, name) {
+  const raw = env[name];
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    const value = JSON.parse(raw);
+    return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 export function randomKey(bytes = 18) {
@@ -315,6 +327,13 @@ function privacyRoutes(parts) {
 export function createApp({ adminHtml, parts }) {
   const routes = [...parts.flatMap((p) => p.routes), ...privacyRoutes(parts)];
   const partIds = parts.map((p) => p.id);
+  const settlers = parts.filter((p) => p.settle);
+  const settle = async (env, ctx) => {
+    if (!settlers.length) return;
+    const work = Promise.all(settlers.map((p) => p.settle(env).catch((e) => console.error(`${p.id} settle failed`, e?.message ?? e))));
+    if (ctx?.waitUntil) ctx.waitUntil(work);
+    else await work;
+  };
   return {
     async fetch(request, env, ctx) {
       const url = new URL(request.url);
@@ -345,7 +364,9 @@ export function createApp({ adminHtml, parts }) {
             if (!(await sessionValid(request, env))) throw new HttpError(401, "Oturum süresi doldu. Lütfen yeniden giriş yapın.");
             if (request.method !== "GET" && !sameOrigin(request)) throw new HttpError(403, "İstek bu siteden gelmedi.");
           }
-          return await r.handle(request, env, ctx, m);
+          const response = await r.handle(request, env, ctx, m);
+          if (request.method !== "GET" && response.status < 400) await settle(env, ctx);
+          return response;
         }
         throw new HttpError(404, "Bulunamadı.");
       } catch (error) {

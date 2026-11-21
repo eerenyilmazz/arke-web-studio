@@ -236,10 +236,11 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     server.close();
   });
 
-  ui()("pays through the provider, shows paid only after the provider's message, and refunds from the admin screen", async (ctx) => {
+  ui()("pays through the provider, shows paid only after the provider's message, ships with a tracking link and refunds from the admin screen", async (ctx) => {
     if (!browser) return ctx.skip();
-    const { base, server, admin, db, testPayments, event, sessionOf } = await serve();
+    const { base, server, admin, db, testPayments, testMail, outbox, event, sessionOf } = await serve();
     testPayments();
+    testMail();
     const mug = (await admin("POST", "/api/admin/catalog/items", { name: "Kupa", price: 25000, stock: 3 })) as { id: number };
     const tab = await browser.newPage();
     const errors: string[] = [];
@@ -278,10 +279,21 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     await tab.click("#orders button");
     await tab.waitForSelector("#order-payments");
     expect(await tab.textContent("#order-payments li")).toContain("Alındı (test)");
+    expect(await tab.locator("#order-notices li").allTextContents()).toEqual([
+      expect.stringContaining("Sipariş onayı (müşteriye) · Gönderildi"),
+      expect.stringContaining("Yeni sipariş (işletmeye) · Gönderildi"),
+    ]);
+    await tab.fill("#order-tracking", "https://kargo.example/takip/42");
+    await tab.click("#order button.primary");
+    await expect.poll(() => tab.textContent("#order .badge")).toBe("Kargoda");
+    expect(await tab.getAttribute('#order a[href^="https://kargo.example"]', "href")).toBe("https://kargo.example/takip/42");
+    expect(outbox.map((m) => m.subject)).toEqual(["Siparişiniz alındı (#1)", "Yeni sipariş #1 · ₺250,00", "Siparişiniz kargoya verildi (#1)"]);
+    expect(outbox.at(-1)!.text).toContain("https://kargo.example/takip/42");
     await tab.click("#order [data-refund]");
     await expect.poll(() => tab.textContent("#order .badge")).toBe("İade edildi");
     expect(await tab.textContent("#msg")).toBe("Ödeme iade edildi.");
     expect(db.prepare("SELECT status FROM payments").get()).toEqual({ status: "refunded" });
+    expect(outbox.at(-1)!.subject).toBe("Siparişinizin ücreti iade edildi (#1)");
 
     await tab.goto(`${base}/siparis/?order=${ref}`);
     await tab.waitForSelector('[data-arke-order-state="refunded"]:not([hidden])');

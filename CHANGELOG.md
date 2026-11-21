@@ -2,6 +2,28 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.21: Order emails
+
+Plan 2, step 2.7. The email service is chosen per client, like the payment provider, so this step builds everything
+that is the same for every service; each service is added later as one adapter. The e-commerce kind stays closed in
+the panel.
+
+- **Order emails (`parts/ecommerce/app/order-notices.js`, `order-mail.js`, `mail-providers.js`,
+  `0009_order_notices.sql`):** a confirmation to the buyer and a new order note to the business when an order is
+  paid; a dispatch email with the tracking link; emails for a cancellation by the business and for refunds, including
+  a late or second payment that was refunded. Emails follow the order history, each is sent once with its own key,
+  failed sends are tried again up to 5 times, and nothing older than 48 hours goes out.
+- **Tracking link (`0008_order_tracking.sql`):** the admin screen asks for an optional https tracking link when an
+  order is marked shipped and shows it on the order.
+- **Admin screen:** each order lists its emails and whether they were sent; it says when no email service is
+  connected.
+- **Core:** parts can run a `settle` step after each change; `jsonSecret` reads JSON secrets for payments and email.
+- **Installer:** the payments part brings the email files, with `MAIL_KEYS` as an optional secret (the panel fills it
+  in ROADMAP 2.10).
+- **Tests:** who gets which email and when, the text and escaping, English shops, no service or no business address,
+  dispatch with tracking, cancellations, late refunds, retries and giving up, erased buyers, old events, cleanup; the
+  browser test now checks the emails and ships with a tracking link before the refund.
+
 ## 2.4.20: Payments, provider-neutral
 
 Plan 2, step 2.6. The provider is chosen per client and is still open, so this step builds everything that is the

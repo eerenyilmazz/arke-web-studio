@@ -49,7 +49,7 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
     SESSION_SECRET: "s".repeat(40),
     ARKE_LOCALE: "tr-TR",
   } as Record<string, unknown> & { DB: unknown; ASSETS: unknown };
-  const parts = [await load("catalog.js"), await load("basket.js"), await load("orders.js"), await load("payments.js"), await load("inbox.js")];
+  const parts = [await load("catalog.js"), await load("basket.js"), await load("orders.js"), await load("payments.js"), await load("order-notices.js"), await load("inbox.js")];
   const adminHtml = opts.adminHtml ? readFileSync(path.join(root, "app", "admin.html"), "utf8") : "<p></p>";
   const app = createApp({ adminHtml, parts });
   const flow = await import(pathToFileURL(path.join(root, "app", "parts", "order-flow.js")).href);
@@ -73,6 +73,15 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
   const testPayments = (keys: Record<string, string> = {}) => {
     Object.assign(env, { ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on", PAYMENT_KEYS: JSON.stringify({ webhookSecret: WEBHOOK_SECRET, ...keys }) });
   };
+  const outbox: Mail[] = [];
+  const testMail = (keys: Record<string, string> = {}) => {
+    Object.assign(env, {
+      ARKE_MAIL_PROVIDER: "test",
+      ARKE_MAIL_TEST: "on",
+      ARKE_TEST_OUTBOX: outbox,
+      MAIL_KEYS: JSON.stringify({ from: "Kupa Dükkanı <siparis@shop.example>", notify: "isletme@shop.example", ...keys }),
+    });
+  };
   const pay = async (ref: string, body: unknown = {}, ip = "1.1.1.1") => {
     const r = await call(`/api/orders/${ref}/pay`, {
       method: "POST",
@@ -94,7 +103,17 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
     });
     return { status: r.status, body: (await r.json()) as { ok?: boolean; outcome?: string; duplicate?: boolean; error?: string } };
   };
-  return { root, app, env, db, flow, call, admin, basket, checkout, testPayments, pay, sessionOf, event };
+  return { root, app, env, db, flow, call, admin, basket, checkout, testPayments, testMail, outbox, pay, sessionOf, event };
+}
+
+export interface Mail {
+  from: string;
+  to: string;
+  replyTo?: string;
+  subject: string;
+  text: string;
+  html: string;
+  idempotencyKey: string;
 }
 
 export interface Line {

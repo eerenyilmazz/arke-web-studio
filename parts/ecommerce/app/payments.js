@@ -37,20 +37,21 @@ async function pay(request, env, _ctx, m) {
   const attempt = (last?.attempt ?? 0) + 1;
   if (attempt > MAX_ATTEMPTS) throw new HttpError(429, "Çok fazla ödeme denemesi. Lütfen işletmeyle iletişime geçin.");
   const origin = new URL(request.url).origin;
+  const returnUrl = `${origin}${withOrder(back, order.ref)}`;
   const lines = (await env.DB.prepare("SELECT name, variant_label, qty, unit_minor, line_minor FROM order_lines WHERE order_id = ? ORDER BY id").bind(order.id).all())
     .results;
   const session = await active.provider.createSession(env, active.keys, {
     order: { ref: order.ref, number: order.id, amount: order.total_minor, currency: order.currency, name: order.name, email: order.email },
     lines,
-    returnUrl: `${origin}${withOrder(back, order.ref)}`,
+    returnUrl,
     notifyUrl: `${origin}/api/payments/${active.provider.id}/webhook`,
     idempotencyKey: `${order.ref}:${attempt}`,
   });
   const at = nowIso();
   const saved = await env.DB.prepare(
-    "INSERT INTO payments (order_id, provider, attempt, session_id, redirect_url, status, amount_minor, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, ?) ON CONFLICT (order_id, attempt) DO NOTHING",
+    "INSERT INTO payments (order_id, provider, attempt, session_id, redirect_url, return_url, status, amount_minor, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?) ON CONFLICT (order_id, attempt) DO NOTHING",
   )
-    .bind(order.id, active.provider.id, attempt, session.sessionId, session.redirectUrl, order.total_minor, order.currency, at, at)
+    .bind(order.id, active.provider.id, attempt, session.sessionId, session.redirectUrl, returnUrl, order.total_minor, order.currency, at, at)
     .run();
   if (!Number(saved.meta?.changes ?? 0)) return json(200, { redirectUrl: (await lastAttempt(env, order.id)).redirect_url });
   return json(201, { redirectUrl: session.redirectUrl });

@@ -204,6 +204,11 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       paymentLine: "{at}: {amount} · {status} ({provider})", refund: "Ödemeyi iade et", refundDone: "Ödeme iade edildi.",
       confirmRefund: "#{n} numaralı siparişin {amount} tutarındaki ödemesi müşteriye iade edilsin mi? Bu işlem geri alınamaz; stok kendiliğinden geri dönmez.",
       notConnected: "Ödeme sağlayıcısı bağlı değil; iade buradan yapılamaz.",
+      emails: "E-postalar", noticeLine: "{at}: {kind} · {status}", mailOff: "E-posta servisi bağlı değil; müşteriye e-posta gitmiyor.",
+      nk_confirmed: "Sipariş onayı (müşteriye)", "nk_new-order": "Yeni sipariş (işletmeye)", nk_shipped: "Kargo bilgisi (müşteriye)",
+      nk_cancelled: "İptal bilgisi (müşteriye)", nk_refunded: "İade bilgisi (müşteriye)", "nk_late-refund": "Geç ödeme iadesi (müşteriye)", "nk_double-refund": "İkinci ödeme iadesi (müşteriye)",
+      ns_queued: "Sırada", ns_sent: "Gönderildi", ns_failed: "Gönderilemedi", ns_skipped: "Gönderilmedi (adres yok)", ns_expired: "Gönderilmedi (çok bekledi)",
+      tracking: "Kargo takip bağlantısı (isteğe bağlı, https://…)", trackingLink: "Kargo takibi",
     },
     en: {
       adminTitle: "Admin screen", admin: "Admin", password: "Password", signIn: "Sign in", signOut: "Sign out", sections: "Sections",
@@ -245,6 +250,11 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       paymentLine: "{at}: {amount} · {status} ({provider})", refund: "Refund payment", refundDone: "Payment refunded.",
       confirmRefund: "Refund the payment of {amount} for order #{n} to the customer? This cannot be undone; stock does not go back by itself.",
       notConnected: "The payment provider is not connected; refunds cannot be made here.",
+      emails: "Emails", noticeLine: "{at}: {kind} · {status}", mailOff: "The email service is not connected; customers get no emails.",
+      nk_confirmed: "Order confirmation (to customer)", "nk_new-order": "New order (to business)", nk_shipped: "Dispatch (to customer)",
+      nk_cancelled: "Cancellation (to customer)", nk_refunded: "Refund (to customer)", "nk_late-refund": "Late payment refund (to customer)", "nk_double-refund": "Second payment refund (to customer)",
+      ns_queued: "Queued", ns_sent: "Sent", ns_failed: "Could not be sent", ns_skipped: "Not sent (no address)", ns_expired: "Not sent (waited too long)",
+      tracking: "Tracking link (optional, https://…)", trackingLink: "Parcel tracking",
     },
   };
   const LANG_KEY = "arke-admin-lang";
@@ -496,6 +506,14 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       p.refundable ? el("button", { type: "button", class: "danger", "data-refund": true, onclick: refund, text: t("refund") })
         : !p.connected && p.payments.some((x) => x.status === "paid") ? el("p", { class: "muted", text: t("notConnected") }) : null);
   }
+  async function noticeBlock(o) {
+    if (!enabled.includes("order-notices")) return null;
+    const n = await api("GET", `/api/admin/orders/${o.id}/notices`);
+    if (!n.notices.length && n.connected) return null;
+    return el("div", { id: "order-notices" }, el("h3", { text: t("emails") }),
+      n.connected ? null : el("p", { class: "muted", text: t("mailOff") }),
+      n.notices.length ? el("ul", {}, ...n.notices.map((x) => el("li", { "data-notice": x.status, text: t("noticeLine", { at: fmtDate(x.at), kind: t(`nk_${x.kind}`), status: t(`ns_${x.status}`) }) + (x.error ? ` · ${x.error}` : "") }))) : null);
+  }
   const statusBadge = (s) => el("span", { class: `badge${s === "paid" ? " new" : ""}`, text: t(`os_${s}`) });
   async function loadOrders() {
     const status = $("orders-filter").value;
@@ -517,10 +535,12 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     openOrder = id;
     const a = o.address || {};
     const paid = await paymentBlock(o);
+    const mails = await noticeBlock(o);
     const note = el("input", { maxlength: "500", "aria-label": t("statusNote"), placeholder: t("statusNote") });
+    const tracking = o.next.includes("shipped") ? el("input", { id: "order-tracking", type: "url", maxlength: "500", "aria-label": t("tracking"), placeholder: t("tracking") }) : null;
     const move = (to) => guard(async () => {
       if (to === "cancelled" && !confirmText(t("confirmCancel", { n: o.id }))) return;
-      await api("PUT", `/api/admin/orders/${o.id}`, { status: to, note: note.value });
+      await api("PUT", `/api/admin/orders/${o.id}`, { status: to, note: note.value, ...(to === "shipped" && tracking ? { tracking: tracking.value.trim() } : {}) });
       say(t("moved")); await loadOrders();
     });
     $("order").replaceChildren(
@@ -537,9 +557,11 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
           el("td", { text: l.sku || "—" }), el("td", { text: String(l.qty) }),
           el("td", { text: money(l.unitPrice, o.currency) }), el("td", { text: money(l.lineTotal, o.currency) })))))),
       el("p", {}, `${t("subtotal")}: ${money(o.subtotal, o.currency)} · ${t("delivery")}: ${money(o.delivery, o.currency)} · `, el("strong", { text: `${t("total")}: ${money(o.total, o.currency)}` })),
+      o.tracking ? el("p", {}, el("a", { href: o.tracking, target: "_blank", rel: "noopener noreferrer", text: t("trackingLink") })) : null,
       paid,
+      mails,
       el("div", {}, el("h3", { text: t("history") }), el("ul", {}, ...o.events.map((e) => el("li", { text: `${fmtDate(e.at)}: ${t(`os_${e.status}`)} (${t(`src_${e.source}`)})${e.note ? ` · ${e.note}` : ""}` })))),
-      o.next.length ? el("div", { class: "stack" }, note, el("div", { class: "row" }, ...o.next.map((to) => el("button", { type: "button", class: to === "cancelled" ? "danger" : "primary", onclick: move(to), text: t(`do_${to}`) })))) : null,
+      o.next.length ? el("div", { class: "stack" }, note, tracking, el("div", { class: "row" }, ...o.next.map((to) => el("button", { type: "button", class: to === "cancelled" ? "danger" : "primary", onclick: move(to), text: t(`do_${to}`) })))) : null,
       el("div", { class: "row" }, el("button", { type: "button", onclick: () => { openOrder = null; $("order").hidden = true; }, text: t("close") })));
     $("order").hidden = false;
   }

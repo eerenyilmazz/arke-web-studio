@@ -104,6 +104,26 @@ per site: every client runs the same tested engine.
 - The order result page shows success only for a paid order; a failed payment offers a safe retry on the same order.
 - Notifications (ROADMAP 2.7): a confirmation email to the buyer, a notification to the business, and a dispatch email
   with the tracking link when the business adds one.
+  - **Implementation (`parts/ecommerce/app/order-notices.js`, `order-mail.js`, `mail-providers.js`, migrations
+    `0008_order_tracking.sql` and `0009_order_notices.sql`):**
+    - The email service is chosen per client, like the payment provider. The Worker reads `ARKE_MAIL_PROVIDER` (the
+      adapter's id) and the secret `MAIL_KEYS`, a JSON object with `from` (`"Shop name <orders@shop.example>"`), the
+      optional `notify` (the business's address for new orders) and `replyTo`, and the fields the adapter lists in
+      `needs`. Without them, no email is sent and orders work as before.
+    - An adapter has `send(env, keys, { from, to, replyTo, subject, text, html, idempotencyKey })` returning
+      `{ messageId }`. Only the test adapter (`test`, with `ARKE_MAIL_TEST=on`) exists yet.
+    - Emails follow the order history (`order_events`), so no part has to remember to send one: paid → confirmation
+      to the buyer and a new order note to the business; shipped → dispatch email with the tracking link; cancelled by
+      the business → cancellation; refunded, a late payment refunded, a second payment refunded → refund email. An
+      unpaid order that times out sends nothing.
+    - Each email has one key (`<order>:<kind>:<recipient>`), stored once in `order_notices` and passed to the service
+      as the idempotency key, so a repeated provider message never sends a second email.
+    - Sending runs after each change (`settle` in `core.js`), when the admin screen opens an order, and in the daily
+      job. A failed send is tried again later (2 minutes, then 15, 60, 360) and given up after 5 tries; an email older
+      than 48 hours is not sent any more. The admin screen lists each order's emails and their state.
+    - Emails are written in the site's language and the market's money format; what the buyer typed is escaped.
+      They are built from the order when sent, so `order_notices` holds no personal data; an erased buyer gets no
+      email. Records are deleted with the orders' retention period.
 - Order records are kept for the market's period and then deleted (`docs/privacy.md`, `src/lib/client/privacy.ts`).
 
 ## Product pages and search

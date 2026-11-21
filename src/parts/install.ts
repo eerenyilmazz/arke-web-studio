@@ -16,6 +16,7 @@ export const ADMIN_PASSWORD_SECRET = "ADMIN_PASSWORD_HASH";
 export const SESSION_SECRET = "SESSION_SECRET";
 export const NOTIFY_WEBHOOK_SECRET = "NOTIFY_WEBHOOK_URL";
 export const PAYMENT_KEYS_SECRET = "PAYMENT_KEYS";
+export const MAIL_KEYS_SECRET = "MAIL_KEYS";
 const PBKDF2_ITERATIONS = 100_000;
 export const MIN_ADMIN_PASSWORD = 10;
 
@@ -63,19 +64,22 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
       { file: "orders.js", name: "orders" },
     ],
     helpers: ["order-flow.js"],
-    migrations: ["0006_orders.sql"],
+    migrations: ["0006_orders.sql", "0008_order_tracking.sql"],
     site: [SITE_BASKET_JS],
     secrets: [],
     optionalSecrets: [],
   },
   payments: {
     folder: "ecommerce",
-    modules: [{ file: "payments.js", name: "payments" }],
-    helpers: ["payment-providers.js"],
-    migrations: ["0007_payments.sql"],
+    modules: [
+      { file: "payments.js", name: "payments" },
+      { file: "order-notices.js", name: "orderNotices" },
+    ],
+    helpers: ["payment-providers.js", "mail-providers.js", "order-mail.js"],
+    migrations: ["0007_payments.sql", "0009_order_notices.sql"],
     site: [SITE_BASKET_JS],
     secrets: [],
-    optionalSecrets: [PAYMENT_KEYS_SECRET],
+    optionalSecrets: [PAYMENT_KEYS_SECRET, MAIL_KEYS_SECRET],
   },
 };
 

@@ -31,8 +31,13 @@ const PUBLISHED: Record<"ecommerce" | "booking" | "restaurant", string[]> = {
     ...SHARED_PUBLISHED,
     "app/migrations/0006_orders.sql",
     "app/migrations/0007_payments.sql",
+    "app/migrations/0008_order_tracking.sql",
+    "app/migrations/0009_order_notices.sql",
     "app/parts/basket.js",
+    "app/parts/mail-providers.js",
     "app/parts/order-flow.js",
+    "app/parts/order-mail.js",
+    "app/parts/order-notices.js",
     "app/parts/orders.js",
     "app/parts/payment-providers.js",
     "app/parts/payments.js",
@@ -62,7 +67,7 @@ describe("where the ready-made parts live", () => {
     installParts({ root, factoryDir: path.join(root, ".factory") } as never, PRODUCTS.ecommerce);
     expect(readFileSync(path.join(root, "app", "parts", "basket.js"), "utf8")).toBe(readFileSync(path.join(PARTS_DIR, "ecommerce", "app", "basket.js"), "utf8"));
     expect(readFileSync(path.join(root, "site", "js", "arke-basket.js"), "utf8")).toBe(readFileSync(path.join(PARTS_DIR, "ecommerce", "site", "arke-basket.js"), "utf8"));
-    expect(readFileSync(path.join(root, "app", "worker.js"), "utf8")).toContain("parts: [catalog, basket, orders, payments, notifications]");
+    expect(readFileSync(path.join(root, "app", "worker.js"), "utf8")).toContain("parts: [catalog, basket, orders, payments, orderNotices, notifications]");
     expect(PRODUCTS.restaurant.parts).toContain("cart");
   });
 
