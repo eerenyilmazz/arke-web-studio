@@ -72,6 +72,11 @@ export const siteScriptSource = (rel: string): string | null => {
   return s ? path.join(partsDir(s.folder), "site", s.file) : null;
 };
 
+export function readyFor(module: ProductModule, part: FactoryPart): boolean {
+  const spec = READY_PARTS[part];
+  return spec !== undefined && (spec.folder === "shared" || spec.folder === module.id);
+}
+
 export interface InstallResult {
   readonly installed: boolean;
   readonly parts: readonly FactoryPart[];
@@ -100,10 +105,7 @@ export function workerSource(specs: readonly PartSpec[]): string {
 
 export function installParts(paths: ClientPaths, module: ProductModule): InstallResult {
   if (module.deploy !== "app") return { installed: false, parts: [], written: [], migrationConflicts: [] };
-  const parts = module.parts.filter((p) => {
-    const spec = READY_PARTS[p];
-    return spec !== undefined && (spec.folder === "shared" || spec.folder === module.id);
-  });
+  const parts = module.parts.filter((p) => readyFor(module, p));
   const specs = [CORE, ...parts.map((p) => READY_PARTS[p]!).filter((s) => s !== CORE)];
   const written: string[] = [];
   const conflicts: string[] = [];
