@@ -245,7 +245,7 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     await tab.click("#order button.danger");
     await expect.poll(() => tab.textContent("#order .badge")).toBe("İptal edildi");
     expect(await tab.textContent("#msg")).toBe("Sipariş durumu güncellendi.");
-    expect(await tab.textContent("#order ul")).toContain("İptal edildi (yönetim)");
+    expect(await tab.textContent("#order-history ul")).toContain("İptal edildi (yönetim)");
     expect((db.prepare("SELECT stock FROM catalog_items WHERE id = ?").get(mug.id) as { stock: number }).stock).toBe(3);
     await tab.setViewportSize({ width: 375, height: 800 });
     expect(await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);

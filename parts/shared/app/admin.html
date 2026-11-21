@@ -564,7 +564,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
         el("ul", {}, ...o.documents.map((d) => el("li", {}, el("a", { href: `/api/orders/${o.ref}/documents/${d.id}`, target: "_blank", rel: "noopener noreferrer", text: t("acceptedAt", { title: d.title, at: fmtDate(d.acceptedAt) }) }))))) : null,
       paid,
       mails,
-      el("div", {}, el("h3", { text: t("history") }), el("ul", {}, ...o.events.map((e) => el("li", { text: `${fmtDate(e.at)}: ${t(`os_${e.status}`)} (${t(`src_${e.source}`)})${e.note ? ` · ${e.note}` : ""}` })))),
+      el("div", { id: "order-history" }, el("h3", { text: t("history") }), el("ul", {}, ...o.events.map((e) => el("li", { text: `${fmtDate(e.at)}: ${t(`os_${e.status}`)} (${t(`src_${e.source}`)})${e.note ? ` · ${e.note}` : ""}` })))),
       o.next.length ? el("div", { class: "stack" }, note, tracking, el("div", { class: "row" }, ...o.next.map((to) => el("button", { type: "button", class: to === "cancelled" ? "danger" : "primary", onclick: move(to), text: t(`do_${to}`) })))) : null,
       el("div", { class: "row" }, el("button", { type: "button", onclick: () => { openOrder = null; $("order").hidden = true; }, text: t("close") })));
     $("order").hidden = false;
