@@ -13,7 +13,7 @@ describe("showcase kind: its own page rules", () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "arke-kind-"));
     expect(kindNote(dir)).toMatch(/rules\/products\/showcase\.md/);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, "product.json"), JSON.stringify({ product: "ecommerce" }));
+    writeFileSync(path.join(dir, "product.json"), JSON.stringify({ product: "booking" }));
     expect(kindNote(dir)).toBeNull();
   });
 

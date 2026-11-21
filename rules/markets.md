@@ -51,7 +51,7 @@ Per market:
   which data is collected, purpose (talebe yanıt vermek), legal basis, who it is shared with (the form service), how
   long it is kept, and the rights under KVKK article 11 with a contact address. Under the form, a short line that links
   to it ("Kişisel verileriniz Aydınlatma Metni kapsamında işlenir."). Do not use a pre-ticked box. An e-commerce
-  site would need more (mesafeli satış, ETBİS); that is out of scope.
+  site needs more (Ön Bilgilendirme Formu, Mesafeli Satış Sözleşmesi, cayma hakkı): see `rules/products/ecommerce.md`.
 
 Legal pages are extra pages: `privacy/` (`gizlilik/` on Turkish-only sites), `impressum/` for Germany, linked from the
 footer of every page and listed in the sitemap. Write them plainly from the config facts; tell the operator in the summary
