@@ -61,6 +61,20 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
   <main>
     <p id="msg" role="status"></p>
 
+    <section id="view-orders" hidden>
+      <div class="card">
+        <div class="row between">
+          <h2 data-t="orders"></h2>
+          <select id="orders-filter" class="narrow" data-t-aria="status">
+            <option value="" data-t="allOrders"></option><option value="pending" data-t="os_pending"></option><option value="paid" data-t="os_paid"></option><option value="shipped" data-t="os_shipped"></option><option value="delivered" data-t="os_delivered"></option><option value="cancelled" data-t="os_cancelled"></option><option value="refunded" data-t="os_refunded"></option>
+          </select>
+        </div>
+        <p id="orders-info" class="muted"></p>
+        <div class="table-wrap"><table><thead><tr><th data-t="orderNo"></th><th data-t="date"></th><th data-t="customer"></th><th data-t="items"></th><th data-t="total"></th><th data-t="status"></th><th></th></tr></thead><tbody id="orders"></tbody></table></div>
+      </div>
+      <div id="order" class="card stack" hidden></div>
+    </section>
+
     <section id="view-catalog" hidden>
       <div class="card">
         <h2 data-t="categories"></h2>
@@ -177,6 +191,14 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       selectRow: "{name} kaydını seç", exported: "Dosya indirildi. Kişiye güvenli bir yoldan gönderin.",
       confirmErase: "{n} kayıt kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?", erased: "{n} kayıt silindi.",
       exportFile: "kisisel-veri", other: "English",
+      orders: "Siparişler", allOrders: "Tümü", orderNo: "No", customer: "Müşteri", items: "Adet", total: "Toplam", open: "Aç", close: "Kapat",
+      os_pending: "Ödeme bekleniyor", os_paid: "Ödendi", os_shipped: "Kargoda", os_delivered: "Teslim edildi", os_cancelled: "İptal edildi", os_refunded: "İade edildi",
+      do_cancelled: "Siparişi iptal et", do_shipped: "Kargoya verildi", do_delivered: "Teslim edildi",
+      src_checkout: "site", src_admin: "yönetim", src_expiry: "ödeme süresi doldu", src_provider: "ödeme sağlayıcı",
+      orderTitle: "Sipariş #{n}", history: "Geçmiş", address: "Teslimat adresi", buyerNote: "Müşteri notu", qty: "Adet", subtotal: "Ara toplam", delivery: "Teslimat",
+      statusNote: "Not (isteğe bağlı; yalnızca burada görünür)", toShip: "{n} ödenmiş sipariş kargo bekliyor.", erasedPerson: "Kişisel veri silindi",
+      confirmCancel: "#{n} numaralı sipariş iptal edilsin mi? Ayrılan stok satışa geri döner.", holdUntil: "Stok {at} saatine kadar bu sipariş için ayrıldı; ödeme gelmezse sipariş kendiliğinden iptal olur.",
+      moved: "Sipariş durumu güncellendi.",
     },
     en: {
       adminTitle: "Admin screen", admin: "Admin", password: "Password", signIn: "Sign in", signOut: "Sign out", sections: "Sections",
@@ -205,6 +227,14 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       selectRow: "Select the record of {name}", exported: "File downloaded. Send it to the person by a secure route.",
       confirmErase: "{n} records will be deleted permanently. This cannot be undone. Continue?", erased: "{n} records deleted.",
       exportFile: "personal-data", other: "Türkçe",
+      orders: "Orders", allOrders: "All", orderNo: "No.", customer: "Customer", items: "Items", total: "Total", open: "Open", close: "Close",
+      os_pending: "Awaiting payment", os_paid: "Paid", os_shipped: "Shipped", os_delivered: "Delivered", os_cancelled: "Cancelled", os_refunded: "Refunded",
+      do_cancelled: "Cancel order", do_shipped: "Mark shipped", do_delivered: "Mark delivered",
+      src_checkout: "site", src_admin: "admin", src_expiry: "payment time ran out", src_provider: "payment provider",
+      orderTitle: "Order #{n}", history: "History", address: "Delivery address", buyerNote: "Customer note", qty: "Qty", subtotal: "Subtotal", delivery: "Delivery",
+      statusNote: "Note (optional; shown only here)", toShip: "{n} paid orders waiting to ship.", erasedPerson: "Personal data erased",
+      confirmCancel: "Cancel order #{n}? The held stock goes back on sale.", holdUntil: "Stock is held for this order until {at}; without payment the order cancels itself.",
+      moved: "Order status updated.",
     },
   };
   const LANG_KEY = "arke-admin-lang";
@@ -228,9 +258,9 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     $("item-title").textContent = t(state.editing ? "editRecord" : "newRecord");
   });
 
-  const SECTIONS = ["catalog", "notifications", "privacy"];
-  const LABEL = { catalog: "catalog", notifications: "inbox", privacy: "privacy" };
-  const VIEW = { catalog: "view-catalog", notifications: "view-inbox", privacy: "view-privacy" };
+  const SECTIONS = ["orders", "catalog", "notifications", "privacy"];
+  const LABEL = { orders: "orders", catalog: "catalog", notifications: "inbox", privacy: "privacy" };
+  const VIEW = { orders: "view-orders", catalog: "view-catalog", notifications: "view-inbox", privacy: "view-privacy" };
   const LAW = { KVKK: "KVKK", UK_GDPR: "UK GDPR", GDPR: "GDPR" };
   let state = { categories: [], items: [], editing: null, imageKey: null, gallery: [], variants: [] };
   let current = null;
@@ -272,7 +302,8 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     if (!s.configured) { $("login").hidden = false; $("login-form").hidden = true; $("login").append(el("p", { class: "muted", "data-t": "notSetUp", text: t("notSetUp") })); return; }
     if (!s.signedIn) return showLogin();
     $("login").hidden = true; $("app").hidden = false;
-    const parts = [...s.parts, ...(s.personal ? ["privacy"] : [])].filter((p) => SECTIONS.includes(p));
+    const available = [...s.parts, ...(s.personal ? ["privacy"] : [])];
+    const parts = SECTIONS.filter((p) => available.includes(p));
     $("tabs").replaceChildren(...parts.map((p) => el("button", { type: "button", "data-part": p, "data-t": LABEL[p], onclick: () => show(p), text: t(LABEL[p]) })));
     if (parts.length) show(parts[0]);
   }
@@ -285,6 +316,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     }
     for (const [p, id] of Object.entries(VIEW)) $(id).hidden = p !== part;
     say("");
+    if (part === "orders") loadOrders().catch((e) => say(e.message, true));
     if (part === "catalog") loadCatalog().catch((e) => say(e.message, true));
     if (part === "notifications") loadInbox().catch((e) => say(e.message, true));
     if (part === "privacy") loadPrivacy().catch((e) => say(e.message, true));
@@ -436,6 +468,54 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     await api("POST", "/api/admin/catalog/categories", { name: $("cat-name").value });
     $("cat-name").value = ""; await loadCatalog(); say(t("categoryAdded"));
   }));
+
+  let openOrder = null;
+  const statusBadge = (s) => el("span", { class: `badge${s === "paid" ? " new" : ""}`, text: t(`os_${s}`) });
+  async function loadOrders() {
+    const status = $("orders-filter").value;
+    const d = await api("GET", `/api/admin/orders${status ? `?status=${status}` : ""}`);
+    $("orders-info").textContent = d.toShip ? t("toShip", { n: d.toShip }) : "";
+    $("orders").replaceChildren(...(d.orders.length ? d.orders.map((o) => el("tr", {},
+      el("td", { text: `#${o.id}` }),
+      el("td", { text: fmtDate(o.createdAt) }),
+      el("td", {}, el("strong", { text: o.name || t("erasedPerson") }), el("div", { class: "muted", text: o.email })),
+      el("td", { text: String(o.count) }),
+      el("td", { text: money(o.total, o.currency) }),
+      el("td", {}, statusBadge(o.status)),
+      el("td", {}, el("button", { type: "button", onclick: guard(() => openOrderView(o.id)), text: t("open") }))))
+      : [el("tr", {}, el("td", { colspan: "7", class: "muted", text: t("noRecords") }))]));
+    if (openOrder) await openOrderView(openOrder);
+  }
+  async function openOrderView(id) {
+    const o = await api("GET", `/api/admin/orders/${id}`);
+    openOrder = id;
+    const a = o.address || {};
+    const note = el("input", { maxlength: "500", "aria-label": t("statusNote"), placeholder: t("statusNote") });
+    const move = (to) => guard(async () => {
+      if (to === "cancelled" && !confirmText(t("confirmCancel", { n: o.id }))) return;
+      await api("PUT", `/api/admin/orders/${o.id}`, { status: to, note: note.value });
+      say(t("moved")); await loadOrders();
+    });
+    $("order").replaceChildren(
+      el("div", { class: "row between" }, el("h2", { text: t("orderTitle", { n: o.id }) }), statusBadge(o.status)),
+      o.status === "pending" && o.holdUntil ? el("p", { class: "muted", text: t("holdUntil", { at: fmtDate(o.holdUntil) }) }) : null,
+      el("div", { class: "grid" },
+        el("div", {}, el("strong", { text: o.name || t("erasedPerson") }), el("div", { text: o.email }), el("div", { text: o.phone })),
+        el("div", {}, el("div", { class: "muted", text: t("address") }), ...[a.line1, a.line2, [a.postcode, a.city].filter(Boolean).join(" "), a.region, a.country].filter(Boolean).map((x) => el("div", { text: x })))),
+      o.note ? el("p", {}, el("span", { class: "muted", text: `${t("buyerNote")}: ` }), o.note) : null,
+      el("div", { class: "table-wrap" }, el("table", {},
+        el("thead", {}, el("tr", {}, ...["name", "sku", "qty", "price", "total"].map((k) => el("th", { text: t(k) })))),
+        el("tbody", {}, ...o.lines.map((l) => el("tr", {},
+          el("td", {}, el("strong", { text: l.name }), l.variantLabel ? el("div", { class: "muted", text: l.variantLabel }) : null),
+          el("td", { text: l.sku || "—" }), el("td", { text: String(l.qty) }),
+          el("td", { text: money(l.unitPrice, o.currency) }), el("td", { text: money(l.lineTotal, o.currency) })))))),
+      el("p", {}, `${t("subtotal")}: ${money(o.subtotal, o.currency)} · ${t("delivery")}: ${money(o.delivery, o.currency)} · `, el("strong", { text: `${t("total")}: ${money(o.total, o.currency)}` })),
+      el("div", {}, el("h3", { text: t("history") }), el("ul", {}, ...o.events.map((e) => el("li", { text: `${fmtDate(e.at)}: ${t(`os_${e.status}`)} (${t(`src_${e.source}`)})${e.note ? ` · ${e.note}` : ""}` })))),
+      o.next.length ? el("div", { class: "stack" }, note, el("div", { class: "row" }, ...o.next.map((to) => el("button", { type: "button", class: to === "cancelled" ? "danger" : "primary", onclick: move(to), text: t(`do_${to}`) })))) : null,
+      el("div", { class: "row" }, el("button", { type: "button", onclick: () => { openOrder = null; $("order").hidden = true; }, text: t("close") })));
+    $("order").hidden = false;
+  }
+  $("orders-filter").addEventListener("change", guard(loadOrders));
 
   async function loadInbox() {
     const status = $("inbox-filter").value;

@@ -32,11 +32,30 @@ const BASKET = page(`<section data-arke-basket>
   <div data-arke-summary hidden><span data-field="count"></span> ürün, <span data-field="subtotal"></span> <a href="/odeme/" data-arke-checkout>Ödemeye geç</a></div>
 </section>`);
 
+const CHECKOUT = page(`<section data-arke-basket>
+  <template data-arke-line><article><span data-field="name"></span> <span data-field="qty"></span> <span data-field="total"></span><p data-field="notice"></p></article></template>
+  <p data-arke-empty hidden>Sepetiniz boş.</p>
+  <div data-arke-summary hidden>Ara toplam <span data-field="subtotal"></span></div>
+</section>
+<form data-arke-checkout-form data-arke-next="/siparis/">
+  <label>Ad soyad <input name="name" autocomplete="name" required></label>
+  <label>E-posta <input name="email" type="email" autocomplete="email" required></label>
+  <label>Telefon <input name="phone" type="tel" autocomplete="tel" required></label>
+  <label>Adres <input name="line1" autocomplete="address-line1" required></label>
+  <label>Şehir <input name="city" autocomplete="address-level2" required></label>
+  <label>Not <textarea name="note"></textarea></label>
+  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+  <p data-arke-form-status role="status"></p>
+  <button type="submit">Siparişi oluştur</button>
+</form>`);
+
 async function serve() {
-  const shop = await shopApp();
+  const shop = await shopApp({ adminHtml: "installed" });
   const files: Record<string, [string, string]> = {
     "/": [SHOP, "text/html"],
     "/sepet/": [BASKET, "text/html"],
+    "/odeme/": [CHECKOUT, "text/html"],
+    "/siparis/": [page("<h1>Sipariş</h1>"), "text/html"],
     "/js/arke-parts.js": [readFileSync(path.join(shop.root, "site", "js", "arke-parts.js"), "utf8"), "text/javascript"],
     "/js/arke-basket.js": [readFileSync(path.join(shop.root, "site", "js", "arke-basket.js"), "utf8"), "text/javascript"],
   };
@@ -50,12 +69,13 @@ async function serve() {
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
     const headers = new Headers();
-    for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
+    for (const [k, v] of Object.entries(req.headers))
+      if (typeof v === "string") headers.set(k, k === "cookie" ? v.replace(/(^|; )arke_admin=/, "$1__Host-arke_admin=") : v);
     const body = req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks);
     const r = (await shop.app.fetch(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body }), shop.env, {})) as Response;
     const out: Record<string, string> = {};
     r.headers.forEach((v, k) => {
-      out[k] = v;
+      out[k] = k === "set-cookie" ? v.replace("__Host-", "").replace("; Secure", "") : v;
     });
     res.writeHead(r.status, out).end(Buffer.from(await r.arrayBuffer()));
   });
@@ -144,6 +164,63 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     await expect.poll(() => tab.isVisible("[data-arke-empty]")).toBe(true);
     expect(await tab.isHidden("[data-arke-summary]")).toBe(true);
     expect(await tab.isHidden("[data-arke-basket-count]")).toBe(true);
+    expect(errors).toEqual([]);
+    await tab.close();
+    server.close();
+  });
+
+  ui()("places an order from the checkout form, and the business sees and cancels it in the admin screen", async (ctx) => {
+    if (!browser) return ctx.skip();
+    const { base, server, admin, db } = await serve();
+    const mug = (await admin("POST", "/api/admin/catalog/items", { name: "Kupa", price: 25000, stock: 3 })) as { id: number };
+    const tab = await browser.newPage();
+    const errors: string[] = [];
+    tab.on("pageerror", (e) => errors.push(e.message));
+    tab.on("dialog", (d) => d.accept());
+    const fillBasket = (price: number) =>
+      tab.evaluate(
+        ([item, seen]) => localStorage.setItem("arke-basket", JSON.stringify({ v: 1, lines: [{ item, variant: null, qty: 2, price: seen }] })),
+        [mug.id, price],
+      );
+    await tab.goto(`${base}/odeme/`);
+    await fillBasket(1);
+    await tab.reload();
+    await tab.fill('[name="name"]', "Deniz Kaya");
+    await tab.fill('[name="email"]', "deniz@example.com");
+    await tab.fill('[name="phone"]', "+90 532 000 00 00");
+    await tab.fill('[name="line1"]', "Örnek Sok. 1");
+    await tab.fill('[name="city"]', "İzmir");
+    await fillBasket(1);
+    await tab.click('button[type="submit"]');
+    await expect.poll(() => tab.textContent("[data-arke-form-status]")).toBe("Sepetiniz değişti; lütfen kontrol edip tekrar deneyin.");
+    await expect.poll(() => tab.evaluate(() => JSON.parse(localStorage.getItem("arke-basket") || "{}").lines?.[0]?.price)).toBe(25000);
+    expect((db.prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number }).n).toBe(0);
+
+    await Promise.all([tab.waitForURL(/\/siparis\/\?order=[A-Za-z0-9_-]{24}$/), tab.click('button[type="submit"]')]);
+    expect(await tab.evaluate(() => JSON.parse(localStorage.getItem("arke-basket") || "{}").lines)).toEqual([]);
+    expect(await tab.isHidden("[data-arke-basket-count]")).toBe(true);
+    const order = db.prepare("SELECT id, status, total_minor, email FROM orders").get();
+    expect(order).toEqual({ id: 1, status: "pending", total_minor: 50000, email: "deniz@example.com" });
+
+    await tab.goto(`${base}/admin`);
+    await tab.fill("#password", "dogru-parola-2026");
+    await tab.click("#login-form button[type=submit]");
+    await tab.waitForSelector('#tabs button[data-part="orders"][aria-current="page"]');
+    await tab.waitForSelector("#orders tr td");
+    expect(await tab.locator("#orders tr td").allTextContents()).toEqual(
+      expect.arrayContaining(["#1", "Deniz Kayadeniz@example.com", "2", "Ödeme bekleniyor"]),
+    );
+    await tab.click("#orders button");
+    await tab.waitForSelector("#order:not([hidden]) h2");
+    expect(await tab.textContent("#order h2")).toBe("Sipariş #1");
+    expect(await tab.textContent("#order")).toContain("Örnek Sok. 1");
+    await tab.click("#order button.danger");
+    await expect.poll(() => tab.textContent("#order .badge")).toBe("İptal edildi");
+    expect(await tab.textContent("#msg")).toBe("Sipariş durumu güncellendi.");
+    expect(await tab.textContent("#order ul")).toContain("İptal edildi (yönetim)");
+    expect((db.prepare("SELECT stock FROM catalog_items WHERE id = ?").get(mug.id) as { stock: number }).stock).toBe(3);
+    await tab.setViewportSize({ width: 375, height: 800 });
+    expect(await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     expect(errors).toEqual([]);
     await tab.close();
     server.close();

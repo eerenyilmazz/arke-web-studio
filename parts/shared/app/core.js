@@ -33,6 +33,13 @@ const EN_EXACT = {
   "Görsel en fazla 5 MB olabilir.": "An image can be at most 5 MB.",
   "Görsel boş ya da 5 MB'tan büyük.": "The image is empty or larger than 5 MB.",
   "Durum geçersiz.": "Invalid status.",
+  "Sipariş bulunamadı.": "Order not found.",
+  "Bu durum değişikliği yapılamaz.": "This status change is not allowed.",
+  "Sipariş bu arada değişti. Sayfayı yenileyin.": "The order changed in the meantime. Reload the page.",
+  "Sepetiniz değişti. Lütfen kontrol edip tekrar deneyin.": "Your basket has changed. Please check it and try again.",
+  "E-posta adresi geçersiz.": "Invalid email address.",
+  "Telefon numarası geçersiz.": "Invalid phone number.",
+  "Ülke geçersiz.": "Invalid country.",
 };
 const EN_PATTERNS = [
   [/^"(.+)" boş olamaz\.$/, (m) => `"${m[1]}" cannot be empty.`],
@@ -344,7 +351,8 @@ export function createApp({ adminHtml, parts }) {
       }
     },
     async scheduled(_event, env, ctx) {
-      const work = purge(env, parts).catch((e) => console.error("purge failed", e?.message ?? e));
+      const jobs = [["purge", purge(env, parts)], ...parts.filter((p) => p.cron).map((p) => [p.id, p.cron(env)])];
+      const work = Promise.all(jobs.map(([name, job]) => job.catch((e) => console.error(`${name} failed`, e?.message ?? e))));
       if (ctx?.waitUntil) ctx.waitUntil(work);
       else await work;
     },

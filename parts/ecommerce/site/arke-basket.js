@@ -17,6 +17,12 @@
         unavailable: "Artık satışta değil; siparişe eklenmez.",
         error: "Sepet şu an güncellenemedi. Lütfen tekrar deneyin.",
         full: "Sepet dolu.",
+        changed: "Sepetiniz değişti; lütfen kontrol edip tekrar deneyin.",
+        invalid: "Lütfen bilgilerinizi kontrol edin.",
+        empty: "Sepetiniz boş.",
+        busy: "Çok fazla deneme. Lütfen biraz sonra tekrar deneyin.",
+        "order-error": "Sipariş oluşturulamadı. Lütfen tekrar deneyin.",
+        created: "Siparişiniz oluşturuldu (No {n}).",
       }
     : {
         added: `Added to your ${word}.`,
@@ -26,6 +32,12 @@
         unavailable: "No longer available; it won't be ordered.",
         error: `Your ${word} could not be updated. Please try again.`,
         full: `Your ${word} is full.`,
+        changed: `Your ${word} has changed; please check it and try again.`,
+        invalid: "Please check your details.",
+        empty: `Your ${word} is empty.`,
+        busy: "Too many attempts. Please try again in a moment.",
+        "order-error": "The order could not be placed. Please try again.",
+        created: "Your order has been placed (No. {n}).",
       };
 
   const say = (from, key, vars = {}) =>
@@ -249,8 +261,61 @@
     return render;
   }
 
+  const ORDER_FIELDS = ["name", "email", "phone", "line1", "line2", "city", "region", "postcode", "country", "note", "website"];
+
+  function checkoutForm(form) {
+    const status = form.querySelector("[data-arke-form-status]");
+    const tell = (key, vars) => {
+      const text = typeof key === "string" && TEXT[key] ? say(form, key, vars) : String(key);
+      if (status) status.textContent = text;
+      else announce(text);
+    };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const lines = read();
+      if (!lines.length) return tell("empty");
+      const data = new FormData(form);
+      const body = { lines: lines.map((l) => ({ item: l.item, variant: l.variant ?? null, qty: l.qty, price: l.price ?? null })) };
+      for (const k of ORDER_FIELDS) if (data.has(k)) body[k] = String(data.get(k));
+      const button = form.querySelector('[type="submit"]');
+      if (button) button.disabled = true;
+      form.setAttribute("aria-busy", "true");
+      try {
+        const r = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(body),
+        });
+        const got = await r.json().catch(() => ({}));
+        if (r.status === 201) {
+          write([]);
+          document.dispatchEvent(new CustomEvent("arke:order", { detail: { ref: got.ref, number: got.number } }));
+          const next = form.getAttribute("data-arke-next");
+          if (next) {
+            const url = new URL(next, location.href);
+            url.searchParams.set("order", got.ref);
+            location.assign(url.href);
+          } else tell("created", { n: got.number });
+          return;
+        }
+        if (r.status === 409) {
+          tell("changed");
+          document.dispatchEvent(new CustomEvent("arke:basket"));
+        } else if (r.status === 429) tell("busy");
+        else if (r.status === 400) tell(tr && got.error ? got.error : "invalid");
+        else tell("order-error");
+      } catch {
+        tell("order-error");
+      } finally {
+        form.removeAttribute("aria-busy");
+        if (button) button.disabled = false;
+      }
+    });
+  }
+
   const start = () => {
     showCount();
+    for (const form of document.querySelectorAll("form[data-arke-checkout-form]")) checkoutForm(form);
     document.addEventListener("click", (e) => {
       const button = e.target instanceof Element ? e.target.closest("[data-arke-add]") : null;
       if (button && !button.disabled) {

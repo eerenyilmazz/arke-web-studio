@@ -58,6 +58,26 @@ per site: every client runs the same tested engine.
 
 - An order is created as pending before the visitor goes to the provider, then moves through: received, paid,
   shipped, delivered, cancelled or refunded (ROADMAP 2.5). Every change is recorded with its time and source.
+- **Implementation (`parts/ecommerce/app/orders.js`, `order-flow.js`, migration `0006_orders.sql`):**
+  - `POST /api/checkout` takes the basket and the buyer's name, email, phone, delivery address and note. It refuses
+    (409, with the checked basket) unless every line is `ok`, so the visitor always confirms a changed price or
+    quantity first. It then takes the stock with a guarded decrement per line (never below zero; a line that runs out
+    at the same moment gives back what was taken) and writes the order, its lines (name, option, SKU, unit price,
+    quantity, held quantity) and its first event in one batch. Honeypot field, 10 checkouts per visitor per hour.
+  - Statuses: `pending` (the "received" order, waiting for payment, stock held for 30 minutes), `paid`, `shipped`,
+    `delivered`, `cancelled`, `refunded`. Allowed moves: pending to paid or cancelled; paid to shipped or refunded;
+    shipped to delivered or refunded; delivered to refunded. Each move is one batch guarded by the current status, so
+    two moves at once cannot both happen; cancelling a pending order puts its held stock back in the same batch.
+  - Sources: `checkout`, `admin`, `expiry` and `provider`. The admin screen may only cancel a pending order, mark a
+    paid one shipped and a shipped one delivered. Paid and refunded come only from the payment part (2.6).
+  - An unpaid order is cancelled when its 30 minutes end: on the next basket check, checkout, order view or admin list,
+    and on the daily cron (each part may give `core.js` a `cron` hook). A payment that arrives after that is the
+    payment part's case (refund or re-take the stock), never a silent `paid`.
+  - `GET /api/orders/<ref>` shows an order by its random 24-character reference: number, status, lines and totals, no
+    personal data. The admin screen lists orders by status, shows the buyer, address, lines and history, and moves them.
+  - Personal data: orders are found by email, name or phone; erasing one blanks the buyer's details and keeps the
+    amounts for the accounts; orders older than the market's retention period are deleted (a pending one never).
+  - Stock in the admin screen is what is left to sell: held items are already taken out of it.
 - The order result page shows success only for a paid order; a failed payment offers a safe retry on the same order.
 - Notifications (ROADMAP 2.7): a confirmation email to the buyer, a notification to the business, and a dispatch email
   with the tracking link when the business adds one.
