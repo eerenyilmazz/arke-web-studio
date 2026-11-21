@@ -302,7 +302,8 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     if (!s.configured) { $("login").hidden = false; $("login-form").hidden = true; $("login").append(el("p", { class: "muted", "data-t": "notSetUp", text: t("notSetUp") })); return; }
     if (!s.signedIn) return showLogin();
     $("login").hidden = true; $("app").hidden = false;
-    const parts = [...s.parts, ...(s.personal ? ["privacy"] : [])].filter((p) => SECTIONS.includes(p));
+    const available = [...s.parts, ...(s.personal ? ["privacy"] : [])];
+    const parts = SECTIONS.filter((p) => available.includes(p));
     $("tabs").replaceChildren(...parts.map((p) => el("button", { type: "button", "data-part": p, "data-t": LABEL[p], onclick: () => show(p), text: t(LABEL[p]) })));
     if (parts.length) show(parts[0]);
   }
