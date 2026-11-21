@@ -2,6 +2,29 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.19: Orders and checkout
+
+Plan 2, step 2.5. The e-commerce kind stays closed in the panel until the plan is finished.
+
+- **Orders (`parts/ecommerce/app/orders.js`, `order-flow.js`, `0006_orders.sql`):** `POST /api/checkout` checks the
+  basket once more, refuses it while anything changed, holds the stock for 30 minutes and creates a pending order with
+  its lines and history. Statuses pending, paid, shipped, delivered, cancelled and refunded, with fixed allowed moves,
+  each recorded with its time and source. An unpaid order cancels itself when the 30 minutes end and its stock goes
+  back on sale. `GET /api/orders/<ref>` shows an order without personal data, for the order page in 2.6.
+- **Admin screen:** a new Orders section (first in a shop): list by status, the number waiting to ship, each order's
+  buyer, address, lines, totals and history; cancel a pending order, mark a paid one shipped, then delivered, with an
+  optional note. Paid and refunded are left to the payment part.
+- **Checkout form (`js/arke-basket.js`):** `data-arke-checkout-form` sends the basket and the buyer's details, shows
+  a changed basket instead of ordering it, empties the basket and goes on to the next page with the order reference.
+- **Personal data:** orders appear in the personal data search; erasing blanks the buyer and keeps the amounts; old
+  orders are deleted after the market's retention period.
+- **Core and installer:** parts may give a `cron` hook that runs with the daily clean-up; a part may install more than
+  one module plus helper files.
+- **Rules:** `rules/parts.md` has the checkout markup; `docs/ecommerce.md` the order rules.
+- **Tests:** checkout, stock hold and give-back, the last item sold once, validation and limits, expiry by request and
+  by cron, the allowed moves, the order view without personal data, personal data search, erase and purge; a browser
+  test that places an order from the checkout form and cancels it in the admin screen.
+
 ## 2.4.18: Basket part
 
 Plan 2, step 2.4. The e-commerce kind stays closed in the panel until the plan is finished.

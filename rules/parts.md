@@ -58,8 +58,8 @@ Load the script once per page that uses a part: `<script src="/js/arke-parts.js"
 
 ## Shop parts (e-commerce)
 
-The product page, checkout and order result parts are added here, each with its markup, as the factory builds them
-(ROADMAP 2.5 to 2.6). Until a part is listed here it does not exist: do not build it, and name what is missing in the
+The product page and order result parts are added here, each with its markup, as the factory builds them
+(ROADMAP 2.6). Until a part is listed here it does not exist: do not build it, and name what is missing in the
 summary. How the pages around them look and what they hold is in `rules/products/ecommerce.md`.
 
 ### Basket
@@ -125,6 +125,42 @@ The basket page (`basket/index.html`):
 - `data-arke-checkout` gets `aria-disabled="true"` while nothing in the basket can be ordered; style that state.
 - Write the empty and error states in the page language. Use "basket" in UK English and "cart" in US English.
 
+### Checkout
+
+The checkout page (`checkout/index.html`) shows the basket again (the `data-arke-basket` markup above, usually with
+plain-text quantities) and this form below it:
+
+```html
+<form data-arke-checkout-form data-arke-next="/order/">
+  <label>Ad soyad <input name="name" autocomplete="name" required maxlength="120"></label>
+  <label>E-posta <input name="email" type="email" autocomplete="email" required maxlength="160"></label>
+  <label>Telefon <input name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
+  <label>Adres <input name="line1" autocomplete="address-line1" required maxlength="200"></label>
+  <label>Adres (devam) <input name="line2" autocomplete="address-line2" maxlength="200"></label>
+  <label>İlçe <input name="region" autocomplete="address-level2" maxlength="80"></label>
+  <label>İl <input name="city" autocomplete="address-level1" required maxlength="80"></label>
+  <label>Posta kodu <input name="postcode" autocomplete="postal-code" maxlength="20"></label>
+  <label>Sipariş notu <textarea name="note" maxlength="1000"></textarea></label>
+  <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="visually-hidden">
+  <p data-arke-form-status role="status"></p>
+  <button type="submit">Siparişi onayla ve öde</button>
+</form>
+```
+
+- Only these field names are sent: `name`, `email`, `phone`, `line1`, `line2`, `city`, `region`, `postcode`,
+  `country` (two letters; without it, the shop's own country) and `note`. Label them in the market's order and words
+  (UK: address line 1 and 2, town or city, county, postcode). Ask for nothing else.
+- `website` is the trap for bots: keep it, hidden off screen, never `display:none`.
+- On submit the server checks the basket again. If anything changed, nothing is ordered, the status line says so and
+  the basket above shows its notices. Otherwise the order is created, the items are held for the visitor for 30
+  minutes, the basket is emptied and the visitor goes to `data-arke-next` with `?order=…` added.
+- The form disables its button and gets `aria-busy="true"` while sending; style that state.
+- Status texts come in Turkish or English; for another language, set `data-msg-changed`, `data-msg-invalid`,
+  `data-msg-empty`, `data-msg-busy`, `data-msg-order-error` and `data-msg-created` (`{n}` is the order number) on
+  the form.
+- The payment step and the order result page come with the payment part (ROADMAP 2.6). Until then an order that is
+  not paid within the 30 minutes cancels itself and its items go back on sale.
+
 ## The admin screen
 
-The client manages the catalogue and messages at `/admin`, with a password the operator sets in the panel. Do not link to it from the public pages. Do not mention it in page text.
+The client manages the catalogue, messages and (in a shop) orders at `/admin`, with a password the operator sets in the panel. Do not link to it from the public pages. Do not mention it in page text.

@@ -9,7 +9,7 @@ import { PRODUCTS } from "../../src/products/registry.js";
 const PASSWORD = "dogru-parola-2026";
 const ORIGIN = "https://shop.example";
 
-export async function shopApp() {
+export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
   const root = mkdtempSync(path.join(os.tmpdir(), "arke-shop-"));
   installParts({ root, factoryDir: path.join(root, ".factory") } as never, PRODUCTS.ecommerce);
   const load = async (file: string) => (await import(pathToFileURL(path.join(root, "app", "parts", file)).href)).default;
@@ -18,18 +18,41 @@ export async function shopApp() {
   const migrations = path.join(root, "app", "migrations");
   for (const f of readdirSync(migrations).sort()) db.exec(readFileSync(path.join(migrations, f), "utf8"));
   const stmt = (sql: string, args: unknown[] = []) => ({
+    sql,
+    args,
     bind: (...a: unknown[]) => stmt(sql, a),
     first: async () => db.prepare(sql).get(...(args as never[])) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...(args as never[])) }),
     run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...(args as never[])).changes) } }),
   });
   const env = {
-    DB: { prepare: (sql: string) => stmt(sql), batch: async (l: Array<ReturnType<typeof stmt>>) => Promise.all(l.map((s) => s.all())) },
+    DB: {
+      prepare: (sql: string) => stmt(sql),
+      batch: async (list: Array<ReturnType<typeof stmt>>) => {
+        db.exec("BEGIN");
+        try {
+          const out = list.map((s) => {
+            const results = db.prepare(s.sql).all(...(s.args as never[]));
+            const changes = /^\s*(INSERT|UPDATE|DELETE)/i.test(s.sql) ? Number((db.prepare("SELECT changes() AS n").get() as { n: number }).n) : 0;
+            return { results, meta: { changes } };
+          });
+          db.exec("COMMIT");
+          return out;
+        } catch (error) {
+          db.exec("ROLLBACK");
+          throw error;
+        }
+      },
+    },
     ASSETS: { fetch: async () => new Response("page") },
     ADMIN_PASSWORD_HASH: hashAdminPassword(PASSWORD),
     SESSION_SECRET: "s".repeat(40),
-  };
-  const app = createApp({ adminHtml: "<p></p>", parts: [await load("catalog.js"), await load("basket.js"), await load("inbox.js")] });
+    ARKE_LOCALE: "tr-TR",
+  } as Record<string, unknown> & { DB: unknown; ASSETS: unknown };
+  const parts = [await load("catalog.js"), await load("basket.js"), await load("orders.js"), await load("inbox.js")];
+  const adminHtml = opts.adminHtml ? readFileSync(path.join(root, "app", "admin.html"), "utf8") : "<p></p>";
+  const app = createApp({ adminHtml, parts });
+  const flow = await import(pathToFileURL(path.join(root, "app", "parts", "order-flow.js")).href);
   const call = (p: string, init: RequestInit = {}) => app.fetch(new Request(`${ORIGIN}${p}`, init), env, {}) as Promise<Response>;
   const login = await call("/api/admin/login", { method: "POST", body: JSON.stringify({ password: PASSWORD }), headers: { "Content-Type": "application/json" } });
   const cookie = login.headers.get("Set-Cookie")!.split(";")[0]!;
@@ -39,7 +62,15 @@ export async function shopApp() {
     const r = await call("/api/basket", { method: "POST", body: JSON.stringify({ lines }), headers: { "Content-Type": "application/json" } });
     return { status: r.status, cache: r.headers.get("Cache-Control"), body: (await r.json()) as Basket };
   };
-  return { root, app, env, call, admin, basket };
+  const checkout = async (lines: unknown, buyer: Record<string, unknown> = BUYER, ip = "1.1.1.1") => {
+    const r = await call("/api/checkout", {
+      method: "POST",
+      body: JSON.stringify({ ...buyer, lines }),
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
+    });
+    return { status: r.status, body: (await r.json()) as Placed & { error?: string; basket?: Basket } };
+  };
+  return { root, app, env, db, flow, call, admin, basket, checkout };
 }
 
 export interface Line {
@@ -62,4 +93,23 @@ export interface Basket {
   changed: boolean;
   ready: boolean;
   error?: string;
+}
+
+export const BUYER = {
+  name: "Deniz Kaya",
+  email: "Deniz@Example.com",
+  phone: "+90 532 000 00 00",
+  line1: "Örnek Sok. 1/2",
+  city: "İzmir",
+  postcode: "35000",
+  note: "Kapıya bırakın.",
+};
+
+export interface Placed {
+  ref: string;
+  number: number;
+  status: string;
+  currency: string;
+  total: number;
+  holdUntil: string;
 }

@@ -60,7 +60,7 @@ parts it places (`rules/parts.md`), and the engine's architecture and business r
 | 2.2 | E-commerce design rules: product list, product page, cart, checkout screen, order result (`rules/products/ecommerce.md`) | kind · ✅ 2.4.16 |
 | 2.3 | Catalogue extension: variants (size, colour), stock, product images; D1 migration | kind (catalogue is shared: core) · ✅ 2.4.17 |
 | 2.4 | Cart part: kept in the browser; price and stock are recalculated on the server | kind · ✅ 2.4.18 |
-| 2.5 | Order model and statuses (received, paid, shipped, delivered, refunded); orders in the admin screen | kind |
+| 2.5 | Order model and statuses (received, paid, shipped, delivered, refunded); orders in the admin screen | kind · ✅ 2.4.19 |
 | 2.6 | Payment package: payment session, webhook signature verification, never processing the same notification twice, refunds | kind |
 | 2.7 | Order notifications: email to the buyer, notification to the business | kind |
 | 2.8 | Legal pages: distance sales contract, pre-information form, withdrawal and returns in TR; Consumer Contracts in the UK; KVKK and GDPR texts according to order data | kind + `rules/privacy.md` |

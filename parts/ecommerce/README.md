@@ -6,6 +6,8 @@ rules: `parts/README.md`. What each part must do (payments, pricing, stock, orde
 | Part | Files | Published at |
 | --- | --- | --- |
 | Basket (2.4) | `app/basket.js`, `site/arke-basket.js` | `app/parts/basket.js`, `site/js/arke-basket.js` |
+| Orders (2.5) | `app/orders.js`, `app/order-flow.js`, `migrations/0006_orders.sql`, the checkout form in `site/arke-basket.js` | `app/parts/orders.js`, `app/parts/order-flow.js`, `app/migrations/0006_orders.sql` |
 
 The basket has no table: it lives in the visitor's browser, and `POST /api/basket` prices it from the catalogue and
-checks stock on every call. Stock is held only at checkout (2.5).
+checks stock on every call. `POST /api/checkout` prices it once more, holds the stock and creates a pending order.
+`order-flow.js` holds the status rules, the stock hold and its release; the payment part (2.6) moves orders with it.

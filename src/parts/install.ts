@@ -20,7 +20,8 @@ export const MIN_ADMIN_PASSWORD = 10;
 
 interface PartSpec {
   readonly folder: PartsFolder;
-  readonly module?: { readonly file: string; readonly name: string };
+  readonly modules: readonly { readonly file: string; readonly name: string }[];
+  readonly helpers?: readonly string[];
   readonly migrations: readonly string[];
   readonly site: readonly string[];
   readonly secrets: readonly string[];
@@ -29,6 +30,7 @@ interface PartSpec {
 
 const CORE: PartSpec = {
   folder: "shared",
+  modules: [],
   migrations: ["0001_core.sql", "0004_privacy.sql"],
   site: [],
   secrets: [ADMIN_PASSWORD_SECRET, SESSION_SECRET],
@@ -39,7 +41,7 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
   admin: CORE,
   catalog: {
     folder: "shared",
-    module: { file: "catalog.js", name: "catalog" },
+    modules: [{ file: "catalog.js", name: "catalog" }],
     migrations: ["0002_catalog.sql", "0005_catalog_variants.sql"],
     site: [SITE_PARTS_JS],
     secrets: [],
@@ -47,7 +49,7 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
   },
   notifications: {
     folder: "shared",
-    module: { file: "inbox.js", name: "notifications" },
+    modules: [{ file: "inbox.js", name: "notifications" }],
     migrations: ["0003_inbox.sql"],
     site: [SITE_PARTS_JS],
     secrets: [],
@@ -55,8 +57,12 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
   },
   cart: {
     folder: "ecommerce",
-    module: { file: "basket.js", name: "basket" },
-    migrations: [],
+    modules: [
+      { file: "basket.js", name: "basket" },
+      { file: "orders.js", name: "orders" },
+    ],
+    helpers: ["order-flow.js"],
+    migrations: ["0006_orders.sql"],
     site: [SITE_BASKET_JS],
     secrets: [],
     optionalSecrets: [],
@@ -92,7 +98,7 @@ function writeIfChanged(file: string, content: string, written: string[], rel: s
 }
 
 export function workerSource(specs: readonly PartSpec[]): string {
-  const mods = specs.flatMap((s) => (s.module ? [s.module] : []));
+  const mods = specs.flatMap((s) => s.modules);
   return [
     'import adminHtml from "./admin.html";',
     'import { createApp } from "./parts/core.js";',
@@ -114,8 +120,8 @@ export function installParts(paths: ClientPaths, module: ProductModule): Install
   writeIfChanged(path.join(paths.root, "app", "parts", "core.js"), src("shared", "app", "core.js"), written, "app/parts/core.js");
   writeIfChanged(path.join(paths.root, "app", "admin.html"), src("shared", "app", "admin.html"), written, "app/admin.html");
   for (const s of specs) {
-    if (s.module)
-      writeIfChanged(path.join(paths.root, "app", "parts", s.module.file), src(s.folder, "app", s.module.file), written, `app/parts/${s.module.file}`);
+    for (const file of [...s.modules.map((m) => m.file), ...(s.helpers ?? [])])
+      writeIfChanged(path.join(paths.root, "app", "parts", file), src(s.folder, "app", file), written, `app/parts/${file}`);
     for (const m of s.migrations) {
       const dest = path.join(paths.root, MIGRATIONS_DIR, m);
       const want = src(s.folder, "migrations", m);

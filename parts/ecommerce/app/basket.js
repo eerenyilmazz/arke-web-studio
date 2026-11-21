@@ -1,5 +1,6 @@
 import { inStock } from "./catalog.js";
 import { HttpError, clientKey, int, json, limit, readJson } from "./core.js";
+import { releaseExpired } from "./order-flow.js";
 
 export const MAX_LINES = 50;
 export const MAX_QTY = 99;
@@ -32,7 +33,7 @@ async function load(env, lines) {
   const marks = ids.map(() => "?").join(", ");
   const [items, variants] = await env.DB.batch([
     env.DB.prepare(`SELECT id, slug, name, price_minor, currency, image_key, stock, active FROM catalog_items WHERE id IN (${marks})`).bind(...ids),
-    env.DB.prepare(`SELECT id, item_id, label, price_minor, stock, active FROM catalog_variants WHERE item_id IN (${marks})`).bind(...ids),
+    env.DB.prepare(`SELECT id, item_id, label, price_minor, stock, sku, active FROM catalog_variants WHERE item_id IN (${marks})`).bind(...ids),
   ]);
   const byItem = new Map();
   for (const v of variants.results) byItem.set(v.item_id, [...(byItem.get(v.item_id) ?? []), v]);
@@ -49,6 +50,8 @@ function priceLine(line, item, variants, currency) {
   const stock = variant ? variant.stock : item.stock;
   const shown = {
     ...base,
+    tracked: stock !== null && stock !== undefined,
+    sku: variant?.sku ?? "",
     variantLabel: variant?.label ?? "",
     image: item.image_key ? `/media/${item.image_key}` : null,
     unitPrice: unit,
@@ -56,12 +59,12 @@ function priceLine(line, item, variants, currency) {
   };
   if (unit === null || unit === undefined || (currency && item.currency !== currency)) return { ...shown, status: "unavailable" };
   if (!inStock(stock)) return { ...shown, status: "sold-out" };
-  const qty = stock === null || stock === undefined ? line.qty : Math.min(line.qty, stock);
+  const qty = !shown.tracked ? line.qty : Math.min(line.qty, stock);
   const status = qty < line.qty ? "reduced" : line.seen !== null && line.seen !== undefined && line.seen !== unit ? "price-changed" : "ok";
   return { ...shown, qty, lineTotal: unit * qty, previousPrice: status === "price-changed" ? line.seen : undefined, status };
 }
 
-export async function checkBasket(env, body) {
+export async function priceBasket(env, body) {
   const lines = linesOf(body);
   const { items, variants } = await load(env, lines);
   let currency = null;
@@ -82,8 +85,16 @@ export async function checkBasket(env, body) {
   };
 }
 
+export const shownLine = ({ tracked, sku, ...line }) => line;
+
+export async function checkBasket(env, body) {
+  const priced = await priceBasket(env, body);
+  return { ...priced, lines: priced.lines.map(shownLine) };
+}
+
 async function check(request, env) {
   await limit(env.DB, `basket:${await clientKey(request, env)}`, CHECK_LIMIT, CHECK_WINDOW_SECONDS);
+  await releaseExpired(env);
   return json(200, await checkBasket(env, await readJson(request)), { "Cache-Control": "no-store" });
 }
 
