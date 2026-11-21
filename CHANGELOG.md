@@ -2,6 +2,31 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.20: Payments, provider-neutral
+
+Plan 2, step 2.6. The provider is chosen per client and is still open, so this step builds everything that is the
+same for every provider; each provider is added later as one adapter. The e-commerce kind stays closed in the panel.
+
+- **Payments part (`parts/ecommerce/app/payments.js`, `payment-providers.js`, `0007_payments.sql`):** starting a
+  payment for a pending order with one idempotency key per attempt (a double click opens one session; a failed
+  attempt allows a new one); provider messages checked by signature, recorded by event id and handled once; paid only
+  when the amount, currency and order match. A payment that arrives after the 30 minutes takes the stock again or is
+  refunded when the stock is gone; a second payment for a paid order is refunded. Refunds made in the provider's
+  dashboard are followed.
+- **Admin screen:** each order shows its payment attempts and a refund button; the refund goes through the provider
+  and is recorded on the order.
+- **Site (`js/arke-basket.js`):** checkout goes on to the provider's page; a new order result part
+  (`data-arke-order`) shows the order's real status, checks again while the payment is pending, and offers a safe
+  "complete payment" button.
+- **Test provider:** only with `ARKE_PAYMENT_TEST=on`, for tests and the test payment of ROADMAP 2.9.
+- **Installer:** the `payments` part is installed on e-commerce sites, with `PAYMENT_KEYS` as an optional secret
+  (the panel fills it in ROADMAP 2.10).
+- **Rules:** `rules/parts.md` has the order result markup; `docs/ecommerce.md` the payment rules and the adapter
+  interface.
+- **Tests:** settings and test mode, sessions per attempt, return paths, signatures, mismatched amounts, repeated
+  events, late payments with and without stock, a second payment, admin refunds and failed refunds, refunds from the
+  provider; a browser test from checkout through the provider message to the paid order page and a refund.
+
 ## 2.4.19: Orders and checkout
 
 Plan 2, step 2.5. The e-commerce kind stays closed in the panel until the plan is finished.

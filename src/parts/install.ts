@@ -15,6 +15,7 @@ export const SITE_BASKET_JS = "js/arke-basket.js";
 export const ADMIN_PASSWORD_SECRET = "ADMIN_PASSWORD_HASH";
 export const SESSION_SECRET = "SESSION_SECRET";
 export const NOTIFY_WEBHOOK_SECRET = "NOTIFY_WEBHOOK_URL";
+export const PAYMENT_KEYS_SECRET = "PAYMENT_KEYS";
 const PBKDF2_ITERATIONS = 100_000;
 export const MIN_ADMIN_PASSWORD = 10;
 
@@ -66,6 +67,15 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
     site: [SITE_BASKET_JS],
     secrets: [],
     optionalSecrets: [],
+  },
+  payments: {
+    folder: "ecommerce",
+    modules: [{ file: "payments.js", name: "payments" }],
+    helpers: ["payment-providers.js"],
+    migrations: ["0007_payments.sql"],
+    site: [SITE_BASKET_JS],
+    secrets: [],
+    optionalSecrets: [PAYMENT_KEYS_SECRET],
   },
 };
 

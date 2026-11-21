@@ -49,13 +49,23 @@ const CHECKOUT = page(`<section data-arke-basket>
   <button type="submit">Siparişi oluştur</button>
 </form>`);
 
+const ORDER = page(`<section data-arke-order>
+  <div data-arke-order-state="pending" hidden><p>Ödemeniz bekleniyor.</p><button type="button" data-arke-pay>Ödemeyi tamamla</button></div>
+  <div data-arke-order-state="paid" hidden><h1>Siparişiniz alındı</h1><p>No <span data-field="number"></span> · <span data-field="total"></span></p></div>
+  <div data-arke-order-state="cancelled" hidden><p>İptal edildi.</p></div>
+  <div data-arke-order-state="refunded" hidden><p>İade edildi.</p></div>
+  <div data-arke-order-state="missing" hidden><p>Sipariş bulunamadı.</p></div>
+  <div data-arke-order-state="error" hidden><p>Yüklenemedi.</p></div>
+  <template data-arke-order-line><div class="line"><span data-field="name"></span> × <span data-field="qty"></span></div></template>
+</section>`);
+
 async function serve() {
   const shop = await shopApp({ adminHtml: "installed" });
   const files: Record<string, [string, string]> = {
     "/": [SHOP, "text/html"],
     "/sepet/": [BASKET, "text/html"],
     "/odeme/": [CHECKOUT, "text/html"],
-    "/siparis/": [page("<h1>Sipariş</h1>"), "text/html"],
+    "/siparis/": [ORDER, "text/html"],
     "/js/arke-parts.js": [readFileSync(path.join(shop.root, "site", "js", "arke-parts.js"), "utf8"), "text/javascript"],
     "/js/arke-basket.js": [readFileSync(path.join(shop.root, "site", "js", "arke-basket.js"), "utf8"), "text/javascript"],
   };
@@ -221,6 +231,60 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     expect((db.prepare("SELECT stock FROM catalog_items WHERE id = ?").get(mug.id) as { stock: number }).stock).toBe(3);
     await tab.setViewportSize({ width: 375, height: 800 });
     expect(await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    expect(errors).toEqual([]);
+    await tab.close();
+    server.close();
+  });
+
+  ui()("pays through the provider, shows paid only after the provider's message, and refunds from the admin screen", async (ctx) => {
+    if (!browser) return ctx.skip();
+    const { base, server, admin, db, testPayments, event, sessionOf } = await serve();
+    testPayments();
+    const mug = (await admin("POST", "/api/admin/catalog/items", { name: "Kupa", price: 25000, stock: 3 })) as { id: number };
+    const tab = await browser.newPage();
+    const errors: string[] = [];
+    tab.on("pageerror", (e) => errors.push(e.message));
+    tab.on("dialog", (d) => d.accept());
+    await tab.goto(`${base}/siparis/?order=bilinmeyen`);
+    await tab.waitForSelector('[data-arke-order-state="missing"]:not([hidden])');
+    await tab.goto(`${base}/odeme/`);
+    await tab.evaluate((item) => localStorage.setItem("arke-basket", JSON.stringify({ v: 1, lines: [{ item, variant: null, qty: 1, price: 25000 }] })), mug.id);
+    await tab.reload();
+    await tab.fill('[name="name"]', "Deniz Kaya");
+    await tab.fill('[name="email"]', "deniz@example.com");
+    await tab.fill('[name="phone"]', "+90 532 000 00 00");
+    await tab.fill('[name="line1"]', "Örnek Sok. 1");
+    await tab.fill('[name="city"]', "İzmir");
+    await Promise.all([tab.waitForURL(/\/siparis\/\?order=[A-Za-z0-9_-]{24}$/), tab.click('button[type="submit"]')]);
+    const ref = new URL(tab.url()).searchParams.get("order")!;
+    await tab.waitForSelector('[data-arke-order-state="pending"]:not([hidden])');
+    expect(await tab.isHidden('[data-arke-order-state="paid"]')).toBe(true);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM payments").get()).toEqual({ n: 1 });
+
+    await Promise.all([tab.waitForURL(/\/siparis\/\?order=/), tab.click("[data-arke-pay]")]);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM payments").get()).toEqual({ n: 1 });
+
+    expect((await event({ id: "evt_ui", type: "paid", session: sessionOf(ref), amount: 25000, currency: "TRY" })).body.outcome).toBe("paid");
+    await tab.waitForSelector('[data-arke-order-state="paid"]:not([hidden])', { timeout: 10_000 });
+    expect(await tab.textContent('[data-arke-order-state="paid"] [data-field="number"]')).toBe("1");
+    expect(await tab.textContent('[data-arke-order-state="paid"] [data-field="total"]')).toContain("250,00");
+    expect(await tab.textContent(".line")).toBe("Kupa × 1");
+    expect(await tab.getAttribute("[data-arke-order]", "data-status")).toBe("paid");
+
+    await tab.goto(`${base}/admin`);
+    await tab.fill("#password", "dogru-parola-2026");
+    await tab.click("#login-form button[type=submit]");
+    await tab.waitForSelector("#orders tr td");
+    await tab.click("#orders button");
+    await tab.waitForSelector("#order-payments");
+    expect(await tab.textContent("#order-payments li")).toContain("Alındı (test)");
+    await tab.click("#order [data-refund]");
+    await expect.poll(() => tab.textContent("#order .badge")).toBe("İade edildi");
+    expect(await tab.textContent("#msg")).toBe("Ödeme iade edildi.");
+    expect(db.prepare("SELECT status FROM payments").get()).toEqual({ status: "refunded" });
+
+    await tab.goto(`${base}/siparis/?order=${ref}`);
+    await tab.waitForSelector('[data-arke-order-state="refunded"]:not([hidden])');
     expect(errors).toEqual([]);
     await tab.close();
     server.close();

@@ -199,6 +199,11 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       statusNote: "Not (isteğe bağlı; yalnızca burada görünür)", toShip: "{n} ödenmiş sipariş kargo bekliyor.", erasedPerson: "Kişisel veri silindi",
       confirmCancel: "#{n} numaralı sipariş iptal edilsin mi? Ayrılan stok satışa geri döner.", holdUntil: "Stok {at} saatine kadar bu sipariş için ayrıldı; ödeme gelmezse sipariş kendiliğinden iptal olur.",
       moved: "Sipariş durumu güncellendi.",
+      "src_provider-late": "ödeme sağlayıcı, süre dolduktan sonra", "src_late-refund": "geç gelen ödeme iade edildi", "src_double-refund": "ikinci ödeme iade edildi",
+      payments: "Ödemeler", ps_open: "Bekliyor", ps_paid: "Alındı", ps_failed: "Başarısız", ps_refunded: "İade edildi",
+      paymentLine: "{at}: {amount} · {status} ({provider})", refund: "Ödemeyi iade et", refundDone: "Ödeme iade edildi.",
+      confirmRefund: "#{n} numaralı siparişin {amount} tutarındaki ödemesi müşteriye iade edilsin mi? Bu işlem geri alınamaz; stok kendiliğinden geri dönmez.",
+      notConnected: "Ödeme sağlayıcısı bağlı değil; iade buradan yapılamaz.",
     },
     en: {
       adminTitle: "Admin screen", admin: "Admin", password: "Password", signIn: "Sign in", signOut: "Sign out", sections: "Sections",
@@ -235,6 +240,11 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       statusNote: "Note (optional; shown only here)", toShip: "{n} paid orders waiting to ship.", erasedPerson: "Personal data erased",
       confirmCancel: "Cancel order #{n}? The held stock goes back on sale.", holdUntil: "Stock is held for this order until {at}; without payment the order cancels itself.",
       moved: "Order status updated.",
+      "src_provider-late": "payment provider, after the time ran out", "src_late-refund": "late payment refunded", "src_double-refund": "second payment refunded",
+      payments: "Payments", ps_open: "Open", ps_paid: "Taken", ps_failed: "Failed", ps_refunded: "Refunded",
+      paymentLine: "{at}: {amount} · {status} ({provider})", refund: "Refund payment", refundDone: "Payment refunded.",
+      confirmRefund: "Refund the payment of {amount} for order #{n} to the customer? This cannot be undone; stock does not go back by itself.",
+      notConnected: "The payment provider is not connected; refunds cannot be made here.",
     },
   };
   const LANG_KEY = "arke-admin-lang";
@@ -302,6 +312,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     if (!s.configured) { $("login").hidden = false; $("login-form").hidden = true; $("login").append(el("p", { class: "muted", "data-t": "notSetUp", text: t("notSetUp") })); return; }
     if (!s.signedIn) return showLogin();
     $("login").hidden = true; $("app").hidden = false;
+    enabled = s.parts;
     const available = [...s.parts, ...(s.personal ? ["privacy"] : [])];
     const parts = SECTIONS.filter((p) => available.includes(p));
     $("tabs").replaceChildren(...parts.map((p) => el("button", { type: "button", "data-part": p, "data-t": LABEL[p], onclick: () => show(p), text: t(LABEL[p]) })));
@@ -470,6 +481,21 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
   }));
 
   let openOrder = null;
+  let enabled = [];
+  async function paymentBlock(o) {
+    if (!enabled.includes("payments")) return null;
+    const p = await api("GET", `/api/admin/orders/${o.id}/payments`);
+    if (!p.payments.length) return null;
+    const refund = guard(async () => {
+      if (!confirmText(t("confirmRefund", { n: o.id, amount: money(o.total, o.currency) }))) return;
+      await api("POST", `/api/admin/orders/${o.id}/refund`, {});
+      say(t("refundDone")); await loadOrders();
+    });
+    return el("div", { id: "order-payments" }, el("h3", { text: t("payments") }),
+      el("ul", {}, ...p.payments.map((x) => el("li", { text: t("paymentLine", { at: fmtDate(x.createdAt), amount: money(x.amount, x.currency), status: t(`ps_${x.status}`), provider: x.provider }) }))),
+      p.refundable ? el("button", { type: "button", class: "danger", "data-refund": true, onclick: refund, text: t("refund") })
+        : !p.connected && p.payments.some((x) => x.status === "paid") ? el("p", { class: "muted", text: t("notConnected") }) : null);
+  }
   const statusBadge = (s) => el("span", { class: `badge${s === "paid" ? " new" : ""}`, text: t(`os_${s}`) });
   async function loadOrders() {
     const status = $("orders-filter").value;
@@ -490,6 +516,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     const o = await api("GET", `/api/admin/orders/${id}`);
     openOrder = id;
     const a = o.address || {};
+    const paid = await paymentBlock(o);
     const note = el("input", { maxlength: "500", "aria-label": t("statusNote"), placeholder: t("statusNote") });
     const move = (to) => guard(async () => {
       if (to === "cancelled" && !confirmText(t("confirmCancel", { n: o.id }))) return;
@@ -510,6 +537,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
           el("td", { text: l.sku || "—" }), el("td", { text: String(l.qty) }),
           el("td", { text: money(l.unitPrice, o.currency) }), el("td", { text: money(l.lineTotal, o.currency) })))))),
       el("p", {}, `${t("subtotal")}: ${money(o.subtotal, o.currency)} · ${t("delivery")}: ${money(o.delivery, o.currency)} · `, el("strong", { text: `${t("total")}: ${money(o.total, o.currency)}` })),
+      paid,
       el("div", {}, el("h3", { text: t("history") }), el("ul", {}, ...o.events.map((e) => el("li", { text: `${fmtDate(e.at)}: ${t(`os_${e.status}`)} (${t(`src_${e.source}`)})${e.note ? ` · ${e.note}` : ""}` })))),
       o.next.length ? el("div", { class: "stack" }, note, el("div", { class: "row" }, ...o.next.map((to) => el("button", { type: "button", class: to === "cancelled" ? "danger" : "primary", onclick: move(to), text: t(`do_${to}`) })))) : null,
       el("div", { class: "row" }, el("button", { type: "button", onclick: () => { openOrder = null; $("order").hidden = true; }, text: t("close") })));

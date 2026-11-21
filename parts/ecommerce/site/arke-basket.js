@@ -23,6 +23,7 @@
         busy: "Çok fazla deneme. Lütfen biraz sonra tekrar deneyin.",
         "order-error": "Sipariş oluşturulamadı. Lütfen tekrar deneyin.",
         created: "Siparişiniz oluşturuldu (No {n}).",
+        "pay-error": "Ödeme şu an başlatılamadı. Lütfen biraz sonra tekrar deneyin.",
       }
     : {
         added: `Added to your ${word}.`,
@@ -38,6 +39,7 @@
         busy: "Too many attempts. Please try again in a moment.",
         "order-error": "The order could not be placed. Please try again.",
         created: "Your order has been placed (No. {n}).",
+        "pay-error": "The payment could not be started. Please try again in a moment.",
       };
 
   const say = (from, key, vars = {}) =>
@@ -263,6 +265,98 @@
 
   const ORDER_FIELDS = ["name", "email", "phone", "line1", "line2", "city", "region", "postcode", "country", "note", "website"];
 
+  const REF = /^[A-Za-z0-9_-]{20,40}$/;
+  const PAID = new Set(["paid", "shipped", "delivered"]);
+  const POLLS = 20;
+  const POLL_MS = 3000;
+
+  function orderPage(next, ref) {
+    const url = new URL(next, location.href);
+    url.searchParams.set("order", ref);
+    return url.href;
+  }
+
+  async function startPayment(ref, back) {
+    try {
+      const r = await fetch(`/api/orders/${ref}/pay`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(back && back.startsWith("/") && !back.startsWith("//") ? { return: back } : {}),
+      });
+      if (!r.ok) return null;
+      const got = await r.json();
+      return typeof got.redirectUrl === "string" ? got.redirectUrl : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function orderView(box) {
+    const ref = new URLSearchParams(location.search).get("order");
+    const states = [...box.querySelectorAll("[data-arke-order-state]")];
+    const tpl = box.querySelector("template[data-arke-order-line]");
+    const list = tpl ? document.createElement("div") : null;
+    if (list) {
+      list.className = tpl.getAttribute("data-list-class") || "arke-order-lines";
+      tpl.after(list);
+    }
+    const show = (state) => {
+      for (const el of states) el.hidden = el.getAttribute("data-arke-order-state") !== state;
+      box.setAttribute("data-state", state);
+    };
+    let polls = 0;
+    const load = async () => {
+      if (!ref || !REF.test(ref)) return show("missing");
+      box.setAttribute("aria-busy", "true");
+      let r;
+      try {
+        r = await fetch(`/api/orders/${ref}`, { headers: { Accept: "application/json" } });
+      } catch {
+        r = null;
+      }
+      box.removeAttribute("aria-busy");
+      if (r?.status === 404) return show("missing");
+      if (!r?.ok) return show("error");
+      const order = await r.json();
+      for (const el of box.querySelectorAll("[data-field]")) {
+        if (el.closest("template")) continue;
+        const f = el.getAttribute("data-field");
+        if (f === "number") el.textContent = String(order.number);
+        else if (f === "total") el.textContent = money(order.total, order.currency);
+        else if (f === "subtotal") el.textContent = money(order.subtotal, order.currency);
+      }
+      if (list)
+        list.replaceChildren(
+          ...order.lines.map((line) => {
+            const node = tpl.content.cloneNode(true);
+            for (const el of node.querySelectorAll("[data-field]")) {
+              const f = el.getAttribute("data-field");
+              if (f === "name") el.textContent = line.name;
+              else if (f === "variant") {
+                el.textContent = line.variantLabel || "";
+                el.hidden = !line.variantLabel;
+              } else if (f === "qty") el.textContent = String(line.qty);
+              else if (f === "price") el.textContent = money(line.unitPrice, order.currency);
+              else if (f === "total") el.textContent = money(line.lineTotal, order.currency);
+            }
+            return node;
+          }),
+        );
+      box.setAttribute("data-status", order.status);
+      show(PAID.has(order.status) ? "paid" : order.status);
+      if (order.status === "pending" && polls++ < POLLS) setTimeout(load, POLL_MS);
+    };
+    for (const button of box.querySelectorAll("[data-arke-pay]"))
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        const provider = REF.test(ref || "") ? await startPayment(ref, location.pathname) : null;
+        if (provider) return location.assign(provider);
+        button.disabled = false;
+        announce(say(box, "pay-error"));
+      });
+    load();
+  }
+
   function checkoutForm(form) {
     const status = form.querySelector("[data-arke-form-status]");
     const tell = (key, vars) => {
@@ -291,11 +385,10 @@
           write([]);
           document.dispatchEvent(new CustomEvent("arke:order", { detail: { ref: got.ref, number: got.number } }));
           const next = form.getAttribute("data-arke-next");
-          if (next) {
-            const url = new URL(next, location.href);
-            url.searchParams.set("order", got.ref);
-            location.assign(url.href);
-          } else tell("created", { n: got.number });
+          const provider = await startPayment(got.ref, next);
+          if (provider) location.assign(provider);
+          else if (next) location.assign(orderPage(next, got.ref));
+          else tell("created", { n: got.number });
           return;
         }
         if (r.status === 409) {
@@ -316,6 +409,7 @@
   const start = () => {
     showCount();
     for (const form of document.querySelectorAll("form[data-arke-checkout-form]")) checkoutForm(form);
+    for (const box of document.querySelectorAll("[data-arke-order]")) orderView(box);
     document.addEventListener("click", (e) => {
       const button = e.target instanceof Element ? e.target.closest("[data-arke-add]") : null;
       if (button && !button.disabled) {
