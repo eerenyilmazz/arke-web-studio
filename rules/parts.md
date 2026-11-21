@@ -31,6 +31,7 @@ Load the script once per page that uses a part: `<script src="/js/arke-parts.js"
 ```
 
 - You design the `<template>` freely. Fields: `name`, `description`, `price` (formatted for the page language), `image`, `category`, `duration` (services, in minutes). An empty field hides itself; an item without an image drops its `<img>`.
+- `availability` shows only when an item is sold out; write the sold-out words in the page language inside it (`<span data-field="availability">Tükendi</span>`), otherwise the part writes "Tükendi" or "Sold out". Each item's root gets `data-available="true"` or `"false"`, so a sold-out card can be styled with `[data-available="false"]`. Never write stock numbers or "only a few left" on the page: stock lives in the admin screen.
 - The rendered items go into one wrapper `<div>` after the template. `data-list-class` sets that wrapper's class, so it is your grid.
 - `data-category` (a category slug), `data-limit` and the filter buttons are optional. Filter buttons get `aria-pressed`; style `[aria-pressed="true"]`.
 - Always write the empty state (`data-arke-empty`) in the page language. It also shows when the catalogue cannot load.

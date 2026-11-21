@@ -18,6 +18,7 @@ const PUBLISHED = [
   "app/migrations/0002_catalog.sql",
   "app/migrations/0003_inbox.sql",
   "app/migrations/0004_privacy.sql",
+  "app/migrations/0005_catalog_variants.sql",
   "app/parts/catalog.js",
   "app/parts/core.js",
   "app/parts/inbox.js",

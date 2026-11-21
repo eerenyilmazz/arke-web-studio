@@ -27,6 +27,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;color:var(--muted);font-weight:600}
 .thumb{width:44px;height:44px;object-fit:cover;border-radius:4px;background:var(--line)}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px 0 0}legend{padding:0 6px;font-weight:600}.cell{min-width:90px}
 .muted{color:var(--muted)}.err{color:var(--bad)}.ok{color:var(--ok)}
 .badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line)}
 .badge.new{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -79,6 +80,7 @@ th{font-size:12px;color:var(--muted);font-weight:600}
             <label><span data-t="currency"></span><select name="currency"><option>TRY</option><option>GBP</option><option>EUR</option><option>USD</option></select></label>
             <label><span data-t="duration"></span><input name="duration" inputmode="numeric"></label>
             <label><span data-t="position"></span><input name="position" inputmode="numeric" value="0"></label>
+            <label><span data-t="stock"></span><input name="stock" inputmode="numeric" data-t-placeholder="stockPlaceholder"></label>
           </div>
           <label class="gap-top"><span data-t="description"></span><textarea name="description" rows="3" maxlength="2000"></textarea></label>
           <div class="row gap-top">
@@ -86,6 +88,17 @@ th{font-size:12px;color:var(--muted);font-weight:600}
             <label class="narrow"><span data-t="imageHint"></span><input type="file" name="image" accept="image/jpeg,image/png,image/webp,image/avif"></label>
             <img id="item-image" class="thumb" alt="" hidden>
           </div>
+          <fieldset>
+            <legend data-t="gallery"></legend>
+            <div id="gallery" class="stack"></div>
+            <label class="narrow gap-top"><span data-t="galleryAdd"></span><input type="file" id="gallery-file" multiple accept="image/jpeg,image/png,image/webp,image/avif"></label>
+          </fieldset>
+          <fieldset>
+            <legend data-t="variants"></legend>
+            <p class="muted" data-t="variantsHint"></p>
+            <div class="table-wrap"><table><thead><tr><th data-t="variantLabel"></th><th data-t="variantOptions"></th><th data-t="price"></th><th data-t="stock"></th><th data-t="sku"></th><th data-t="onSite"></th><th></th></tr></thead><tbody id="variants"></tbody></table></div>
+            <button id="variant-add" type="button" class="gap-top" data-t="addVariant"></button>
+          </fieldset>
           <div class="row gap-top">
             <button class="primary" type="submit" data-t="save"></button>
             <button id="item-cancel" type="button" hidden data-t="cancel"></button>
@@ -143,6 +156,10 @@ th{font-size:12px;color:var(--muted);font-weight:600}
       categories: "Kategoriler", newCategory: "Yeni kategori adı", add: "Ekle", newRecord: "Yeni kayıt", editRecord: "Kaydı düzenle",
       name: "Ad", category: "Kategori", price: "Fiyat", pricePlaceholder: "ör. 149,90", currency: "Para birimi", duration: "Süre (dakika, hizmetler için)",
       position: "Sıra", description: "Açıklama", showOnSite: "Sitede göster", imageHint: "Görsel (JPG, PNG, WebP; en fazla 5 MB)", save: "Kaydet",
+      stock: "Stok", stockPlaceholder: "Boş: takip edilmez", gallery: "Ek görseller", galleryAdd: "Görsel ekle (birden fazla seçilebilir)", altText: "Görselde ne var (alternatif metin)",
+      remove: "Kaldır", up: "Yukarı", variants: "Seçenekler (beden, renk…)", variantsHint: "Seçenek eklerseniz stok ve fiyat seçenek başına tutulur; fiyatı boş bırakılan seçenek kaydın fiyatını kullanır.",
+      variantLabel: "Seçenek adı", variantOptions: "Özellikler (ör. Beden: M, Renk: Mavi)", sku: "Stok kodu", addVariant: "Seçenek ekle", soldOut: "Tükendi",
+      badOptions: "Özellikler \"Ad: değer\" biçiminde, virgülle ayrılmalı (en fazla 3).", badStock: "Stok geçersiz.",
       cancel: "Vazgeç", records: "Kayıtlar", status: "Durum", edit: "Düzenle", del: "Sil", noCategory: "— Kategorisiz —", onSite: "Sitede", hidden: "Gizli",
       notArchived: "Arşiv dışındakiler", st_new: "Yeni", st_read: "Okundu", st_done: "Tamamlandı", st_archived: "Arşiv",
       markRead: "Okundu", markDone: "Tamamlandı", archive: "Arşivle", date: "Tarih", from: "Kimden", message: "İleti", content: "İçerik", noRecords: "Kayıt yok.",
@@ -167,6 +184,10 @@ th{font-size:12px;color:var(--muted);font-weight:600}
       categories: "Categories", newCategory: "New category name", add: "Add", newRecord: "New item", editRecord: "Edit item",
       name: "Name", category: "Category", price: "Price", pricePlaceholder: "e.g. 149.90", currency: "Currency", duration: "Duration (minutes, for services)",
       position: "Order", description: "Description", showOnSite: "Show on the site", imageHint: "Image (JPG, PNG, WebP; up to 5 MB)", save: "Save",
+      stock: "Stock", stockPlaceholder: "Empty: not tracked", gallery: "More images", galleryAdd: "Add images (you can pick several)", altText: "What the image shows (alt text)",
+      remove: "Remove", up: "Up", variants: "Options (size, colour…)", variantsHint: "With options, stock and price are kept per option; an option with no price uses the item's price.",
+      variantLabel: "Option name", variantOptions: "Attributes (e.g. Size: M, Colour: Blue)", sku: "SKU", addVariant: "Add option", soldOut: "Sold out",
+      badOptions: "Attributes must be \"Name: value\", separated by commas (up to 3).", badStock: "Invalid stock.",
       cancel: "Cancel", records: "Items", status: "Status", edit: "Edit", del: "Delete", noCategory: "— No category —", onSite: "On the site", hidden: "Hidden",
       notArchived: "All but archived", st_new: "New", st_read: "Read", st_done: "Done", st_archived: "Archived",
       markRead: "Mark read", markDone: "Mark done", archive: "Archive", date: "Date", from: "From", message: "Message", content: "Content", noRecords: "Nothing here.",
@@ -211,7 +232,7 @@ th{font-size:12px;color:var(--muted);font-weight:600}
   const LABEL = { catalog: "catalog", notifications: "inbox", privacy: "privacy" };
   const VIEW = { catalog: "view-catalog", notifications: "view-inbox", privacy: "view-privacy" };
   const LAW = { KVKK: "KVKK", UK_GDPR: "UK GDPR", GDPR: "GDPR" };
-  let state = { categories: [], items: [], editing: null, imageKey: null };
+  let state = { categories: [], items: [], editing: null, imageKey: null, gallery: [], variants: [] };
   let current = null;
 
   function el(tag, attrs = {}, ...kids) {
@@ -296,7 +317,7 @@ th{font-size:12px;color:var(--muted);font-weight:600}
       el("td", {}, el("strong", { text: i.name }), el("div", { class: "muted", text: i.description.slice(0, 90) })),
       el("td", { text: catName(i.categoryId) }),
       el("td", { text: money(i.price, i.currency) }),
-      el("td", {}, el("span", { class: "badge", text: i.active ? t("onSite") : t("hidden") })),
+      el("td", {}, el("span", { class: "badge", text: i.active ? t("onSite") : t("hidden") }), soldOut(i) ? el("span", { class: "badge", text: t("soldOut") }) : null),
       el("td", {}, el("div", { class: "row" },
         el("button", { type: "button", onclick: () => edit(i), text: t("edit") }),
         el("button", { type: "button", class: "danger", onclick: guard(async () => { if (!confirmText(t("confirmItem", { name: i.name }))) return; await api("DELETE", `/api/admin/catalog/items/${i.id}`); await loadCatalog(); say(t("deleted")); }), text: t("del") }))))));
@@ -304,20 +325,85 @@ th{font-size:12px;color:var(--muted);font-weight:600}
 
   function confirmText(q) { return window.confirm(q); }
 
+  const tracked = (stock) => stock !== null && stock !== undefined;
+  function soldOut(i) {
+    const live = i.variants.filter((v) => v.active);
+    return i.variants.length ? !live.some((v) => !tracked(v.stock) || v.stock > 0) : tracked(i.stock) && i.stock <= 0;
+  }
+  const optionsText = (o) => Object.entries(o || {}).map(([k, v]) => `${k}: ${v}`).join(", ");
+  function parseOptionsText(v) {
+    const out = {};
+    const parts = String(v || "").split(/[,;]/).map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 3) throw new Error(t("badOptions"));
+    for (const p of parts) {
+      const at = p.indexOf(":");
+      const k = at < 0 ? "" : p.slice(0, at).trim();
+      const val = at < 0 ? "" : p.slice(at + 1).trim();
+      if (!k || !val) throw new Error(t("badOptions"));
+      out[k] = val;
+    }
+    return out;
+  }
+  function toStock(v) {
+    const s = String(v ?? "").trim();
+    if (!s) return null;
+    if (!/^\d+$/.test(s)) throw new Error(t("badStock"));
+    return Number(s);
+  }
+  const priceText = (minor) => minor == null ? "" : new Intl.NumberFormat(locale, { minimumFractionDigits: 2, useGrouping: false }).format(minor / 100);
+
+  function renderGallery() {
+    $("gallery").replaceChildren(...state.gallery.map((g, n) => el("div", { class: "row" },
+      el("img", { class: "thumb", src: g.url, alt: "" }),
+      el("input", { "aria-label": t("altText"), placeholder: t("altText"), maxlength: "200", value: g.alt, oninput: (e) => { g.alt = e.target.value; } }),
+      n > 0 ? el("button", { type: "button", onclick: () => { state.gallery.splice(n - 1, 0, ...state.gallery.splice(n, 1)); renderGallery(); }, text: t("up") }) : null,
+      el("button", { type: "button", class: "danger", onclick: () => { state.gallery.splice(n, 1); renderGallery(); }, text: t("remove") }))));
+  }
+
+  const VARIANT_LABEL = { label: "variantLabel", options: "variantOptions", price: "price", stock: "stock", sku: "sku" };
+  function renderVariants() {
+    $("variants").replaceChildren(...state.variants.map((v, n) => {
+      const field = (key, attrs = {}) => el("input", { class: "cell", "aria-label": t(VARIANT_LABEL[key]), value: v[key] ?? "", oninput: (e) => { v[key] = e.target.value; }, ...attrs });
+      return el("tr", {},
+        el("td", {}, field("label", { maxlength: "80" })),
+        el("td", {}, field("options", { maxlength: "200" })),
+        el("td", {}, field("price", { inputmode: "decimal", placeholder: t("pricePlaceholder") })),
+        el("td", {}, field("stock", { inputmode: "numeric", placeholder: t("stockPlaceholder") })),
+        el("td", {}, field("sku", { maxlength: "60" })),
+        el("td", {}, el("input", { type: "checkbox", "aria-label": t("onSite"), checked: v.active, onchange: (e) => { v.active = e.target.checked; } })),
+        el("td", {}, el("button", { type: "button", class: "danger", onclick: () => { state.variants.splice(n, 1); renderVariants(); }, text: t("remove") })));
+    }));
+  }
+
+  $("variant-add").addEventListener("click", () => { state.variants.push({ id: null, label: "", options: "", price: "", stock: "", sku: "", active: true }); renderVariants(); });
+  $("gallery-file").addEventListener("change", guard(async (e) => {
+    const input = e.target;
+    try {
+      for (const file of input.files) {
+        const key = (await api("POST", "/api/admin/media", undefined, file)).key;
+        state.gallery.push({ imageKey: key, alt: "", url: `/media/${key}` });
+      }
+    } finally { input.value = ""; renderGallery(); }
+  }));
+
   function edit(item) {
     const f = $("item-form");
     state.editing = item ? item.id : null;
     state.imageKey = item ? item.imageKey : null;
+    state.gallery = item ? item.gallery.map((g) => ({ ...g })) : [];
+    state.variants = item ? item.variants.map((v) => ({ id: v.id, label: v.label, options: optionsText(v.options), price: priceText(v.price), stock: v.stock ?? "", sku: v.sku, active: v.active })) : [];
     f.reset();
     f.elements.currency.value = defaultCurrency();
     if (item) {
       f.elements.name.value = item.name; f.elements.description.value = item.description;
       f.elements.categoryId.value = item.categoryId ? String(item.categoryId) : "";
-      f.elements.price.value = item.price == null ? "" : new Intl.NumberFormat(locale, { minimumFractionDigits: 2, useGrouping: false }).format(item.price / 100);
+      f.elements.price.value = priceText(item.price);
+      f.elements.stock.value = item.stock ?? "";
       f.elements.currency.value = item.currency; f.elements.duration.value = item.duration ?? "";
       f.elements.position.value = item.position; f.elements.active.checked = item.active;
     }
-    $("item-image").hidden = !item?.image; if (item?.image) $("item-image").src = item.image;
+    $("item-image").hidden = !item?.imageKey; if (item?.imageKey) $("item-image").src = `/media/${item.imageKey}`;
+    renderGallery(); renderVariants();
     $("item-title").textContent = t(item ? "editRecord" : "newRecord");
     $("item-cancel").hidden = !item;
     if (item) f.elements.name.focus();
@@ -335,6 +421,9 @@ th{font-size:12px;color:var(--muted);font-weight:600}
         categoryId: f.elements.categoryId.value || null, price: toMinor(f.elements.price.value),
         currency: f.elements.currency.value, duration: f.elements.duration.value || null,
         position: f.elements.position.value || 0, active: f.elements.active.checked, imageKey: state.imageKey,
+        stock: toStock(f.elements.stock.value),
+        images: state.gallery.map((g) => ({ imageKey: g.imageKey, alt: g.alt })),
+        variants: state.variants.map((v) => ({ id: v.id, label: v.label, options: parseOptionsText(v.options), price: toMinor(v.price), stock: toStock(v.stock), sku: v.sku, active: v.active })),
       };
       if (state.editing) await api("PUT", `/api/admin/catalog/items/${state.editing}`, body);
       else await api("POST", "/api/admin/catalog/items", body);

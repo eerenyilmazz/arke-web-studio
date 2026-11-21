@@ -129,7 +129,20 @@ describe("ready-made parts: the app Worker", () => {
     const data = (await pub.json()) as { categories: Array<{ slug: string }>; items: Array<Record<string, unknown>> };
     expect(data.categories.map((c) => c.slug)).toEqual(["sicak-icecekler"]);
     expect(data.items).toEqual([
-      { id: 1, name: "Türk kahvesi", description: "Közde", price: 9000, currency: "TRY", image: null, category: "sicak-icecekler", duration: null },
+      {
+        id: 1,
+        slug: "turk-kahvesi",
+        name: "Türk kahvesi",
+        description: "Közde",
+        price: 9000,
+        currency: "TRY",
+        image: null,
+        images: [],
+        category: "sicak-icecekler",
+        duration: null,
+        available: true,
+        variants: [],
+      },
     ]);
     expect((await call(`/api/admin/catalog/items/${hidden.id}`, send(cookie, { name: "Görünür" }, "PUT"))).status).toBe(200);
     expect(((await (await call("/api/catalog")).json()) as { items: unknown[] }).items).toHaveLength(2);
@@ -137,6 +150,87 @@ describe("ready-made parts: the app Worker", () => {
     const after = (await (await call("/api/catalog")).json()) as { items: Array<{ category: string | null }> };
     expect(after.items.map((i) => i.category)).toEqual([null, null]);
     expect((await call("/api/admin/catalog/items/999", send(cookie, {}, "DELETE"))).status).toBe(404);
+  });
+
+  it("keeps variants, stock and images per item: ids stay, stock stays private, sold out shows as unavailable", async () => {
+    const { call, signIn, env } = setup();
+    const cookie = await signIn();
+    type Pub = { items: Array<{ id: number; slug: string; available: boolean; image: string | null; images: Array<{ url: string; alt: string }>; variants: Array<Record<string, unknown>> }> };
+    type Admin = { items: Array<{ id: number; stock: number | null; gallery: unknown[]; variants: Array<{ id: number; label: string; stock: number | null }> }> };
+    const pub = async () => (await (await call("/api/catalog")).json()) as Pub;
+    const admin = async () => (await (await call("/api/admin/catalog", { headers: { Cookie: cookie } })).json()) as Admin;
+    const shirt = {
+      name: "Keten gömlek",
+      price: 120000,
+      imageKey: "cover0001abcd.jpg",
+      images: [
+        { imageKey: "side00001abcd.jpg", alt: "Yandan" },
+        { imageKey: "back00001abcd.jpg", alt: "Arkadan" },
+      ],
+      variants: [
+        { label: "S / Beyaz", options: { Beden: "S", Renk: "Beyaz" }, stock: 0 },
+        { label: "M / Beyaz", options: { Beden: "M", Renk: "Beyaz" }, stock: 3, price: 125000, sku: "KG-M-B" },
+      ],
+    };
+    const made = (await (await call("/api/admin/catalog/items", send(cookie, shirt))).json()) as { id: number; slug: string };
+    expect(made.slug).toBe("keten-gomlek");
+    const twin = (await (await call("/api/admin/catalog/items", send(cookie, { name: "Keten Gömlek" }))).json()) as { slug: string };
+    expect(twin.slug).toBe("keten-gomlek-2");
+
+    const item = (await pub()).items.find((i) => i.id === made.id)!;
+    expect(item.image).toBe("/media/cover0001abcd.jpg");
+    expect(item.images.map((i) => i.url)).toEqual(["/media/cover0001abcd.jpg", "/media/side00001abcd.jpg", "/media/back00001abcd.jpg"]);
+    expect(item.images[1]!.alt).toBe("Yandan");
+    expect(item.available).toBe(true);
+    expect(item.variants).toEqual([
+      { id: 1, label: "S / Beyaz", options: { Beden: "S", Renk: "Beyaz" }, price: 120000, available: false },
+      { id: 2, label: "M / Beyaz", options: { Beden: "M", Renk: "Beyaz" }, price: 125000, available: true },
+    ]);
+    expect(JSON.stringify(await pub())).not.toMatch(/stock|sku/);
+
+    const before = (await admin()).items.find((i) => i.id === made.id)!;
+    expect(before.variants.map((v) => [v.id, v.stock])).toEqual([[1, 0], [2, 3]]);
+    expect(before.gallery).toHaveLength(2);
+
+    const edited = {
+      ...shirt,
+      name: "Keten gömlek (yeni)",
+      images: [{ imageKey: "back00001abcd.jpg", alt: "Arkadan" }],
+      variants: [
+        { id: 2, label: "M / Beyaz", options: { Beden: "M", Renk: "Beyaz" }, stock: 0 },
+        { label: "L / Beyaz", options: { Beden: "L", Renk: "Beyaz" }, stock: 0 },
+      ],
+    };
+    const put = (await (await call(`/api/admin/catalog/items/${made.id}`, send(cookie, edited, "PUT"))).json()) as { slug: string };
+    expect(put.slug).toBe("keten-gomlek");
+    const after = (await admin()).items.find((i) => i.id === made.id)!;
+    expect(after.variants.map((v) => [v.id, v.label])).toEqual([[2, "M / Beyaz"], [3, "L / Beyaz"]]);
+    expect(after.gallery).toHaveLength(1);
+    expect((await pub()).items.find((i) => i.id === made.id)!.available).toBe(false);
+
+    await call(`/api/admin/catalog/items/${made.id}`, send(cookie, { ...edited, variants: [{ id: 2, label: "M / Beyaz", stock: 1, active: false }] }, "PUT"));
+    const hiddenOnly = (await pub()).items.find((i) => i.id === made.id)!;
+    expect(hiddenOnly.variants).toEqual([]);
+    expect(hiddenOnly.available).toBe(false);
+
+    await call(`/api/admin/catalog/items/${made.id}`, send(cookie, { name: "Keten gömlek", stock: 0, variants: [] }, "PUT"));
+    expect((await pub()).items.find((i) => i.id === made.id)!.available).toBe(false);
+    await call(`/api/admin/catalog/items/${made.id}`, send(cookie, { name: "Keten gömlek", stock: 5, variants: [] }, "PUT"));
+    expect((await pub()).items.find((i) => i.id === made.id)!.available).toBe(true);
+
+    const bad = (body: Record<string, unknown>) => call("/api/admin/catalog/items", send(cookie, { name: "Hatalı", ...body }));
+    expect((await bad({ variants: [{ label: "M" }, { label: "m" }] })).status).toBe(400);
+    expect((await bad({ variants: [{ label: "M", options: { a: "1", b: "2", c: "3", d: "4" } }] })).status).toBe(400);
+    expect((await bad({ variants: [{ label: "" }] })).status).toBe(400);
+    expect((await bad({ variants: [{ label: "M", stock: -1 }] })).status).toBe(400);
+    expect((await bad({ stock: 1.5 })).status).toBe(400);
+    expect((await bad({ images: [{ imageKey: "../../etc/passwd.png" }] })).status).toBe(400);
+    expect((await bad({ images: Array.from({ length: 13 }, (_, n) => ({ imageKey: `image000${String(n).padStart(2, "0")}.png` })) })).status).toBe(400);
+
+    expect((await call(`/api/admin/catalog/items/${made.id}`, send(cookie, {}, "DELETE"))).status).toBe(200);
+    const left = (sql: string) => (env.DB.raw.prepare(sql).get(made.id) as { n: number }).n;
+    expect(left("SELECT COUNT(*) AS n FROM catalog_variants WHERE item_id = ?")).toBe(0);
+    expect(left("SELECT COUNT(*) AS n FROM catalog_images WHERE item_id = ?")).toBe(0);
   });
 
   it("stores images in the bucket: only real image types, served with long caching", async () => {
@@ -277,7 +371,7 @@ describe("ready-made parts: installing into a client", () => {
     const worker = readFileSync(path.join(shop.root, "app", "worker.js"), "utf8");
     expect(worker).toContain('import catalog from "./parts/catalog.js"');
     expect(worker).toContain("parts: [catalog, notifications]");
-    expect(readdirSync(path.join(shop.root, "app", "migrations"))).toEqual(["0001_core.sql", "0002_catalog.sql", "0003_inbox.sql", "0004_privacy.sql"]);
+    expect(readdirSync(path.join(shop.root, "app", "migrations"))).toEqual(["0001_core.sql", "0002_catalog.sql", "0003_inbox.sql", "0004_privacy.sql", "0005_catalog_variants.sql"]);
     expect(readProductRecord(shop)).toEqual({
       product: "booking",
       secrets: ["ADMIN_PASSWORD_HASH", "SESSION_SECRET"],
