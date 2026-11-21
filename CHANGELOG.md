@@ -2,19 +2,27 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
-## 2.4.16: E-commerce page rules
+## 2.4.16: E-commerce page rules and business rules
 
-Plan 2, step 2.2. The e-commerce kind stays closed in the panel ("coming soon") until the plan is finished.
+Plan 2, step 2.2. The e-commerce kind stays closed in the panel ("coming soon") until the plan is finished. Three
+documents split the work so the agent is free in design and cannot touch the selling logic.
 
-- **`rules/products/ecommerce.md`:** the pages of a shop (home, shop, product page, basket, checkout, order result,
-  delivery and returns, about, contact) and what each holds; design rules for selling (prices with VAT, the client's
-  own photos, stock and variants from the part, no invented discounts, pressure or reviews, a calm buying path); the
-  legal pages each market asks for (Türkiye, UK, Ireland and the EU, Germany, US); standard words (basket in UK
-  English, cart in US English).
-- The agent places and designs the factory's parts and never writes selling code; a part that does not exist yet is
-  not built as a stand-in but named in the summary.
-- An e-commerce client's jobs now name this file to the agent; `rules/markets.md` points to it instead of calling
-  e-commerce out of scope.
+- **`rules/products/ecommerce.md` (for the agent):** the shop's pages and what each holds (home, shop, product pages
+  at `product/<slug>/`, basket, checkout, order result, delivery and returns, about, contact); search visibility for a
+  shop (product titles, canonical links, `Product` JSON-LD, sitemap, `noindex` on the buying path); design rules for
+  selling (prices with VAT, the client's own photos, stock and price changes shown, no invented discounts, pressure or
+  reviews, card details only in the payment provider's own form, success only after a confirmed payment); the legal
+  pages each market asks for (Türkiye, UK, Ireland and the EU, Germany, US) with the business duties named to the
+  operator (ETBİS, İYS, e-Arşiv); standard words (basket in UK English, cart in US English).
+- **`rules/parts.md`:** a "Shop parts" section, where the product page, basket, checkout and order parts will be added
+  with their markup as they are built; until then they do not exist and are not imitated.
+- **`docs/ecommerce.md` (for the people building the engine):** the four layers and who owns them, and the
+  acceptance criteria for every part of Plan 2: no card data in our code (PCI DSS with the provider), 3D Secure by the
+  provider, paid only on a verified and matching provider message, idempotent events and payment sessions, the server
+  as the only source of price and stock, stock held during payment, guest baskets, order statuses, notifications,
+  stable product addresses, tax and invoices in the business's own system, legal texts only from reviewed templates.
+- An e-commerce client's jobs now name the page rules to the agent; `rules/markets.md` points to them instead of
+  calling e-commerce out of scope.
 
 ## 2.4.15: Room for e-commerce parts; no comments, enforced
 

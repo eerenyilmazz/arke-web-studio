@@ -55,6 +55,12 @@ Load the script once per page that uses a part: `<script src="/js/arke-parts.js"
 - Keep the phone, e-mail and WhatsApp buttons next to the form.
 - New messages appear in the client's admin screen, and in the notification address if the operator set one.
 
+## Shop parts (e-commerce)
+
+The product page, basket, checkout and order result parts are added here, each with its markup, as the factory builds
+them (ROADMAP 2.3 to 2.6). Until a part is listed here it does not exist: do not build it, and name what is missing in
+the summary. How the pages around them look and what they hold is in `rules/products/ecommerce.md`.
+
 ## The admin screen
 
 The client manages the catalogue and messages at `/admin`, with a password the operator sets in the panel. Do not link to it from the public pages. Do not mention it in page text.

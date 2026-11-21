@@ -18,14 +18,41 @@ describe("e-commerce kind: its own page rules", () => {
 
   it("covers every page of the buying path, the design rules and each market's legal pages", () => {
     const rules = read("rules/products/ecommerce.md");
-    for (const page of ["index.html", "shop/index.html", "basket/index.html", "checkout/index.html", "order/index.html", "delivery/index.html", "404.html"])
+    for (const page of [
+      "index.html",
+      "shop/index.html",
+      "product/<slug>/",
+      "basket/index.html",
+      "checkout/index.html",
+      "order/index.html",
+      "delivery/index.html",
+      "404.html",
+    ])
       expect(rules, page).toContain(page);
-    for (const heading of ["## Pages", "## What each page holds", "## Design rules for selling", "## Legal pages per market", "## Standard words"])
+    for (const heading of [
+      "## Pages",
+      "## What each page holds",
+      "## Design rules for selling",
+      "## Search visibility for a shop",
+      "## Legal pages per market",
+      "## Standard words",
+    ])
       expect(rules, heading).toContain(heading);
     for (const market of ["Türkiye", "United Kingdom", "Ireland and the EU", "Germany", "United States"]) expect(rules, market).toContain(`**${market}:**`);
     expect(rules).toMatch(/Mesafeli\s+Satış\s+Sözleşmesi/);
     expect(rules).toMatch(/never\s+code\s+you\s+write/);
     expect(rules).toMatch(/never\s+a\s+fake\s+"only\s+2\s+left"/);
+    expect(rules).toMatch(/only\s+into\s+the\s+payment\s+provider's\s+own\s+form/);
+    expect(rules).toMatch(/success\s+only\s+once\s+the\s+payment\s+is\s+confirmed/);
+    for (const duty of ["ETBİS", "İYS", "e-Arşiv"]) expect(rules, duty).toContain(duty);
+  });
+
+  it("keeps the selling logic in the engine's own rules, which every part must meet", () => {
+    const engine = read("docs/ecommerce.md");
+    for (const rule of ["Card data never reaches our code", "verified provider message", "Idempotency", "only source of truth", "Guest checkout"])
+      expect(engine, rule).toContain(rule);
+    expect(read("rules/parts.md")).toContain("## Shop parts (e-commerce)");
+    expect(read("ROADMAP.md")).toContain("docs/ecommerce.md");
   });
 
   it("is pointed to from the market rules, and the kind stays closed in the panel until the plan is done", () => {

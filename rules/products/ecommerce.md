@@ -6,9 +6,11 @@ account). Everything shared by every kind stays where it is: the brand and the p
 markup (`rules/parts.md`), market, privacy and local search rules (`rules/markets.md`, `rules/privacy.md`,
 `rules/local-seo.md`). Read this file before writing or changing pages of an e-commerce site.
 
-The factory's parts do the selling: the catalogue, the basket, checkout and the order result are tested code you place
-and design, never code you write. Use only the parts `rules/parts.md` describes; a part that is not there yet is not
-on the site, and you say so in the summary instead of building a stand-in.
+The factory's parts do the selling: the catalogue, the product page, the basket, checkout and the order result are
+tested code you place and design, never code you write. Prices, stock, discounts, orders and payments are worked out by
+the factory's engine on the server; you never compute, change or imitate them on a page. Use only the parts
+`rules/parts.md` describes; a part that is not there yet is not on the site, and you say so in the summary instead of
+building a stand-in.
 
 ## Pages
 
@@ -17,7 +19,8 @@ order) are always there on an e-commerce site. At these paths inside `site/`:
 
 ```
 index.html                 home
-shop/index.html            all products (the catalogue part), with categories
+shop/index.html            all products (the catalogue part), with categories; magaza/ on Turkish-only sites
+product/<slug>/            one page per product (the product page part); urun/<slug>/ on Turkish-only sites
 about/index.html           about
 contact/index.html         contact
 delivery/index.html        delivery and returns
@@ -41,18 +44,25 @@ basket link with its count; there is no other primary action on an e-commerce si
   shop. `Store` or a more specific type in the JSON-LD (`rules/local-seo.md`).
 - **Shop:** the catalogue part with its category filter. You design the product card and the grid; the part fills in
   name, price, image and category. An empty state in the page language for an empty catalogue or category.
-- **Product page:** when the catalogue part has a product page, design it as the shop's best page: large photos the
-  client gave, name, price, the variants and stock the part shows, one "Add to basket" button, and right beside it
-  delivery time, delivery cost and returns in short. The description is the client's own text, never invented.
+- **Product page:** the product page part serves every product at its own address (`product/<slug>/`); you design its
+  one template as the shop's best page: large photos the client gave, name, price, the variants and stock the part
+  shows, one "Add to basket" button, and right beside it delivery time, delivery cost and returns in short. The
+  description is the client's own text, never invented. The slug comes from the product's name in the admin screen and
+  the part keeps it stable once published; never write product pages by hand.
 - **Basket:** the basket part. Lines with photo, name, variant, quantity and line price; the total with delivery shown
-  as a separate line; one button to checkout; a way back to the shop. The part recalculates prices and stock on the
-  server, so never show a price that the page computed itself.
+  as a separate line; one button to checkout; a way back to the shop. Anyone can buy without an account: the basket is
+  kept in the visitor's browser between visits. The part recalculates prices and stock on the server and shows when an
+  item has sold out or its price has changed; design those messages, never hide them, and never show a price that the
+  page computed itself. A coupon field only when the part offers one.
 - **Checkout:** the checkout part. One column, as few fields as the order needs, the total and what it includes visible
   until the end, the links to the legal pages next to the button, and the button wording the market requires (below).
-  No account, no newsletter box, no upsell on this page.
-- **Order result:** the order part. Clear success or failure in the first line, the order number, what happens next
-  (an email, delivery time), and the contact details. A failure says the card was not charged when the part says so,
-  and offers to try again.
+  Card details are typed only into the payment provider's own form that the part shows (and its 3D Secure step); never
+  a card field, a copy of the provider's form or a "secure payment" badge of your own. No account, no pre-ticked box,
+  no upsell on this page; a newsletter or marketing consent, if the client wants one, is a separate unticked choice.
+- **Order result:** the order part. It shows success only once the payment is confirmed by the provider, never
+  before. Then: the order number, its status, what happens next (the confirmation email, delivery time) and the
+  tracking link when the part has one, and the contact details. A failure says the card was not charged when the part
+  says so, and offers to try again; the part makes a retry safe (no second charge), so never add a button of your own.
 - **About:** the business's own story and facts the client gave; no invented history, awards or numbers.
 - **Contact:** as on a showcase site (`rules/products/showcase.md`, "Contact"), with the enquiry form part when the
   client wants questions by form.
@@ -78,18 +88,33 @@ basket link with its count; there is no other primary action on an e-commerce si
 - **The signature motion** lives on the home page and the product page's first view; the brand is felt in type,
   colour and photography on every other page, not in motion.
 
+## Search visibility for a shop
+
+The general rules are in `rules/local-seo.md`; a shop adds these.
+
+- **Product pages:** the part gives each one its own title, meta description, canonical link, Open Graph image and
+  `Product` JSON-LD with the price, currency and availability, all from the catalogue. You design how the title and
+  description read (the pattern), not each product's; check them in the screenshots the build lists.
+- **The shop page** has its own title and description saying what is sold and where from, and canonical links when
+  `site.domain` is set.
+- **Sitemap and robots:** product pages are listed in the sitemap by the part; the basket, checkout and order pages are
+  `noindex` and disallowed in `robots.txt`, since they hold nothing to find.
+
 ## Legal pages per market
 
-An online shop sells at a distance, so every market asks for more than a showcase site. Write each page plainly from
-the config facts and the client's own terms, list every missing fact as a question for the operator, and tell the
-operator in the summary that the client should have them checked. The ready texts for these pages come with the
-factory's legal-pages part (ROADMAP 2.8); until then, write only what the facts support.
+An online shop sells at a distance, so every market asks for more than a showcase site. Legal texts are never made
+up: they come from the factory's legal-pages part (ROADMAP 2.8), kept to current law, filled with the client's real
+terms and facts. Until that part is installed, write only what the facts support, list every missing fact as a
+question for the operator, and tell the operator in the summary that the client should have the texts checked.
 
 - **Türkiye:** an **Ön Bilgilendirme Formu** and a **Mesafeli Satış Sözleşmesi** linked next to the checkout button;
   the **cayma hakkı** (right of withdrawal) and its exceptions on the delivery and returns page; the seller's full
   identity (trade name, address, phone, email, MERSİS or tax number) in the footer; the **KVKK Aydınlatma Metni**
-  (`rules/privacy.md`). Registering with ETBİS is the business's own duty: mention it to the operator, do not claim it
-  on the site unless the client says it is done.
+  (`rules/privacy.md`), which also says what the browser keeps (the basket) and that there are no tracking cookies.
+  These are the business's own duties, so name them to the operator and never claim them on the site unless the client
+  says they are done: registering with **ETBİS**; permission and **İYS** registration before sending commercial
+  e-mail or SMS (a newsletter box is an unticked, separate choice); issuing **e-Arşiv** or e-invoices, which happens in
+  their accounting system, not on the site.
 - **United Kingdom:** the trader's identity and address, the total price with VAT and delivery before the order is
   placed, the 14-day cancellation right with how to cancel, the returns policy, and the privacy notice. The checkout
   button says that the order means paying ("Place order and pay").

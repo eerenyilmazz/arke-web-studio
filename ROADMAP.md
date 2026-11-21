@@ -49,7 +49,9 @@ rollback, removal, backup and restore. The bugs found were fixed in 2.4.2.
 
 Online selling with products, a cart and the client's own payment account. The agent does not write payment code; it
 places and styles the factory's tested ready-made parts. The kind stays closed in the panel ("coming soon") until the
-plan is finished.
+plan is finished. Three documents split the work: the pages the agent designs (`rules/products/ecommerce.md`), the
+parts it places (`rules/parts.md`), and the engine's architecture and business rules that every part below must meet
+(`docs/ecommerce.md`: payments, pricing, stock, basket, orders, search, tax, legal).
 
 | # | Task | Area |
 | --- | --- | --- |
