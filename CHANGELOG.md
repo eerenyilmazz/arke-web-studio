@@ -24,6 +24,7 @@ Plan 2, step 2.4. The e-commerce kind stays closed in the panel until the plan i
 - **Rules:** `rules/parts.md` has the basket markup; `docs/ecommerce.md` the basket check.
 - **Tests:** server pricing, stock caps, statuses, currency, validation and rate limit; a browser test that adds from
   the catalogue, sees a price change and a sell-out on the basket page, and empties the basket.
+- **Fix:** since 2.4.17 the admin screen was 43 px wider than a phone screen (the options box did not shrink).
 
 ## 2.4.17: Catalogue variants, stock and product images
 
