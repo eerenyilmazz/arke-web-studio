@@ -58,8 +58,7 @@ Load the script once per page that uses a part: `<script src="/js/arke-parts.js"
 
 ## Shop parts (e-commerce)
 
-The product page and order result parts are added here, each with its markup, as the factory builds them
-(ROADMAP 2.6). Until a part is listed here it does not exist: do not build it, and name what is missing in the
+The product page part is added here, with its markup, when the factory builds it. Until a part is listed here it does not exist: do not build it, and name what is missing in the
 summary. How the pages around them look and what they hold is in `rules/products/ecommerce.md`.
 
 ### Basket
@@ -158,8 +157,41 @@ plain-text quantities) and this form below it:
 - Status texts come in Turkish or English; for another language, set `data-msg-changed`, `data-msg-invalid`,
   `data-msg-empty`, `data-msg-busy`, `data-msg-order-error` and `data-msg-created` (`{n}` is the order number) on
   the form.
-- The payment step and the order result page come with the payment part (ROADMAP 2.6). Until then an order that is
-  not paid within the 30 minutes cancels itself and its items go back on sale.
+- After the order is created the visitor goes straight to the payment provider's own page, and comes back to
+  `data-arke-next` (the order page below). While no provider is connected they go to the order page directly. An
+  order that is not paid within the 30 minutes cancels itself and its items go back on sale.
+
+### Order result
+
+The order page (`order/index.html`) reads the order from its address (`?order=…`) and shows one state at a time:
+
+```html
+<section data-arke-order>
+  <div data-arke-order-state="pending" hidden>
+    <p>Ödemeniz bekleniyor. Ödeme sayfasını kapattıysanız buradan devam edebilirsiniz.</p>
+    <button type="button" data-arke-pay>Ödemeyi tamamla</button>
+  </div>
+  <div data-arke-order-state="paid" hidden>
+    <h1>Siparişiniz alındı</h1>
+    <p>Sipariş no <span data-field="number"></span> · Toplam <span data-field="total"></span></p>
+  </div>
+  <div data-arke-order-state="cancelled" hidden><p>Ödeme süresi dolduğu için sipariş iptal edildi; kartınızdan ücret alınmadı.</p></div>
+  <div data-arke-order-state="refunded" hidden><p>Bu siparişin ödemesi iade edildi.</p></div>
+  <div data-arke-order-state="missing" hidden><p>Sipariş bulunamadı.</p></div>
+  <div data-arke-order-state="error" hidden><p>Sipariş şu an yüklenemedi. Lütfen sayfayı yenileyin.</p></div>
+  <template data-arke-order-line data-list-class="order-lines">
+    <div class="order-line"><span data-field="name"></span> <span data-field="variant"></span> × <span data-field="qty"></span> <span data-field="total"></span></div>
+  </template>
+</section>
+```
+
+- States: `pending`, `paid` (also shipped and delivered), `cancelled`, `refunded`, `missing`, `error`. Write each
+  one in the page language. `paid` is shown only once the provider has confirmed the payment, never on the way back
+  from the provider's page alone: until then the page shows `pending` and checks again for a minute.
+- `data-arke-pay` starts the payment again for the same order without a second charge. Do not add another button.
+- Fields: `number`, `total`, `subtotal`; in the optional line template `name`, `variant`, `qty`, `price`, `total`.
+- The section gets `data-state` (the state shown) and `data-status` (the order's status) for styling. For another
+  language, set `data-msg-pay-error` on it.
 
 ## The admin screen
 

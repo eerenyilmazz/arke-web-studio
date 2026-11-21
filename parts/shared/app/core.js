@@ -40,6 +40,10 @@ const EN_EXACT = {
   "E-posta adresi geçersiz.": "Invalid email address.",
   "Telefon numarası geçersiz.": "Invalid phone number.",
   "Ülke geçersiz.": "Invalid country.",
+  "Bu sipariş iade edilemez.": "This order cannot be refunded.",
+  "Bu sipariş için alınmış bir ödeme yok.": "No payment was taken for this order.",
+  "Ödeme sağlayıcısı bağlı değil.": "The payment provider is not connected.",
+  "İade ödeme sağlayıcısında yapılamadı. Biraz sonra tekrar deneyin.": "The payment provider could not make the refund. Try again in a moment.",
 };
 const EN_PATTERNS = [
   [/^"(.+)" boş olamaz\.$/, (m) => `"${m[1]}" cannot be empty.`],
@@ -132,7 +136,7 @@ const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const b64url = (bytes) => b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-function sameBytes(a, b) {
+export function sameBytes(a, b) {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
@@ -148,7 +152,7 @@ export async function verifyPassword(password, stored) {
   return sameBytes(new Uint8Array(bits), unb64(hash));
 }
 
-async function hmac(secret, data) {
+export async function hmac(secret, data) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64url(await crypto.subtle.sign("HMAC", key, encoder.encode(data)));
 }

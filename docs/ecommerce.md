@@ -29,8 +29,31 @@ per site: every client runs the same tested engine.
 - **Refunds** go through the provider's API from the admin screen and are recorded on the order.
 - **Keys** are the client's own (ROADMAP 2.10): stored encrypted by the panel, sent to the Worker as secrets at publish
   time, never visible to the site agent or in the site's files.
-- **Provider choice** is open (ROADMAP 2.1): iyzico or PayTR for Türkiye, Stripe for the UK and EU. The engine talks to
-  providers through one interface, so a second provider is an adapter, not a rewrite.
+- **Provider choice** is per client and still open (ROADMAP 2.1): iyzico or PayTR for Türkiye, Stripe for the UK and
+  EU, or another. The engine talks to providers through one interface, so each provider is an adapter, not a rewrite.
+- **Implementation (`parts/ecommerce/app/payments.js`, `payment-providers.js`, migration `0007_payments.sql`):**
+  - The Worker reads `ARKE_PAYMENT_PROVIDER` (the adapter's id) and the secret `PAYMENT_KEYS` (a JSON object with the
+    fields the adapter lists in `needs`). Without both, payments are off and the shop takes orders without them.
+  - An adapter has `createSession(env, keys, { order, lines, returnUrl, notifyUrl, idempotencyKey })` returning
+    `{ sessionId, redirectUrl }`, `verify(env, keys, request, rawBody)` returning `{ eventId, type, sessionId, amount,
+    currency }` or null for a bad signature (`type` is `paid`, `failed` or `refunded`), and `refund(env, keys, {
+    sessionId, amount, currency, idempotencyKey })` returning `{ refundId }`.
+  - `POST /api/orders/<ref>/pay` starts a payment for a pending order. Each attempt is a row with its own
+    idempotency key (`<ref>:<attempt>`); an open attempt is reused, so a double click opens one session. A failed
+    attempt allows the next one (at most 10). The return path must be on the site.
+  - `POST /api/payments/<provider>/webhook` verifies the signature, then checks the event id against
+    `payment_events`: an event already handled changes nothing. A paid event must match the attempt's amount and
+    currency and the order total. Then: a pending order becomes paid; a cancelled one (the payment came after the 30
+    minutes) takes its stock again and becomes paid, or, when the stock is gone, the payment is refunded and the order
+    stays cancelled; a second payment for an order already paid is refunded. A refunded event follows a refund made in
+    the provider's dashboard. Each outcome is recorded with the event.
+  - `POST /api/admin/orders/<id>/refund` refunds the whole payment through the provider with the key
+    `<ref>:refund:<attempt>` and moves the order to refunded. Stock does not come back on its own: the business adds
+    returned items in the catalogue. Partial refunds come later.
+  - The test provider (`test`) works only with `ARKE_PAYMENT_TEST=on`, which the deploy never sets. It redirects
+    straight back to the site and accepts events signed with HMAC-SHA256 of the body (`X-Arke-Test-Signature`).
+  - The order page (`rules/parts.md`, "Order result") shows paid only from the server's status.
+  - Payment event records are deleted with the orders' retention period.
 - **Before going live** a test-mode payment is made and a person approves it (ROADMAP 2.9).
 
 ## Pricing and stock

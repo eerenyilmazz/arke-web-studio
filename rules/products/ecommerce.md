@@ -59,7 +59,7 @@ basket link with its count; there is no other primary action on an e-commerce si
   Card details are typed only into the payment provider's own form that the part shows (and its 3D Secure step); never
   a card field, a copy of the provider's form or a "secure payment" badge of your own. No account, no pre-ticked box,
   no upsell on this page; a newsletter or marketing consent, if the client wants one, is a separate unticked choice.
-- **Order result:** the order part. It shows success only once the payment is confirmed by the provider, never
+- **Order result:** the order result part (`rules/parts.md`). It shows success only once the payment is confirmed by the provider, never
   before. Then: the order number, its status, what happens next (the confirmation email, delivery time) and the
   tracking link when the part has one, and the contact details. A failure says the card was not charged when the part
   says so, and offers to try again; the part makes a retry safe (no second charge), so never add a button of your own.
