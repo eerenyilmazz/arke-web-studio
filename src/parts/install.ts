@@ -11,6 +11,7 @@ export type PartsFolder = "shared" | ProductId;
 export const partsDir = (folder: PartsFolder): string => path.join(PARTS_DIR, folder);
 export const SHARED_PARTS_DIR = partsDir("shared");
 export const SITE_PARTS_JS = "js/arke-parts.js";
+export const SITE_BASKET_JS = "js/arke-basket.js";
 export const ADMIN_PASSWORD_SECRET = "ADMIN_PASSWORD_HASH";
 export const SESSION_SECRET = "SESSION_SECRET";
 export const NOTIFY_WEBHOOK_SECRET = "NOTIFY_WEBHOOK_URL";
@@ -21,7 +22,7 @@ interface PartSpec {
   readonly folder: PartsFolder;
   readonly module?: { readonly file: string; readonly name: string };
   readonly migrations: readonly string[];
-  readonly site: boolean;
+  readonly site: readonly string[];
   readonly secrets: readonly string[];
   readonly optionalSecrets: readonly string[];
 }
@@ -29,7 +30,7 @@ interface PartSpec {
 const CORE: PartSpec = {
   folder: "shared",
   migrations: ["0001_core.sql", "0004_privacy.sql"],
-  site: false,
+  site: [],
   secrets: [ADMIN_PASSWORD_SECRET, SESSION_SECRET],
   optionalSecrets: [],
 };
@@ -40,7 +41,7 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
     folder: "shared",
     module: { file: "catalog.js", name: "catalog" },
     migrations: ["0002_catalog.sql", "0005_catalog_variants.sql"],
-    site: true,
+    site: [SITE_PARTS_JS],
     secrets: [],
     optionalSecrets: [],
   },
@@ -48,10 +49,27 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
     folder: "shared",
     module: { file: "inbox.js", name: "notifications" },
     migrations: ["0003_inbox.sql"],
-    site: true,
+    site: [SITE_PARTS_JS],
     secrets: [],
     optionalSecrets: [NOTIFY_WEBHOOK_SECRET],
   },
+  cart: {
+    folder: "ecommerce",
+    module: { file: "basket.js", name: "basket" },
+    migrations: [],
+    site: [SITE_BASKET_JS],
+    secrets: [],
+    optionalSecrets: [],
+  },
+};
+
+const SITE_SCRIPTS: Readonly<Record<string, { readonly folder: PartsFolder; readonly file: string }>> = {
+  [SITE_PARTS_JS]: { folder: "shared", file: "arke-parts.js" },
+  [SITE_BASKET_JS]: { folder: "ecommerce", file: "arke-basket.js" },
+};
+export const siteScriptSource = (rel: string): string | null => {
+  const s = SITE_SCRIPTS[rel];
+  return s ? path.join(partsDir(s.folder), "site", s.file) : null;
 };
 
 export interface InstallResult {
@@ -82,7 +100,10 @@ export function workerSource(specs: readonly PartSpec[]): string {
 
 export function installParts(paths: ClientPaths, module: ProductModule): InstallResult {
   if (module.deploy !== "app") return { installed: false, parts: [], written: [], migrationConflicts: [] };
-  const parts = module.parts.filter((p) => READY_PARTS[p]);
+  const parts = module.parts.filter((p) => {
+    const spec = READY_PARTS[p];
+    return spec !== undefined && (spec.folder === "shared" || spec.folder === module.id);
+  });
   const specs = [CORE, ...parts.map((p) => READY_PARTS[p]!).filter((s) => s !== CORE)];
   const written: string[] = [];
   const conflicts: string[] = [];
@@ -101,8 +122,8 @@ export function installParts(paths: ClientPaths, module: ProductModule): Install
     }
   }
   writeIfChanged(path.join(paths.root, APP_ENTRY), workerSource(specs), written, APP_ENTRY);
-  if (specs.some((s) => s.site))
-    writeIfChanged(path.join(paths.root, "site", SITE_PARTS_JS), src("shared", "site", "arke-parts.js"), written, `site/${SITE_PARTS_JS}`);
+  for (const rel of new Set(specs.flatMap((s) => s.site)))
+    writeIfChanged(path.join(paths.root, "site", rel), readFileSync(siteScriptSource(rel)!, "utf8"), written, `site/${rel}`);
 
   const record = readProductRecord(paths);
   const secrets = [...new Set(specs.flatMap((s) => s.secrets))].sort();
@@ -113,9 +134,8 @@ export function installParts(paths: ClientPaths, module: ProductModule): Install
 }
 
 export function isFactorySiteScript(rel: string, text: string): boolean {
-  if (rel !== SITE_PARTS_JS) return false;
-  const file = path.join(SHARED_PARTS_DIR, "site", "arke-parts.js");
-  return existsSync(file) && sha(readFileSync(file, "utf8")) === sha(text);
+  const file = siteScriptSource(rel);
+  return file !== null && existsSync(file) && sha(readFileSync(file, "utf8")) === sha(text);
 }
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");

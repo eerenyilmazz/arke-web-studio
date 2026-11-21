@@ -12,8 +12,9 @@ never writes or edits them (`rules/parts.md`). `src/parts/install.ts` copies the
 Each folder has the same layout: `app/` (Worker modules), `migrations/` (D1 schema), `site/` (scripts for the pages).
 
 - **Published paths never change with this layout.** Whatever folder a part comes from, it lands at the same place on
-  the site: `app/parts/<file>.js`, `app/migrations/<file>.sql`, `site/js/arke-parts.js`.
+  the site: `app/parts/<file>.js`, `app/migrations/<file>.sql`, `site/js/<file>.js`.
   `tests/products/parts-layout.test.ts` checks this.
 - **Migrations are numbered once across all folders** (`0005_…`, `0006_…`), because they are applied together from one
   `app/migrations/` folder. A migration is never edited after a release: a change comes as a new file.
-- A part that turns out to be needed by a second kind of site moves to `shared/` (with `git mv`).
+- A part in a kind's folder is installed only on that kind of site, even when another kind lists it. A part that turns
+  out to be needed by a second kind of site moves to `shared/` (with `git mv`).

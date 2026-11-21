@@ -123,7 +123,7 @@ export function kindOf(file: string): CodeKind | null {
   return null;
 }
 
-const FACTORY_FILES = new Set(["css/base.css", "js/kit.js", "js/motion.js", "js/arke-parts.js"]);
+const FACTORY_FILES = new Set(["css/base.css", "js/kit.js", "js/motion.js", "js/arke-parts.js", "js/arke-basket.js"]);
 
 function siteFiles(dir: string, prefix = ""): string[] {
   return readdirSync(path.join(dir, prefix), { withFileTypes: true }).flatMap((e) => {

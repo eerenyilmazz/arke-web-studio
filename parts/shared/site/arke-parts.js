@@ -19,7 +19,37 @@
     }
   }
 
+  function variantChoice(select, item, priceEls) {
+    const live = item.variants || [];
+    if (!live.length) {
+      (select.parentElement?.tagName === "LABEL" ? select.parentElement : select).remove();
+      return;
+    }
+    select.replaceChildren(
+      ...live.map((v) => {
+        const o = document.createElement("option");
+        o.value = String(v.id);
+        o.textContent = v.available ? v.label : `${v.label} (${DEFAULTS.soldOut})`;
+        o.disabled = !v.available;
+        return o;
+      }),
+    );
+    const first = live.find((v) => v.available);
+    if (first) select.value = String(first.id);
+    const showPrice = () => {
+      const v = live.find((x) => String(x.id) === select.value);
+      const shown = money(v ? v.price : item.price, item.currency);
+      for (const p of priceEls) {
+        p.textContent = shown;
+        p.hidden = !shown;
+      }
+    };
+    select.addEventListener("change", showPrice);
+    showPrice();
+  }
+
   function fill(node, item, categories) {
+    const priceEls = [...node.querySelectorAll('[data-field="price"]')];
     for (const el of node.querySelectorAll("[data-field]")) {
       const f = el.getAttribute("data-field");
       if (f === "image") {
@@ -43,9 +73,14 @@
         el.textContent = item[f] ?? "";
       }
     }
+    for (const el of node.querySelectorAll('select[data-field="variants"]')) variantChoice(el, item, priceEls);
     const root = node.firstElementChild;
     if (root && item.category) root.setAttribute("data-category", item.category);
-    if (root) root.setAttribute("data-available", item.available === false ? "false" : "true");
+    if (root) {
+      root.setAttribute("data-available", item.available === false ? "false" : "true");
+      root.setAttribute("data-item-id", String(item.id));
+    }
+    for (const b of node.querySelectorAll("[data-arke-add]")) b.disabled = item.available === false;
   }
 
   let catalogue = null;
