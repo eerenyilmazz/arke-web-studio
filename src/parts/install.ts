@@ -39,7 +39,7 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
   catalog: {
     folder: "shared",
     module: { file: "catalog.js", name: "catalog" },
-    migrations: ["0002_catalog.sql"],
+    migrations: ["0002_catalog.sql", "0005_catalog_variants.sql"],
     site: true,
     secrets: [],
     optionalSecrets: [],

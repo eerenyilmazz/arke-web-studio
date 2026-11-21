@@ -2,6 +2,27 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.17: Catalogue variants, stock and product images
+
+Plan 2, step 2.3. The catalogue part is shared, so restaurant and booking sites get the same fields; nothing changes
+for them until the client fills them in.
+
+- **Database (`0005_catalog_variants.sql`):** items get a `slug` and a `stock`; new tables `catalog_images` (extra
+  images with alt text, in order) and `catalog_variants` (label, up to three attributes such as size and colour, own
+  price, stock, SKU, shown or hidden, order). The migration only adds; existing items keep working.
+- **Slugs:** made from the name when an item is created, unique (`-2`, `-3` when taken), and kept when the item is
+  renamed, so a product address never changes (`docs/ecommerce.md`).
+- **Stock:** empty means not tracked. An item with variants is available while one shown variant has stock; without
+  variants its own stock decides. The public catalogue gives only `available` per item and per variant, never stock
+  numbers or SKUs.
+- **Variants keep their ids** when an item is saved again, so a basket (2.4) can point at a variant safely; removed
+  variants are deleted, new ones added. Deleting an item deletes its images and variants.
+- **Admin screen:** stock field, extra images with alt text (add several, reorder, remove), an options table (name,
+  attributes as "Size: M, Colour: Blue", price, stock, SKU, shown), and a "Sold out" badge in the list. Turkish and
+  English.
+- **Site script:** each item's root gets `data-available`; the new `availability` field shows the sold-out words only
+  when an item is sold out (`rules/parts.md`); an image's alt text comes from the admin screen when it is set.
+
 ## 2.4.16: E-commerce page rules and business rules
 
 Plan 2, step 2.2. The e-commerce kind stays closed in the panel ("coming soon") until the plan is finished. Three

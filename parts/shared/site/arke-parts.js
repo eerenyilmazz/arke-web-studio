@@ -7,6 +7,7 @@
     error: tr ? "Gönderilemedi. Lütfen tekrar deneyin ya da bizi arayın." : "Could not send. Please try again or call us.",
     sending: tr ? "Gönderiliyor…" : "Sending…",
     minutes: tr ? "dk" : "min",
+    soldOut: tr ? "Tükendi" : "Sold out",
   };
 
   function money(minor, currency) {
@@ -24,7 +25,7 @@
       if (f === "image") {
         if (item.image) {
           el.setAttribute("src", item.image);
-          if (!el.getAttribute("alt")) el.setAttribute("alt", item.name);
+          if (!el.getAttribute("alt")) el.setAttribute("alt", item.images?.[0]?.alt || item.name);
           el.setAttribute("loading", "lazy");
         } else el.remove();
       } else if (f === "price") {
@@ -35,12 +36,16 @@
         if (!item.duration) el.hidden = true;
       } else if (f === "category") {
         el.textContent = categories.get(item.category) ?? "";
+      } else if (f === "availability") {
+        if (item.available === false) el.textContent = el.textContent.trim() || DEFAULTS.soldOut;
+        else el.remove();
       } else if (f === "name" || f === "description") {
         el.textContent = item[f] ?? "";
       }
     }
     const root = node.firstElementChild;
     if (root && item.category) root.setAttribute("data-category", item.category);
+    if (root) root.setAttribute("data-available", item.available === false ? "false" : "true");
   }
 
   let catalogue = null;
