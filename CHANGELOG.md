@@ -2,6 +2,20 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.16: E-commerce page rules
+
+Plan 2, step 2.2. The e-commerce kind stays closed in the panel ("coming soon") until the plan is finished.
+
+- **`rules/products/ecommerce.md`:** the pages of a shop (home, shop, product page, basket, checkout, order result,
+  delivery and returns, about, contact) and what each holds; design rules for selling (prices with VAT, the client's
+  own photos, stock and variants from the part, no invented discounts, pressure or reviews, a calm buying path); the
+  legal pages each market asks for (Türkiye, UK, Ireland and the EU, Germany, US); standard words (basket in UK
+  English, cart in US English).
+- The agent places and designs the factory's parts and never writes selling code; a part that does not exist yet is
+  not built as a stand-in but named in the summary.
+- An e-commerce client's jobs now name this file to the agent; `rules/markets.md` points to it instead of calling
+  e-commerce out of scope.
+
 ## 2.4.15: Room for e-commerce parts; no comments, enforced
 
 The first step of Plan 2 (e-commerce), and the rule from 2.4.12 made to hold.

@@ -55,7 +55,7 @@ plan is finished.
 | --- | --- | --- |
 | 2.1 | Payment provider decision and order: iyzico, PayTR, Stripe (by market: Türkiye, United Kingdom) | — |
 | 2.0 | Split the `parts/` folder: shared parts in `parts/shared/`, e-commerce-specific ones in `parts/ecommerce/`; file paths on published sites unchanged (covered by a test) | core · ✅ 2.4.15 |
-| 2.2 | E-commerce design rules: product list, product page, cart, checkout screen, order result (`rules/products/ecommerce.md`) | kind |
+| 2.2 | E-commerce design rules: product list, product page, cart, checkout screen, order result (`rules/products/ecommerce.md`) | kind · ✅ 2.4.16 |
 | 2.3 | Catalogue extension: variants (size, colour), stock, product images; D1 migration | kind (catalogue is shared: core) |
 | 2.4 | Cart part: kept in the browser; price and stock are recalculated on the server | kind |
 | 2.5 | Order model and statuses (received, paid, shipped, delivered, refunded); orders in the admin screen | kind |

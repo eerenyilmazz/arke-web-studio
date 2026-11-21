@@ -35,7 +35,7 @@ export const PRODUCTS: Readonly<Record<ProductId, ProductModule>> = {
     deploy: "app",
     addons: ["language", "theme", "whatsapp"],
     parts: ["site-kit", "motion", "catalog", "cart", "payments", "admin", "notifications", "legal-pages"],
-    rules: ["rules/custom-site.md", "rules/parts.md"],
+    rules: ["rules/custom-site.md", "rules/parts.md", "rules/products/ecommerce.md"],
   },
   booking: {
     id: "booking",
