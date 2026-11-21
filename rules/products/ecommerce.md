@@ -103,9 +103,10 @@ The general rules are in `rules/local-seo.md`; a shop adds these.
 ## Legal pages per market
 
 An online shop sells at a distance, so every market asks for more than a showcase site. Legal texts are never made
-up: they come from the factory's legal-pages part (ROADMAP 2.8), kept to current law, filled with the client's real
-terms and facts. Until that part is installed, write only what the facts support, list every missing fact as a
-question for the operator, and tell the operator in the summary that the client should have the texts checked.
+up: they come from the factory's legal-pages part (`rules/parts.md`, "Legal texts"), filled on the server with the
+client's facts (`legal`, `contact` and `shop` in the config) and with each order. Ask the operator for every fact
+in `get_client_status` → `sale.missing`, list `sale.duties` in your summary, and tell the operator that the client
+should have the texts checked by a lawyer before selling.
 
 - **Türkiye:** an **Ön Bilgilendirme Formu** and a **Mesafeli Satış Sözleşmesi** linked next to the checkout button;
   the **cayma hakkı** (right of withdrawal) and its exceptions on the delivery and returns page; the seller's full

@@ -3,6 +3,7 @@ import { clientSecretNames, saveClientSecret } from "../lib/core/accounts.js";
 import { readDraftConfig } from "../lib/client/client.js";
 import { adminLocale } from "../lib/client/admin-locale.js";
 import { privacyProfile } from "../lib/client/privacy.js";
+import { saleTerms } from "../lib/client/seller.js";
 import type { ClientPaths } from "../lib/core/paths.js";
 import {
   ADMIN_PASSWORD_SECRET,
@@ -50,5 +51,6 @@ export function appPartsView(paths: ClientPaths, slug: string) {
     missingSecrets: missing,
     privacy: privacyProfile((readDraftConfig(paths).business as { country?: string } | undefined)?.country),
     admin: adminLocale((readDraftConfig(paths).business as { country?: string } | undefined)?.country),
+    ...(module.parts.includes("legal-pages") ? { sale: saleTerms(readDraftConfig(paths)) } : {}),
   };
 }

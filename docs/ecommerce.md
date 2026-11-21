@@ -144,5 +144,23 @@ per site: every client runs the same tested engine.
 
 - The legal pages come from the legal-pages part (ROADMAP 2.8): templates kept to current law per market, filled with
   the client's facts, reviewed by a lawyer before sale (`ROADMAP.md` 1.4). Nothing legal is generated freely.
+- **Implementation (`parts/ecommerce/app/legal.js`, `legal-texts.js`, migration `0010_order_documents.sql`):**
+  - The deploy sends the seller's facts to the Worker as `ARKE_SELLER` (`src/lib/client/seller.ts`): business and
+    company name, company and VAT numbers, address, email, phone, country, and the shop terms in `config.shop`
+    (`returnDays` at least 14, `returnAddress`, `returnShipping` seller or buyer, `returnCarrier`, `deliveryDays`
+    at most 30).
+  - Markets: Türkiye (Ön Bilgilendirme Formu and Mesafeli Satış Sözleşmesi, accepted at checkout and filled with the
+    order; a Cayma Hakkı ve İade page), the UK and Ireland (terms of sale accepted at checkout; a cancellation or
+    withdrawal and returns page with the model form), the US (a returns and refunds page). Germany, the Netherlands
+    and the rest have no texts yet, and their checkout is refused.
+  - While a fact the market needs is missing, the texts are not shown and checkout is refused. The panel and
+    `get_client_status` → `sale` list what is missing, and the business's own duties (ETBİS, İYS, e-Arşiv; VAT,
+    the ICO fee; sales tax).
+  - Each version of the texts has an id (`<market>-<revision>-<hash of the facts>`). Checkout needs the current id
+    in `accept`; an old id is refused with 409, so the buyer reads the changed text again.
+  - The accepted texts, filled with the buyer and the order, are stored with the order and shown at
+    `/api/orders/<ref>/documents/<id>` (no scripts, `noindex`). The confirmation email and the admin screen link to
+    them. They are deleted when the buyer's data is erased, and with the order after the retention period.
+  - Rules for the agent: `rules/parts.md` ("Legal texts").
 - Business duties the site cannot fulfil (ETBİS, İYS, invoicing, VAT registration) are shown to the operator as a
   checklist, not claimed on the site.

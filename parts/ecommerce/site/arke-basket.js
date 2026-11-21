@@ -24,6 +24,9 @@
         "order-error": "Sipariş oluşturulamadı. Lütfen tekrar deneyin.",
         created: "Siparişiniz oluşturuldu (No {n}).",
         "pay-error": "Ödeme şu an başlatılamadı. Lütfen biraz sonra tekrar deneyin.",
+        accept: "Devam etmek için satış koşullarını onaylayın.",
+        "terms-changed": "Satış koşulları güncellendi; lütfen yeniden okuyup onaylayın.",
+        "terms-error": "Metin şu an yüklenemedi. Lütfen tekrar deneyin.",
       }
     : {
         added: `Added to your ${word}.`,
@@ -40,6 +43,9 @@
         "order-error": "The order could not be placed. Please try again.",
         created: "Your order has been placed (No. {n}).",
         "pay-error": "The payment could not be started. Please try again in a moment.",
+        accept: "Please accept the terms of sale to continue.",
+        "terms-changed": "The terms of sale have changed; please read and accept them again.",
+        "terms-error": "The text could not be loaded. Please try again.",
       };
 
   const say = (from, key, vars = {}) =>
@@ -357,6 +363,61 @@
     load();
   }
 
+  const sentLines = () => read().map((l) => ({ item: l.item, variant: l.variant ?? null, qty: l.qty, price: l.price ?? null }));
+
+  function formFields(form) {
+    const data = new FormData(form);
+    const body = {};
+    for (const k of ORDER_FIELDS) if (data.has(k)) body[k] = String(data.get(k));
+    return body;
+  }
+
+  async function legalVersion() {
+    try {
+      const r = await fetch("/api/legal", { headers: { Accept: "application/json" } });
+      return r.ok ? (await r.json()).version : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function legalView(form, tell) {
+    const view = document.querySelector("[data-arke-legal-view]");
+    const body = view?.querySelector("[data-arke-legal-body]") ?? view;
+    let version = null;
+    const close = () => {
+      if (!view) return;
+      if (typeof view.close === "function" && view.open) view.close();
+      else view.hidden = true;
+    };
+    for (const button of view?.querySelectorAll("[data-arke-legal-close]") ?? []) button.addEventListener("click", close);
+    for (const link of form.querySelectorAll("[data-arke-legal-link]"))
+      link.addEventListener("click", async (e) => {
+        if (!view) return;
+        e.preventDefault();
+        const id = link.getAttribute("data-arke-legal-link");
+        try {
+          const r = await fetch("/api/legal/preview", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ ...formFields(form), lines: sentLines() }),
+          });
+          if (!r.ok) throw new Error(String(r.status));
+          const got = await r.json();
+          const doc = got.documents.find((d) => d.id === id);
+          if (!doc) throw new Error("missing");
+          version = got.version;
+          body.innerHTML = doc.html;
+          if (typeof view.showModal === "function") view.showModal();
+          else view.hidden = false;
+          body.scrollTop = 0;
+        } catch {
+          tell("terms-error");
+        }
+      });
+    return { version: async () => version ?? (await legalVersion()), forget: () => (version = null) };
+  }
+
   function checkoutForm(form) {
     const status = form.querySelector("[data-arke-form-status]");
     const tell = (key, vars) => {
@@ -364,13 +425,18 @@
       if (status) status.textContent = text;
       else announce(text);
     };
+    const legal = legalView(form, tell);
+    const acceptBox = form.querySelector("[data-arke-legal-accept]");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const lines = read();
       if (!lines.length) return tell("empty");
-      const data = new FormData(form);
-      const body = { lines: lines.map((l) => ({ item: l.item, variant: l.variant ?? null, qty: l.qty, price: l.price ?? null })) };
-      for (const k of ORDER_FIELDS) if (data.has(k)) body[k] = String(data.get(k));
+      if (acceptBox && !acceptBox.checked) {
+        acceptBox.focus();
+        return tell("accept");
+      }
+      const body = { ...formFields(form), lines: sentLines() };
+      if (acceptBox) body.accept = (await legal.version()) ?? "";
       const button = form.querySelector('[type="submit"]');
       if (button) button.disabled = true;
       form.setAttribute("aria-busy", "true");
@@ -391,11 +457,15 @@
           else tell("created", { n: got.number });
           return;
         }
-        if (r.status === 409) {
+        if (r.status === 409 && !got.basket) {
+          legal.forget();
+          if (acceptBox) acceptBox.checked = false;
+          tell("terms-changed");
+        } else if (r.status === 409) {
           tell("changed");
           document.dispatchEvent(new CustomEvent("arke:basket"));
         } else if (r.status === 429) tell("busy");
-        else if (r.status === 400) tell(tr && got.error ? got.error : "invalid");
+        else if (r.status === 400 || r.status === 503) tell(tr && got.error ? got.error : r.status === 400 ? "invalid" : "order-error");
         else tell("order-error");
       } catch {
         tell("order-error");
@@ -406,8 +476,25 @@
     });
   }
 
+  async function legalPage(box) {
+    const id = box.getAttribute("data-arke-legal");
+    if (!/^[a-z][a-z-]{1,30}$/.test(id || "")) return;
+    box.setAttribute("aria-busy", "true");
+    try {
+      const r = await fetch(`/api/legal/${id}`, { headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error(String(r.status));
+      box.innerHTML = (await r.json()).html;
+      box.setAttribute("data-state", "ready");
+    } catch {
+      box.setAttribute("data-state", "error");
+    } finally {
+      box.removeAttribute("aria-busy");
+    }
+  }
+
   const start = () => {
     showCount();
+    for (const box of document.querySelectorAll("[data-arke-legal]")) legalPage(box);
     for (const form of document.querySelectorAll("form[data-arke-checkout-form]")) checkoutForm(form);
     for (const box of document.querySelectorAll("[data-arke-order]")) orderView(box);
     document.addEventListener("click", (e) => {

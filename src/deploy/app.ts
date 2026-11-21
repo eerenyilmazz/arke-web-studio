@@ -7,6 +7,7 @@ import { readJsonIfExists, writeJson } from "../lib/core/files.js";
 import type { ClientPaths } from "../lib/core/paths.js";
 import { type AdminLang, adminLocale } from "../lib/client/admin-locale.js";
 import { type Jurisdiction, type PrivacyProfile, privacyProfile } from "../lib/client/privacy.js";
+import type { SellerFacts } from "../lib/client/seller.js";
 import { PRODUCT_IDS, PRODUCTS, type ProductId, type ProductModule } from "../products/registry.js";
 
 export const PRODUCT_FILE = "product.json";
@@ -47,11 +48,13 @@ export interface AppPlan {
   readonly optionalSecrets: readonly string[];
   readonly privacy: PrivacyProfile;
   readonly admin: { readonly lang: AdminLang; readonly locale: string };
+  readonly seller?: SellerFacts;
 }
 
-export function appPlanFor(module: ProductModule, record: ProductRecord, country?: string): AppPlan {
+export function appPlanFor(module: ProductModule, record: ProductRecord, country?: string, seller?: SellerFacts): AppPlan {
   const parts = new Set(module.parts);
   return {
+    ...(seller && parts.has("legal-pages") ? { seller } : {}),
     privacy: privacyProfile(country),
     admin: adminLocale(country),
     database: ["catalog", "cart", "calendar", "admin"].some((p) => parts.has(p as never)),
@@ -124,6 +127,7 @@ export function appWranglerConfig(opts: {
             ARKE_RETENTION_BOOKINGS_DAYS: String(opts.plan.privacy.retentionDays.bookings),
             ARKE_RETENTION_ORDERS_DAYS: String(opts.plan.privacy.retentionDays.orders),
             ARKE_REQUEST_DAYS: String(opts.plan.privacy.requestDays),
+            ...(opts.plan.seller ? { ARKE_SELLER: JSON.stringify(opts.plan.seller) } : {}),
           },
           triggers: { crons: [PURGE_CRON] },
         }

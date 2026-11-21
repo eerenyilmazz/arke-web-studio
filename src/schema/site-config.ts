@@ -147,6 +147,16 @@ export const SiteConfigSchema = z
       })
       .default({ companyName: null, companyNumber: null, registeredAddress: null, vatNumber: null }),
 
+    shop: z
+      .object({
+        returnDays: z.number().int().min(14).max(365).default(14),
+        returnAddress: z.string().max(300).nullable().default(null),
+        returnShipping: z.enum(["seller", "buyer"]).nullable().default(null),
+        returnCarrier: z.string().max(80).nullable().default(null),
+        deliveryDays: z.number().int().min(1).max(30).nullable().default(null),
+      })
+      .default({ returnDays: 14, returnAddress: null, returnShipping: null, returnCarrier: null, deliveryDays: null }),
+
     hosting: z.object({
       model: z.enum(["managed", "client"]),
       workerName: z.string().regex(SLUG_PATTERN).nullable().default(null),

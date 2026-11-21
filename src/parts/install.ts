@@ -81,6 +81,15 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
     secrets: [],
     optionalSecrets: [PAYMENT_KEYS_SECRET, MAIL_KEYS_SECRET],
   },
+  "legal-pages": {
+    folder: "ecommerce",
+    modules: [{ file: "legal.js", name: "legal" }],
+    helpers: ["legal-texts.js"],
+    migrations: ["0010_order_documents.sql"],
+    site: [SITE_BASKET_JS],
+    secrets: [],
+    optionalSecrets: [],
+  },
 };
 
 const SITE_SCRIPTS: Readonly<Record<string, { readonly folder: PartsFolder; readonly file: string }>> = {

@@ -48,8 +48,9 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
     ADMIN_PASSWORD_HASH: hashAdminPassword(PASSWORD),
     SESSION_SECRET: "s".repeat(40),
     ARKE_LOCALE: "tr-TR",
+    ARKE_SELLER: JSON.stringify(SELLER),
   } as Record<string, unknown> & { DB: unknown; ASSETS: unknown };
-  const parts = [await load("catalog.js"), await load("basket.js"), await load("orders.js"), await load("payments.js"), await load("order-notices.js"), await load("inbox.js")];
+  const parts = [await load("catalog.js"), await load("basket.js"), await load("orders.js"), await load("legal.js"), await load("payments.js"), await load("order-notices.js"), await load("inbox.js")];
   const adminHtml = opts.adminHtml ? readFileSync(path.join(root, "app", "admin.html"), "utf8") : "<p></p>";
   const app = createApp({ adminHtml, parts });
   const flow = await import(pathToFileURL(path.join(root, "app", "parts", "order-flow.js")).href);
@@ -62,10 +63,12 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
     const r = await call("/api/basket", { method: "POST", body: JSON.stringify({ lines }), headers: { "Content-Type": "application/json" } });
     return { status: r.status, cache: r.headers.get("Cache-Control"), body: (await r.json()) as Basket };
   };
+  const legalVersion = async () => ((await (await call("/api/legal")).json()) as { version: string | null }).version;
   const checkout = async (lines: unknown, buyer: Record<string, unknown> = BUYER, ip = "1.1.1.1") => {
+    const accept = "accept" in buyer ? buyer.accept : await legalVersion();
     const r = await call("/api/checkout", {
       method: "POST",
-      body: JSON.stringify({ ...buyer, lines }),
+      body: JSON.stringify({ ...buyer, accept, lines }),
       headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip },
     });
     return { status: r.status, body: (await r.json()) as Placed & { error?: string; basket?: Basket } };
@@ -103,7 +106,7 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
     });
     return { status: r.status, body: (await r.json()) as { ok?: boolean; outcome?: string; duplicate?: boolean; error?: string } };
   };
-  return { root, app, env, db, flow, call, admin, basket, checkout, testPayments, testMail, outbox, pay, sessionOf, event };
+  return { root, app, env, db, flow, call, legalVersion, admin, basket, checkout, testPayments, testMail, outbox, pay, sessionOf, event };
 }
 
 export interface Mail {
@@ -137,6 +140,22 @@ export interface Basket {
   ready: boolean;
   error?: string;
 }
+
+export const SELLER = {
+  name: "Kupa Dükkanı",
+  companyName: "Kupa Dükkanı Tasarım Ltd. Şti.",
+  companyNumber: "0123456789000015",
+  vatNumber: "1234567890",
+  address: "Örnek Mah. Deneme Cad. No: 1, 35000 Konak/İzmir",
+  email: "destek@shop.example",
+  phone: "+90 232 000 00 00",
+  country: "TR",
+  returnDays: 14,
+  returnAddress: "Örnek Mah. Deneme Cad. No: 1, 35000 Konak/İzmir",
+  returnCarrier: "Örnek Kargo",
+  returnShipping: "seller",
+  deliveryDays: 3,
+};
 
 export const WEBHOOK_SECRET = "test-webhook-secret-0123456789";
 

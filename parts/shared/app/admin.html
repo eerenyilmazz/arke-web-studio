@@ -209,6 +209,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       nk_cancelled: "İptal bilgisi (müşteriye)", nk_refunded: "İade bilgisi (müşteriye)", "nk_late-refund": "Geç ödeme iadesi (müşteriye)", "nk_double-refund": "İkinci ödeme iadesi (müşteriye)",
       ns_queued: "Sırada", ns_sent: "Gönderildi", ns_failed: "Gönderilemedi", ns_skipped: "Gönderilmedi (adres yok)", ns_expired: "Gönderilmedi (çok bekledi)",
       tracking: "Kargo takip bağlantısı (isteğe bağlı, https://…)", trackingLink: "Kargo takibi",
+      documents: "Müşterinin onayladığı metinler", acceptedAt: "{title} · {at} tarihinde onaylandı",
     },
     en: {
       adminTitle: "Admin screen", admin: "Admin", password: "Password", signIn: "Sign in", signOut: "Sign out", sections: "Sections",
@@ -255,6 +256,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       nk_cancelled: "Cancellation (to customer)", nk_refunded: "Refund (to customer)", "nk_late-refund": "Late payment refund (to customer)", "nk_double-refund": "Second payment refund (to customer)",
       ns_queued: "Queued", ns_sent: "Sent", ns_failed: "Could not be sent", ns_skipped: "Not sent (no address)", ns_expired: "Not sent (waited too long)",
       tracking: "Tracking link (optional, https://…)", trackingLink: "Parcel tracking",
+      documents: "Terms the customer accepted", acceptedAt: "{title} · accepted {at}",
     },
   };
   const LANG_KEY = "arke-admin-lang";
@@ -558,6 +560,8 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
           el("td", { text: money(l.unitPrice, o.currency) }), el("td", { text: money(l.lineTotal, o.currency) })))))),
       el("p", {}, `${t("subtotal")}: ${money(o.subtotal, o.currency)} · ${t("delivery")}: ${money(o.delivery, o.currency)} · `, el("strong", { text: `${t("total")}: ${money(o.total, o.currency)}` })),
       o.tracking ? el("p", {}, el("a", { href: o.tracking, target: "_blank", rel: "noopener noreferrer", text: t("trackingLink") })) : null,
+      o.documents?.length ? el("div", { id: "order-documents" }, el("h3", { text: t("documents") }),
+        el("ul", {}, ...o.documents.map((d) => el("li", {}, el("a", { href: `/api/orders/${o.ref}/documents/${d.id}`, target: "_blank", rel: "noopener noreferrer", text: t("acceptedAt", { title: d.title, at: fmtDate(d.acceptedAt) }) }))))) : null,
       paid,
       mails,
       el("div", {}, el("h3", { text: t("history") }), el("ul", {}, ...o.events.map((e) => el("li", { text: `${fmtDate(e.at)}: ${t(`os_${e.status}`)} (${t(`src_${e.source}`)})${e.note ? ` · ${e.note}` : ""}` })))),

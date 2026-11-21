@@ -2,6 +2,29 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.22: Legal texts for shops
+
+Plan 2, step 2.8. The texts are templates written to current law and are marked for a lawyer's review before sale
+(ROADMAP 1.4). The e-commerce kind stays closed in the panel.
+
+- **Legal texts part (`parts/ecommerce/app/legal.js`, `legal-texts.js`, `0010_order_documents.sql`):** per market,
+  filled on the server with the seller's facts and with each order. Türkiye: Ön Bilgilendirme Formu, Mesafeli Satış
+  Sözleşmesi, Cayma Hakkı ve İade. UK and Ireland: terms of sale, and cancellation or withdrawal and returns with the
+  model form. US: returns and refunds. Other markets have none yet and cannot take orders.
+- **Checkout:** the buyer must accept the current texts; an old version is refused so a changed text is read again.
+  The accepted texts are stored with the order, linked from the confirmation email and the admin screen, and deleted
+  with the buyer's data.
+- **Site (`js/arke-basket.js`):** the consent box, the filled text in a dialog before ordering, and the returns page
+  (`data-arke-legal`).
+- **Config and deploy:** `config.shop` (return days, return address, who pays for returns, return carrier, delivery
+  days). The deploy sends the seller's facts to the Worker as `ARKE_SELLER`.
+- **Panel and status:** the missing facts and the business's own duties (ETBİS, İYS, e-Arşiv; VAT and the ICO fee;
+  sales tax) in the app card and in `get_client_status` → `sale`.
+- **Rules:** `rules/parts.md` "Legal texts"; `rules/products/ecommerce.md` and `docs/ecommerce.md` updated.
+- **Tests:** texts per market, missing facts, unsupported markets, acceptance and old versions, the stored texts and
+  their page, the preview, erasure and cleanup, email links, the panel's facts and the deploy variable. The browser
+  test now accepts the terms, opens the filled contract and shows the returns page.
+
 ## 2.4.21: Order emails
 
 Plan 2, step 2.7. The email service is chosen per client, like the payment provider, so this step builds everything

@@ -1,4 +1,7 @@
 import { type PrivacyLaw, privacyProfile } from "./privacy.js";
+import { type SaleTerms, saleTerms } from "./seller.js";
+import { readProductRecord } from "../../deploy/app.js";
+import { PRODUCTS } from "../../products/registry.js";
 import { type PlanState, planStatus } from "./design-plan.js";
 import path from "node:path";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -55,6 +58,7 @@ export interface ClientStatus {
   readonly contactForm: { action: string; accessKey?: string } | null;
   readonly designPlan: { state: PlanState; next: string | null };
   readonly privacy: { law: PrivacyLaw; notice: string; messagesKeptDays: number; requestDays: number; dataRegion: "EU" | "default" };
+  readonly sale?: SaleTerms;
 }
 
 export const RESEARCH_FILE = "research.md";
@@ -178,7 +182,16 @@ export function clientStatus(factory: FactoryConfig, slug: string): ClientStatus
     contactForm: readClientForm(paths.factoryDir) ?? (effectiveFormAction(paths.factoryDir) ? { action: effectiveFormAction(paths.factoryDir)! } : null),
     designPlan: planStatus(paths),
     privacy: privacyFacts((draft.business as { country?: string } | undefined)?.country),
+    ...(sells(paths) ? { sale: saleTerms(draft) } : {}),
   };
+}
+
+function sells(paths: ClientPaths): boolean {
+  try {
+    return PRODUCTS[readProductRecord(paths).product].parts.includes("legal-pages");
+  } catch {
+    return false;
+  }
 }
 
 function privacyFacts(country: string | undefined): ClientStatus["privacy"] {
