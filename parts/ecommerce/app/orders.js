@@ -156,6 +156,7 @@ async function detail(_request, env, _ctx, m) {
     phone: order.phone,
     address: safeParse(order.address),
     note: order.note,
+    tracking: order.tracking_url ?? "",
     lines: (await linesFor(env, id)).map((l) => ({
       item: l.item_id,
       variant: l.variant_id,
@@ -171,11 +172,24 @@ async function detail(_request, env, _ctx, m) {
   });
 }
 
+function trackingUrl(raw) {
+  if (!raw) return null;
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new HttpError(400, "Kargo takip bağlantısı geçersiz.");
+  }
+  if (url.protocol !== "https:" || url.username || url.password) throw new HttpError(400, "Kargo takip bağlantısı geçersiz.");
+  return url.href;
+}
+
 async function setStatus(request, env, _ctx, m) {
   const body = await readJson(request);
   const to = text(body, "status", { max: 12, required: true });
   if (!STATUSES.includes(to)) throw new HttpError(400, "Durum geçersiz.");
-  const moved = await moveOrder(env, Number(m[1]), to, { source: "admin", note: text(body, "note", { max: 500 }), allowed: ADMIN_MOVES });
+  const tracking = to === "shipped" ? trackingUrl(text(body, "tracking", { max: 500 })) : null;
+  const moved = await moveOrder(env, Number(m[1]), to, { source: "admin", note: text(body, "note", { max: 500 }), allowed: ADMIN_MOVES, tracking });
   return json(200, { ok: true, ...moved });
 }
 

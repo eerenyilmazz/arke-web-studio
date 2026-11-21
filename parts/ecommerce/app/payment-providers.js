@@ -1,4 +1,4 @@
-import { hmac, randomKey, sameBytes } from "./core.js";
+import { hmac, jsonSecret, randomKey, sameBytes } from "./core.js";
 
 const encoder = new TextEncoder();
 const EVENT_TYPES = new Set(["paid", "failed", "refunded"]);
@@ -33,20 +33,10 @@ const testProvider = {
 
 export const PROVIDERS = { test: testProvider };
 
-export function paymentKeys(env) {
-  if (typeof env.PAYMENT_KEYS !== "string" || !env.PAYMENT_KEYS) return null;
-  try {
-    const keys = JSON.parse(env.PAYMENT_KEYS);
-    return keys && typeof keys === "object" && !Array.isArray(keys) ? keys : null;
-  } catch {
-    return null;
-  }
-}
-
 export function activeProvider(env) {
   const provider = PROVIDERS[env.ARKE_PAYMENT_PROVIDER];
   if (!provider || (provider.allowed && !provider.allowed(env))) return null;
-  const keys = paymentKeys(env);
+  const keys = jsonSecret(env, "PAYMENT_KEYS");
   if (!keys || !provider.needs.every((k) => typeof keys[k] === "string" && keys[k])) return null;
   return { provider, keys };
 }

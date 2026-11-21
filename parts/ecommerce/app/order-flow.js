@@ -38,7 +38,7 @@ export async function giveBack(env, lines) {
   if (held.length) await env.DB.batch(giveBackSteps(env, held));
 }
 
-export async function moveOrder(env, id, to, { source, note = "", allowed = NEXT } = {}) {
+export async function moveOrder(env, id, to, { source, note = "", allowed = NEXT, tracking = null } = {}) {
   const order = await env.DB.prepare("SELECT id, status FROM orders WHERE id = ?").bind(id).first();
   if (!order) throw new HttpError(404, "Sipariş bulunamadı.");
   if (!(allowed[order.status] ?? []).includes(to)) throw new HttpError(409, "Bu durum değişikliği yapılamaz.");
@@ -59,7 +59,13 @@ export async function moveOrder(env, id, to, { source, note = "", allowed = NEXT
         from,
       ),
     ),
-    env.DB.prepare("UPDATE orders SET status = ?, hold_until = NULL, updated_at = ? WHERE id = ? AND status = ?").bind(to, at, id, from),
+    env.DB.prepare("UPDATE orders SET status = ?, hold_until = NULL, tracking_url = COALESCE(?, tracking_url), updated_at = ? WHERE id = ? AND status = ?").bind(
+      to,
+      tracking,
+      at,
+      id,
+      from,
+    ),
   ]);
   if (!Number(results.at(-1)?.meta?.changes ?? 0)) throw new HttpError(409, "Sipariş bu arada değişti. Sayfayı yenileyin.");
   return { id, from, status: to };
