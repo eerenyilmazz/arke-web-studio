@@ -4,9 +4,9 @@ App sites run the factory's tested code. You design and place the parts; you nev
 
 ## What you must not do
 
-- Never write or edit anything under `app/`, `js/arke-parts.js`, or a page at `admin/`, `api/` or `media/`. The factory installs and replaces these files. The Worker answers `/admin`, `/api/*` and `/media/*` before any page.
+- Never write or edit anything under `app/`, `js/arke-parts.js`, `js/arke-basket.js`, or a page at `admin/`, `api/` or `media/`. The factory installs and replaces these files. The Worker answers `/admin`, `/api/*` and `/media/*` before any page.
 - Never invent catalogue entries as page text. Products, services and menu items live in the client's admin screen; the page shows whatever is there.
-- No payment, cart or booking code. Those parts arrive as factory parts in later versions.
+- No payment, basket or booking code of your own. The basket is a factory part (below); payment and booking arrive as factory parts in later versions.
 
 ## Catalogue (products, services, menu)
 
@@ -58,9 +58,72 @@ Load the script once per page that uses a part: `<script src="/js/arke-parts.js"
 
 ## Shop parts (e-commerce)
 
-The product page, basket, checkout and order result parts are added here, each with its markup, as the factory builds
-them (ROADMAP 2.3 to 2.6). Until a part is listed here it does not exist: do not build it, and name what is missing in
-the summary. How the pages around them look and what they hold is in `rules/products/ecommerce.md`.
+The product page, checkout and order result parts are added here, each with its markup, as the factory builds them
+(ROADMAP 2.5 to 2.6). Until a part is listed here it does not exist: do not build it, and name what is missing in the
+summary. How the pages around them look and what they hold is in `rules/products/ecommerce.md`.
+
+### Basket
+
+Every page of a shop loads both scripts: `<script src="/js/arke-parts.js" defer></script>` and
+`<script src="/js/arke-basket.js" defer></script>`. The basket lives in the visitor's browser (no account, no cookie);
+the server prices it and checks stock at every step, so the page never shows its own prices or totals.
+
+In a catalogue card, add an option list and an add button:
+
+```html
+<template data-arke-item>
+  <article class="product-card">
+    <h3 data-field="name"></h3>  <span data-field="price"></span>
+    <label>Beden <select data-field="variants"></select></label>
+    <span data-field="availability">Tükendi</span>
+    <button type="button" data-arke-add>Sepete ekle</button>
+  </article>
+</template>
+```
+
+- `variants` lists the item's options (size, colour) with sold-out ones disabled, picks the first one in stock, and
+  updates the card's `price` when another is chosen. An item without options drops the `<select>` and its `<label>`.
+- `data-arke-add` is disabled for a sold-out item; after a successful add it gets `data-state="added"` for a moment.
+- Anywhere in the header: `<span data-arke-basket-count hidden></span>` shows the number of items and hides itself at 0.
+- One `<p data-arke-basket-status></p>` per page shows "added", "sold out" and similar messages; style it as a quiet
+  notice. Without it the messages are read out to screen readers only.
+
+The basket page (`basket/index.html`):
+
+```html
+<section data-arke-basket>
+  <template data-arke-line data-list-class="basket-lines">
+    <article class="basket-line">
+      <img data-field="image" alt="">
+      <span data-field="name"></span> <span data-field="variant"></span> <span data-field="price"></span>
+      <button type="button" data-arke-step="-1" aria-label="Bir azalt">−</button>
+      <input data-field="qty" type="number" aria-label="Adet">
+      <button type="button" data-arke-step="1" aria-label="Bir artır">+</button>
+      <span data-field="total"></span>
+      <p data-field="notice"></p>
+      <button type="button" data-arke-remove>Kaldır</button>
+    </article>
+  </template>
+  <p data-arke-empty hidden>Sepetiniz boş.</p>
+  <p data-arke-error hidden>Sepet şu an yüklenemedi. Lütfen sayfayı yenileyin.</p>
+  <div data-arke-summary hidden>
+    <span data-field="count"></span> ürün · Ara toplam <span data-field="subtotal"></span>
+    <a href="/checkout/" data-arke-checkout>Ödemeye geç</a>
+  </div>
+</section>
+```
+
+- Fields: `image`, `name`, `variant`, `price` (one item), `qty` (an `<input>` or plain text), `total` (the line),
+  `notice`; in the summary `count` and `subtotal`. Delivery and the order total come with checkout.
+- Each line's root gets `data-status`: `ok`, `price-changed`, `reduced` (fewer in stock than asked), `sold-out` or
+  `unavailable`. Lines that are not `ok` show their `notice`; style `[data-status="sold-out"]` and
+  `[data-status="unavailable"]` as set aside, since they are not ordered.
+- The notices come in Turkish or English from the page's `lang`. For another language, write them on the
+  `data-arke-basket` element: `data-msg-price-changed` (`{old}` and `{now}` are the prices), `data-msg-reduced`
+  (`{n}` is the quantity left), `data-msg-sold-out`, `data-msg-unavailable`, `data-msg-error`; on an add button
+  `data-msg-added`, `data-msg-sold-out`, `data-msg-unavailable`, `data-msg-reduced`, `data-msg-error`, `data-msg-full`.
+- `data-arke-checkout` gets `aria-disabled="true"` while nothing in the basket can be ordered; style that state.
+- Write the empty and error states in the page language. Use "basket" in UK English and "cart" in US English.
 
 ## The admin screen
 

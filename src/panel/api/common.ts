@@ -94,7 +94,7 @@ export function pageFiles(page: string): (rel: string) => boolean {
 }
 
 const PARTS_NOTE =
-  "This is an app site with the factory's ready-made parts (catalogue, enquiry inbox, admin screen): before placing a catalogue or a form, read rules/parts.md; never write app/ or js/arke-parts.js.";
+  "This is an app site with the factory's ready-made parts (catalogue, enquiry inbox, admin screen): before placing a catalogue or a form, read rules/parts.md; never write app/, js/arke-parts.js or js/arke-basket.js.";
 
 const isCustomDraft = (deps: ApiDeps, slug: string) =>
   (readDraftConfig(clientPaths(deps.factory.clientsRoot, slug)) as { template?: string }).template === "custom";

@@ -49,6 +49,10 @@ per site: every client runs the same tested engine.
   survives visits.
 - On every load the basket is checked against the engine: a sold-out item or a changed price is shown to the visitor
   with a clear message, never silently changed.
+- `POST /api/basket` (`parts/ecommerce/app/basket.js`) takes item, variant, quantity and the price the visitor last
+  saw, and returns each line's price, quantity and status (`ok`, `price-changed`, `reduced`, `sold-out`,
+  `unavailable`) with the subtotal. One currency per basket; at most 50 lines and 99 of each; rate limited per visitor.
+  It never returns stock numbers beyond capping a quantity.
 
 ## Orders
 

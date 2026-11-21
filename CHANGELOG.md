@@ -2,6 +2,30 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.18: Basket part
+
+Plan 2, step 2.4. The e-commerce kind stays closed in the panel until the plan is finished.
+
+- **Server (`parts/ecommerce/app/basket.js`, `POST /api/basket`):** prices a basket from the catalogue only, merges
+  repeated lines, caps a quantity at the stock, and gives each line a status: `ok`, `price-changed` (with the price
+  the visitor saw), `reduced`, `sold-out` or `unavailable` (hidden, removed, no price, a missing or hidden option,
+  another currency). Only buyable lines count in the subtotal. No stock numbers or SKUs in the answer; limits of 50
+  lines and 99 per line; rate limited per visitor; never cached.
+- **Site script (`js/arke-basket.js`):** the basket is kept in the visitor's browser (`localStorage`, no cookie) and
+  sent to the server on every add and on the basket page. Add buttons in catalogue cards, a count in the header, a
+  status line, and a basket page with quantity steps, removal, notices per line, subtotal and a checkout link that is
+  disabled while nothing can be ordered. Turkish and English texts, others from `data-msg-*` attributes.
+- **Catalogue cards (`js/arke-parts.js`):** an option list (`data-field="variants"`) with sold-out options disabled
+  and the price following the chosen option; each card gets `data-item-id`; add buttons are disabled on sold-out
+  items.
+- **Installer:** a part can bring its own site script; parts from a kind's folder are installed only on that kind
+  (the restaurant kind lists a cart too, but gets none until its own plan). The site check accepts the exact factory
+  basket script like `js/arke-parts.js`.
+- **Rules:** `rules/parts.md` has the basket markup; `docs/ecommerce.md` the basket check.
+- **Tests:** server pricing, stock caps, statuses, currency, validation and rate limit; a browser test that adds from
+  the catalogue, sees a price change and a sell-out on the basket page, and empties the basket.
+- **Fix:** since 2.4.17 the admin screen was 43 px wider than a phone screen (the options box did not shrink).
+
 ## 2.4.17: Catalogue variants, stock and product images
 
 Plan 2, step 2.3. The catalogue part is shared, so restaurant and booking sites get the same fields; nothing changes

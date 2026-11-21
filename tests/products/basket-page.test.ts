@@ -1,0 +1,151 @@
+import { readFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type Browser, findBrowser, launchBrowser } from "../e2e/harness.js";
+import { shopApp } from "./shop-env.js";
+
+const executable = findBrowser();
+let browser: Browser | null = null;
+
+const page = (body: string) =>
+  `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Mağaza</title></head><body>
+<a href="/sepet/">Sepet <span data-arke-basket-count hidden></span></a>
+<p data-arke-basket-status></p>
+${body}
+<script src="/js/arke-parts.js"></script><script src="/js/arke-basket.js"></script></body></html>`;
+
+const SHOP = page(`<section data-arke-catalog>
+  <template data-arke-item><article><h3 data-field="name"></h3><span data-field="price"></span>
+    <label>Beden <select data-field="variants"></select></label><span data-field="availability"></span>
+    <button type="button" data-arke-add>Sepete ekle</button></article></template>
+  <p data-arke-empty hidden>Ürün yok.</p>
+</section>`);
+
+const BASKET = page(`<section data-arke-basket>
+  <template data-arke-line><article><span data-field="name"></span> <span data-field="variant"></span> <span data-field="price"></span>
+    <button type="button" data-arke-step="-1">−</button><input data-field="qty" type="number" aria-label="Adet"><button type="button" data-arke-step="1">+</button>
+    <span data-field="total"></span><p data-field="notice"></p><button type="button" data-arke-remove>Kaldır</button></article></template>
+  <p data-arke-empty hidden>Sepetiniz boş.</p>
+  <p data-arke-error hidden>Sepet yüklenemedi.</p>
+  <div data-arke-summary hidden><span data-field="count"></span> ürün, <span data-field="subtotal"></span> <a href="/odeme/" data-arke-checkout>Ödemeye geç</a></div>
+</section>`);
+
+async function serve() {
+  const shop = await shopApp();
+  const files: Record<string, [string, string]> = {
+    "/": [SHOP, "text/html"],
+    "/sepet/": [BASKET, "text/html"],
+    "/js/arke-parts.js": [readFileSync(path.join(shop.root, "site", "js", "arke-parts.js"), "utf8"), "text/javascript"],
+    "/js/arke-basket.js": [readFileSync(path.join(shop.root, "site", "js", "arke-basket.js"), "utf8"), "text/javascript"],
+  };
+  shop.env.ASSETS = {
+    fetch: async (req: Request) => {
+      const f = files[new URL(req.url).pathname];
+      return f ? new Response(f[0], { headers: { "Content-Type": f[1] } }) : new Response("yok", { status: 404 });
+    },
+  };
+  const server: Server = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(c as Buffer);
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
+    const body = req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks);
+    const r = (await shop.app.fetch(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body }), shop.env, {})) as Response;
+    const out: Record<string, string> = {};
+    r.headers.forEach((v, k) => {
+      out[k] = v;
+    });
+    res.writeHead(r.status, out).end(Buffer.from(await r.arrayBuffer()));
+  });
+  await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+  return { ...shop, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, server };
+}
+
+beforeAll(async () => {
+  browser = await launchBrowser(executable);
+}, 60_000);
+afterAll(async () => {
+  await browser?.close();
+});
+
+const ui = () => (executable ? it : it.skip);
+
+describe("basket part on the pages", { timeout: 60_000 }, () => {
+  ui()("adds from the catalogue, keeps the basket in the browser, and shows changes the server finds", async (ctx) => {
+    if (!browser) return ctx.skip();
+    const { base, server, admin } = await serve();
+    const mug = (await admin("POST", "/api/admin/catalog/items", { name: "Kupa", price: 25000 })) as { id: number };
+    const tee = (await admin("POST", "/api/admin/catalog/items", {
+      name: "Tişört",
+      price: 40000,
+      variants: [
+        { label: "S", stock: 0 },
+        { label: "M", stock: 1, price: 45000 },
+      ],
+    })) as { id: number };
+    const tab = await browser.newPage();
+    const errors: string[] = [];
+    tab.on("pageerror", (e) => errors.push(e.message));
+    await tab.goto(`${base}/`);
+    const card = (name: string) => tab.locator("article", { has: tab.locator(`h3:text-is("${name}")`) });
+    await card("Tişört").waitFor();
+    expect(await card("Kupa").locator("select").count()).toBe(0);
+    expect(await card("Tişört").locator("option").evaluateAll((os) => os.map((o) => [o.textContent, (o as HTMLOptionElement).disabled]))).toEqual([
+      ["S (Tükendi)", true],
+      ["M", false],
+    ]);
+    expect(await card("Tişört").locator('[data-field="price"]').textContent()).toContain("450");
+    expect(await card("Tişört").getAttribute("data-item-id")).toBe(String(tee.id));
+
+    await card("Kupa").locator("[data-arke-add]").click();
+    await expect.poll(() => tab.textContent("[data-arke-basket-status]")).toBe("Sepete eklendi.");
+    await card("Kupa").locator("[data-arke-add]").click();
+    await card("Tişört").locator("[data-arke-add]").click();
+    await expect.poll(() => tab.textContent("[data-arke-basket-count]")).toBe("3");
+    await tab.textContent("[data-arke-basket-status]");
+    await card("Tişört").locator("[data-arke-add]").click();
+    await expect.poll(() => tab.textContent("[data-arke-basket-status]")).toBe("Stokta 1 adet var; adet güncellendi.");
+    expect(await tab.textContent("[data-arke-basket-count]")).toBe("3");
+    expect(await tab.evaluate(() => document.cookie)).toBe("");
+
+    await admin("PUT", `/api/admin/catalog/items/${mug.id}`, { name: "Kupa", price: 30000 });
+    await tab.goto(`${base}/sepet/`);
+    const line = (name: string) => tab.locator("article", { has: tab.locator(`[data-field="name"]:text-is("${name}")`) });
+    await line("Kupa").waitFor();
+    expect(await line("Kupa").locator('[data-field="notice"]').textContent()).toMatch(/^Fiyat değişti: önceki .*250,00, şimdi .*300,00\.$/);
+    expect(await line("Tişört").locator('[data-field="variant"]').textContent()).toBe("M");
+    expect(await tab.textContent('[data-arke-summary] [data-field="subtotal"]')).toContain("1.050,00");
+    expect(await tab.getAttribute("[data-arke-checkout]", "aria-disabled")).toBeNull();
+
+    await line("Kupa").locator('[data-arke-step="1"]').click();
+    await expect.poll(() => line("Kupa").locator('[data-field="qty"]').inputValue()).toBe("3");
+    expect(await line("Kupa").locator('[data-field="notice"]').isHidden()).toBe(true);
+    expect(await tab.textContent('[data-arke-summary] [data-field="subtotal"]')).toContain("1.350,00");
+
+    await admin("PUT", `/api/admin/catalog/items/${tee.id}`, {
+      name: "Tişört",
+      price: 40000,
+      variants: [
+        { id: 1, label: "S", stock: 0 },
+        { id: 2, label: "M", stock: 0, price: 45000 },
+      ],
+    });
+    await tab.reload();
+    await line("Tişört").waitFor();
+    expect(await line("Tişört").locator('[data-field="notice"]').textContent()).toBe("Tükendi; siparişe eklenmez.");
+    expect(await line("Tişört").getAttribute("data-status")).toBe("sold-out");
+    expect(await tab.textContent('[data-arke-summary] [data-field="subtotal"]')).toContain("900,00");
+
+    await line("Kupa").locator("[data-arke-remove]").click();
+    await expect.poll(() => tab.getAttribute("[data-arke-checkout]", "aria-disabled")).toBe("true");
+    await line("Tişört").locator("[data-arke-remove]").click();
+    await expect.poll(() => tab.isVisible("[data-arke-empty]")).toBe(true);
+    expect(await tab.isHidden("[data-arke-summary]")).toBe(true);
+    expect(await tab.isHidden("[data-arke-basket-count]")).toBe(true);
+    expect(errors).toEqual([]);
+    await tab.close();
+    server.close();
+  });
+});

@@ -12,7 +12,7 @@ function filesUnder(dir: string, prefix = ""): string[] {
   });
 }
 
-const PUBLISHED = [
+const SHARED_PUBLISHED = [
   "app/admin.html",
   "app/migrations/0001_core.sql",
   "app/migrations/0002_catalog.sql",
@@ -26,6 +26,12 @@ const PUBLISHED = [
   "site/js/arke-parts.js",
 ];
 
+const PUBLISHED: Record<"ecommerce" | "booking" | "restaurant", string[]> = {
+  ecommerce: [...SHARED_PUBLISHED, "app/parts/basket.js", "site/js/arke-basket.js"].sort(),
+  booking: SHARED_PUBLISHED,
+  restaurant: SHARED_PUBLISHED,
+};
+
 describe("where the ready-made parts live", () => {
   for (const id of ["ecommerce", "booking", "restaurant"] as const)
     it(`installs the same files at the same paths on a ${id} site`, () => {
@@ -34,12 +40,21 @@ describe("where the ready-made parts live", () => {
       const installed = filesUnder(root)
         .filter((f) => !f.startsWith(".factory/"))
         .sort();
-      expect(installed).toEqual(PUBLISHED);
+      expect(installed).toEqual(PUBLISHED[id]);
       expect(readFileSync(path.join(root, "app", "parts", "core.js"), "utf8")).toBe(readFileSync(path.join(SHARED_PARTS_DIR, "app", "core.js"), "utf8"));
       expect(readFileSync(path.join(root, "site", "js", "arke-parts.js"), "utf8")).toBe(
         readFileSync(path.join(SHARED_PARTS_DIR, "site", "arke-parts.js"), "utf8"),
       );
     });
+
+  it("installs a part from a kind folder only on that kind, from its own folder", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "arke-parts-basket-"));
+    installParts({ root, factoryDir: path.join(root, ".factory") } as never, PRODUCTS.ecommerce);
+    expect(readFileSync(path.join(root, "app", "parts", "basket.js"), "utf8")).toBe(readFileSync(path.join(PARTS_DIR, "ecommerce", "app", "basket.js"), "utf8"));
+    expect(readFileSync(path.join(root, "site", "js", "arke-basket.js"), "utf8")).toBe(readFileSync(path.join(PARTS_DIR, "ecommerce", "site", "arke-basket.js"), "utf8"));
+    expect(readFileSync(path.join(root, "app", "worker.js"), "utf8")).toContain("parts: [catalog, basket, notifications]");
+    expect(PRODUCTS.restaurant.parts).toContain("cart");
+  });
 
   it("keeps each part in shared/ or in the folder of one kind of site", () => {
     const folders = readdirSync(PARTS_DIR).filter((n) => statSync(path.join(PARTS_DIR, n)).isDirectory());

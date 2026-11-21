@@ -11,7 +11,7 @@ import {
   installParts,
   NOTIFY_WEBHOOK_SECRET,
   newSessionSecret,
-  READY_PARTS,
+  readyFor,
   SESSION_SECRET,
 } from "../parts/install.js";
 import { PRODUCTS } from "../products/registry.js";
@@ -43,8 +43,8 @@ export function appPartsView(paths: ClientPaths, slug: string) {
   return {
     app: true as const,
     product: module.id,
-    parts: module.parts.filter((p) => READY_PARTS[p]),
-    pendingParts: module.parts.filter((p) => !READY_PARTS[p] && p !== "site-kit" && p !== "motion"),
+    parts: module.parts.filter((p) => readyFor(module, p)),
+    pendingParts: module.parts.filter((p) => !readyFor(module, p) && p !== "site-kit" && p !== "motion"),
     adminPassword: set.has(ADMIN_PASSWORD_SECRET),
     notifyWebhook: set.has(NOTIFY_WEBHOOK_SECRET),
     missingSecrets: missing,
