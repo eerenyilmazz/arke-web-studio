@@ -1,5 +1,6 @@
 import { priceBasket, shownLine } from "./basket.js";
 import { HttpError, clientKey, cutoffIso, int, json, limit, nowIso, randomKey, readJson, text } from "./core.js";
+import { acceptedDocuments, orderContext } from "./legal.js";
 import { HOLD_MINUTES, STATUSES, giveBack, moveOrder, releaseExpired, takeStock } from "./order-flow.js";
 
 const CHECKOUT_LIMIT = 10;
@@ -49,9 +50,10 @@ async function checkout(request, env) {
   await releaseExpired(env);
   const basket = await priceBasket(env, { lines: body.lines });
   if (!basket.ready || basket.changed) return conflict(basket);
+  const at = nowIso();
+  const documents = acceptedDocuments(env, text(body, "accept", { max: 80 }), orderContext(basket, buyer, at));
   if (!(await takeStock(env, basket.lines))) return conflict(await priceBasket(env, { lines: body.lines }));
   const ref = randomKey(18);
-  const at = nowIso();
   const holdUntil = new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
   const orderId = "(SELECT id FROM orders WHERE ref = ?)";
   try {
@@ -65,6 +67,16 @@ async function checkout(request, env) {
         ).bind(ref, l.item, l.variant ?? null, l.name, l.variantLabel, l.sku, l.unitPrice, l.qty, l.tracked ? l.qty : 0, l.lineTotal),
       ),
       env.DB.prepare(`INSERT INTO order_events (order_id, status, source, note, at) VALUES (${orderId}, 'pending', 'checkout', '', ?)`).bind(ref, at),
+      ...documents.map((d) =>
+        env.DB.prepare(`INSERT INTO order_documents (order_id, doc, title, version, html, accepted_at) VALUES (${orderId}, ?, ?, ?, ?, ?)`).bind(
+          ref,
+          d.id,
+          d.title,
+          d.version,
+          d.html,
+          at,
+        ),
+      ),
     ]);
   } catch (error) {
     await giveBack(env, basket.lines);
@@ -148,6 +160,7 @@ async function detail(_request, env, _ctx, m) {
     .first();
   if (!order) throw new HttpError(404, "Sipariş bulunamadı.");
   const events = await env.DB.prepare("SELECT status, source, note, at FROM order_events WHERE order_id = ? ORDER BY id").bind(id).all();
+  const documents = await env.DB.prepare("SELECT doc, title, version, accepted_at FROM order_documents WHERE order_id = ? ORDER BY id").bind(id).all();
   return json(200, {
     ...listed(order),
     ref: order.ref,
@@ -168,6 +181,7 @@ async function detail(_request, env, _ctx, m) {
       lineTotal: l.line_minor,
     })),
     events: events.results,
+    documents: documents.results.map((d) => ({ id: d.doc, title: d.title, version: d.version, acceptedAt: d.accepted_at })),
     next: ADMIN_MOVES[order.status] ?? [],
   });
 }
@@ -219,7 +233,8 @@ const personal = {
   },
   async erase(env, ids) {
     let n = 0;
-    for (const id of ids)
+    for (const id of ids) {
+      await env.DB.prepare("DELETE FROM order_documents WHERE order_id = ? AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND email != '')").bind(id, id).run();
       n += Number(
         (
           await env.DB.prepare("UPDATE orders SET name = '', email = '', phone = '', address = '{}', note = '', updated_at = ? WHERE id = ? AND email != ''")
@@ -227,6 +242,7 @@ const personal = {
             .run()
         ).meta?.changes ?? 0,
       );
+    }
     return n;
   },
   async purge(env, settings, now) {
@@ -235,6 +251,7 @@ const personal = {
     const results = await env.DB.batch([
       env.DB.prepare(`DELETE FROM order_lines WHERE order_id IN (${done})`).bind(old),
       env.DB.prepare(`DELETE FROM order_events WHERE order_id IN (${done})`).bind(old),
+      env.DB.prepare(`DELETE FROM order_documents WHERE order_id IN (${done})`).bind(old),
       env.DB.prepare("DELETE FROM orders WHERE created_at < ? AND status != 'pending'").bind(old),
     ]);
     return Number(results.at(-1)?.meta?.changes ?? 0);

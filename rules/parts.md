@@ -141,9 +141,16 @@ plain-text quantities) and this form below it:
   <label>Posta kodu <input name="postcode" autocomplete="postal-code" maxlength="20"></label>
   <label>Sipariş notu <textarea name="note" maxlength="1000"></textarea></label>
   <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="visually-hidden">
+  <label class="accept"><input type="checkbox" name="accept" data-arke-legal-accept>
+    <a href="/cayma-ve-iade/" data-arke-legal-link="on-bilgilendirme">Ön Bilgilendirme Formu</a>'nu ve
+    <a href="/cayma-ve-iade/" data-arke-legal-link="mesafeli-satis">Mesafeli Satış Sözleşmesi</a>'ni okudum, onaylıyorum.</label>
   <p data-arke-form-status role="status"></p>
   <button type="submit">Siparişi onayla ve öde</button>
 </form>
+<dialog data-arke-legal-view aria-label="Satış koşulları">
+  <div data-arke-legal-body></div>
+  <button type="button" data-arke-legal-close>Kapat</button>
+</dialog>
 ```
 
 - Only these field names are sent: `name`, `email`, `phone`, `line1`, `line2`, `city`, `region`, `postcode`,
@@ -153,6 +160,7 @@ plain-text quantities) and this form below it:
 - On submit the server checks the basket again. If anything changed, nothing is ordered, the status line says so and
   the basket above shows its notices. Otherwise the order is created, the items are held for the visitor for 30
   minutes, the basket is emptied and the visitor goes to `data-arke-next` with `?order=…` added.
+- The terms the buyer accepts ("Legal texts" below) sit right above the button. The box is never pre-ticked.
 - The form disables its button and gets `aria-busy="true"` while sending; style that state.
 - Status texts come in Turkish or English; for another language, set `data-msg-changed`, `data-msg-invalid`,
   `data-msg-empty`, `data-msg-busy`, `data-msg-order-error` and `data-msg-created` (`{n}` is the order number) on
@@ -160,6 +168,36 @@ plain-text quantities) and this form below it:
 - After the order is created the visitor goes straight to the payment provider's own page, and comes back to
   `data-arke-next` (the order page below). While no provider is connected they go to the order page directly. An
   order that is not paid within the 30 minutes cancels itself and its items go back on sale.
+
+### Legal texts
+
+The factory writes the legal texts of an online shop (`docs/ecommerce.md`, "Legal"). You never write them, never
+copy them into a page, and never change their wording. You place them and style them.
+
+- `GET /api/legal` (or `get_client_status` → `sale`) says which texts the market has. Today: Türkiye
+  (`on-bilgilendirme`, `mesafeli-satis`, `cayma-iade`), the United Kingdom and Ireland (`terms`, `returns`), the
+  United States (`returns`). Germany and other markets have none yet: say so to the operator; the shop cannot take
+  orders there yet.
+- **Accepting at checkout:** for Türkiye, the UK and Ireland, put the checkbox and the links in the checkout form as
+  above, with the texts' own names (UK and Ireland: "I have read and accept the terms of sale", linking
+  `data-arke-legal-link="terms"`). A link opens the text, filled with the basket and the details typed so far, in the
+  `data-arke-legal-view` dialog; without JavaScript it goes to its `href`, so point the `href` at the returns page.
+  The US has nothing to accept: leave the box out.
+- **The returns page** (`cayma-ve-iade/` in Turkish, `returns/` in English) holds only the factory text in your
+  layout. Link it from the footer next to the privacy notice, and from the checkout:
+
+```html
+<main data-arke-legal="cayma-iade">
+  <p>Cayma hakkı ve iade koşulları yükleniyor…</p>
+</main>
+```
+
+- Use the id of the market (`cayma-iade` or `returns`). The part fills the element and sets `data-state="ready"`,
+  or `data-state="error"`. Style `.arke-legal` (`h1`, `h2`, `p`, `ul`) with the site's text styles.
+- Status texts for another language: `data-msg-accept`, `data-msg-terms-changed` and `data-msg-terms-error` on the
+  form.
+- Missing facts (`sale.missing`): the texts are not shown and orders are refused until the operator gives them. Ask
+  for them in your summary, and give the operator the business's own duties (`sale.duties`) as a list.
 
 ### Order result
 

@@ -44,6 +44,10 @@ const EN_EXACT = {
   "Bu sipariş için alınmış bir ödeme yok.": "No payment was taken for this order.",
   "Ödeme sağlayıcısı bağlı değil.": "The payment provider is not connected.",
   "Kargo takip bağlantısı geçersiz.": "Invalid tracking link.",
+  "Bu ülke için satış koşulları henüz hazır değil.": "The terms of sale for this country are not ready yet.",
+  "Satış koşulları için işletme bilgileri eksik.": "The business details needed for the terms of sale are missing.",
+  "Satış koşullarını onaylamanız gerekiyor.": "Please accept the terms of sale.",
+  "Satış koşulları güncellendi. Lütfen yeniden okuyup onaylayın.": "The terms of sale have changed. Please read and accept them again.",
   "İade ödeme sağlayıcısında yapılamadı. Biraz sonra tekrar deneyin.": "The payment provider could not make the refund. Try again in a moment.",
 };
 const EN_PATTERNS = [

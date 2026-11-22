@@ -28,6 +28,7 @@ const WORDS = {
     view: "Siparişinizi görüntüleyin",
     admin: "Yönetim ekranında açın",
     reply: "Sorunuz olursa bu e-postayı yanıtlamanız yeterli.",
+    documents: "Onayladığınız metinler",
   },
   en: {
     hello: (name) => (name ? `Hello ${name},` : "Hello,"),
@@ -58,6 +59,7 @@ const WORDS = {
     view: "View your order",
     admin: "Open in the admin screen",
     reply: "If you have a question, just reply to this email.",
+    documents: "The terms you accepted",
   },
 };
 
@@ -109,6 +111,7 @@ export function renderNotice({ kind, recipient, order, lines, links, shopName, e
   const link = forShop ? links.admin && { href: links.admin, label: w.admin } : links.order && { href: links.order, label: w.view };
   const track = kind === "shipped" && links.tracking ? { href: links.tracking, label: w.track } : null;
   const sign = shopName || "";
+  const documents = kind === "confirmed" && !forShop ? (links.documents ?? []) : [];
 
   const textParts = [
     forShop ? "" : w.hello(order.name),
@@ -120,6 +123,7 @@ export function renderNotice({ kind, recipient, order, lines, links, shopName, e
     ...(note ? [`${w.note}: ${note}`] : []),
     ...(track ? [`${track.label}: ${track.href}`] : []),
     ...(link ? [`${link.label}: ${link.href}`] : []),
+    ...(documents.length ? [[`${w.documents}:`, ...documents.map((d) => `${d.label}: ${d.href}`)].join("\n")] : []),
     forShop ? "" : w.reply,
     sign,
   ].filter(Boolean);
@@ -144,6 +148,7 @@ export function renderNotice({ kind, recipient, order, lines, links, shopName, e
     note ? block([`<strong>${escape(w.note)}:</strong> ${escape(note)}`]) : "",
     track ? block([anchor(track)]) : "",
     link ? block([anchor(link)]) : "",
+    documents.length ? block([`<strong>${escape(w.documents)}</strong><br>${documents.map(anchor).join("<br>")}`]) : "",
     forShop ? "" : block([escape(w.reply)]),
     sign ? block([escape(sign)]) : "",
     "</div></body></html>",

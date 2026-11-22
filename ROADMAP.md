@@ -63,7 +63,7 @@ parts it places (`rules/parts.md`), and the engine's architecture and business r
 | 2.5 | Order model and statuses (received, paid, shipped, delivered, refunded); orders in the admin screen | kind · ✅ 2.4.19 |
 | 2.6 | Payment package: payment session, webhook signature verification, never processing the same notification twice, refunds | kind · ✅ 2.4.20 (provider-neutral; adapters per client) |
 | 2.7 | Order notifications: email to the buyer, notification to the business | kind · ✅ 2.4.21 (service-neutral; adapters per client) |
-| 2.8 | Legal pages: distance sales contract, pre-information form, withdrawal and returns in TR; Consumer Contracts in the UK; KVKK and GDPR texts according to order data | kind + `rules/privacy.md` |
+| 2.8 | Legal pages: distance sales contract, pre-information form, withdrawal and returns in TR; Consumer Contracts in the UK; KVKK and GDPR texts according to order data | kind + `rules/privacy.md` · ✅ 2.4.22 (TR, UK, IE, US; lawyer review before sale) |
 | 2.9 | Payment test approval: before going live, a test-mode payment is made and a human approves | core (approvals) |
 | 2.10 | The client's payment keys in the panel: stored encrypted, invisible to the agent, sent to the Worker as a secret on publishing | core |
 | 2.11 | Open the kind; end-to-end tests (cart → payment → order → admin screen), CHANGELOG and README | kind |

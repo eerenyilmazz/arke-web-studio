@@ -73,6 +73,42 @@ function privacyBox(p) {
   );
 }
 
+const FACT_NAMES = {
+  market: "Bu ülke için satış metinleri henüz yok (şimdilik Türkiye, Birleşik Krallık, İrlanda ve ABD)",
+  companyName: "Şirket unvanı",
+  address: "Şirket adresi",
+  email: "E-posta",
+  phone: "Telefon",
+  registration: "MERSİS veya vergi numarası",
+  returnAddress: "İade adresi",
+  returnShipping: "İade kargo ücretini kim öder",
+  deliveryDays: "Teslim süresi (gün)",
+};
+
+function saleBox(sale) {
+  return h(
+    "div",
+    { class: "privacy-box", id: "sale-terms" },
+    h("strong", { text: "Satış metinleri ve işletmenin görevleri" }),
+    sale.missing.length
+      ? h(
+          "div",
+          {},
+          h("p", { class: "small err", text: "Satış metinleri için eksik bilgiler (bunlar tamamlanmadan sitede sipariş alınmaz):" }),
+          h("ul", { class: "small" }, ...sale.missing.map((m) => h("li", { text: FACT_NAMES[m.fact] ?? m.fact }))),
+        )
+      : h("p", { class: "small ok-text", text: "Satış metinleri için gereken bilgiler tamam." }),
+    sale.duties.length
+      ? h(
+          "div",
+          {},
+          h("p", { class: "small", text: "Sitenin yapamayacağı, işletmenin kendisinin yapması gerekenler:" }),
+          h("ul", { class: "small" }, ...sale.duties.map((d) => h("li", { text: d }))),
+        )
+      : document.createDocumentFragment(),
+  );
+}
+
 export async function appPartsCard(slug) {
   const v = await guarded(() => api("GET", `/api/clients/${slug}/app`));
   if (!v?.app) return null;
@@ -127,6 +163,7 @@ export async function appPartsCard(slug) {
           })
         : document.createDocumentFragment(),
       st.privacy ? privacyBox(st.privacy) : document.createDocumentFragment(),
+      st.sale ? saleBox(st.sale) : document.createDocumentFragment(),
       st.missingSecrets.length
         ? h("p", {
             class: "small err",

@@ -16,6 +16,7 @@ import {
   type Target,
 } from "../deploy/app.js";
 import { PRODUCTS } from "../products/registry.js";
+import { sellerFacts } from "../lib/client/seller.js";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -82,7 +83,7 @@ export async function deploy(
   if (!existsSync(wranglerJs)) throw new FactoryError("wrangler is not installed.", "Run npm install in the factory folder.");
   const runner = args.runner ?? run;
   if (app) {
-    const plan = appPlanFor(PRODUCTS[product.product], product, config.business.country);
+    const plan = appPlanFor(PRODUCTS[product.product], product, config.business.country, sellerFacts(config as unknown as Record<string, unknown>));
     let resources = readResources(paths)[args.target] ?? {};
     if (!args.dryRun && creds) {
       const ctx: AppDeployContext = {

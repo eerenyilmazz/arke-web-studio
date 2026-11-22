@@ -56,14 +56,19 @@ async function finish(env, id, status, fields = {}) {
     .run();
 }
 
-function linksFor(order, returnUrl) {
+function linksFor(order, returnUrl, documents) {
   let origin = "";
   try {
     origin = returnUrl ? new URL(returnUrl).origin : "";
   } catch {
     origin = "";
   }
-  return { order: returnUrl || "", admin: origin ? `${origin}/admin` : "", tracking: order.tracking_url || "" };
+  return {
+    order: returnUrl || "",
+    admin: origin ? `${origin}/admin` : "",
+    tracking: order.tracking_url || "",
+    documents: origin ? documents.map((d) => ({ label: d.title, href: `${origin}/api/orders/${order.ref}/documents/${d.doc}` })) : [],
+  };
 }
 
 function safeParse(s) {
@@ -71,6 +76,14 @@ function safeParse(s) {
     return JSON.parse(s);
   } catch {
     return {};
+  }
+}
+
+async function documentsOf(env, orderId) {
+  try {
+    return (await env.DB.prepare("SELECT doc, title FROM order_documents WHERE order_id = ? ORDER BY id").bind(orderId).all()).results;
+  } catch {
+    return [];
   }
 }
 
@@ -95,7 +108,7 @@ async function deliver(env, active, notice) {
     recipient: notice.recipient,
     order: { ...order, address: safeParse(order.address) },
     lines,
-    links: linksFor(order, payment?.return_url),
+    links: linksFor(order, payment?.return_url, await documentsOf(env, order.id)),
     shopName: active.from.name,
     env,
   });

@@ -45,9 +45,15 @@ const CHECKOUT = page(`<section data-arke-basket>
   <label>Şehir <input name="city" autocomplete="address-level2" required></label>
   <label>Not <textarea name="note"></textarea></label>
   <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+  <label><input type="checkbox" name="accept" data-arke-legal-accept>
+    <a href="/iade/" data-arke-legal-link="on-bilgilendirme">Ön Bilgilendirme Formu</a>'nu ve
+    <a href="/iade/" data-arke-legal-link="mesafeli-satis">Mesafeli Satış Sözleşmesi</a>'ni okudum, onaylıyorum.</label>
   <p data-arke-form-status role="status"></p>
   <button type="submit">Siparişi oluştur</button>
-</form>`);
+</form>
+<dialog data-arke-legal-view><div data-arke-legal-body></div><button type="button" data-arke-legal-close>Kapat</button></dialog>`);
+
+const RETURNS = page(`<main data-arke-legal="cayma-iade"><p>Yükleniyor…</p></main>`);
 
 const ORDER = page(`<section data-arke-order>
   <div data-arke-order-state="pending" hidden><p>Ödemeniz bekleniyor.</p><button type="button" data-arke-pay>Ödemeyi tamamla</button></div>
@@ -66,6 +72,7 @@ async function serve() {
     "/sepet/": [BASKET, "text/html"],
     "/odeme/": [CHECKOUT, "text/html"],
     "/siparis/": [ORDER, "text/html"],
+    "/iade/": [RETURNS, "text/html"],
     "/js/arke-parts.js": [readFileSync(path.join(shop.root, "site", "js", "arke-parts.js"), "utf8"), "text/javascript"],
     "/js/arke-basket.js": [readFileSync(path.join(shop.root, "site", "js", "arke-basket.js"), "utf8"), "text/javascript"],
   };
@@ -200,6 +207,16 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     await tab.fill('[name="phone"]', "+90 532 000 00 00");
     await tab.fill('[name="line1"]', "Örnek Sok. 1");
     await tab.fill('[name="city"]', "İzmir");
+    await tab.click('button[type="submit"]');
+    await expect.poll(() => tab.textContent("[data-arke-form-status]")).toBe("Devam etmek için satış koşullarını onaylayın.");
+    await tab.click('[data-arke-legal-link="mesafeli-satis"]');
+    await tab.waitForSelector("dialog[data-arke-legal-view][open]");
+    expect(await tab.textContent("[data-arke-legal-body] h1")).toBe("Mesafeli Satış Sözleşmesi");
+    expect(await tab.textContent("[data-arke-legal-body]")).toContain("Ad soyad: Deniz Kaya");
+    expect(await tab.textContent("[data-arke-legal-body]")).toContain("Kupa × 2: ₺500,00");
+    await tab.click("[data-arke-legal-close]");
+    expect(await tab.isVisible("dialog[data-arke-legal-view]")).toBe(false);
+    await tab.check("[data-arke-legal-accept]");
     await fillBasket(1);
     await tab.click('button[type="submit"]');
     await expect.poll(() => tab.textContent("[data-arke-form-status]")).toBe("Sepetiniz değişti; lütfen kontrol edip tekrar deneyin.");
@@ -211,6 +228,7 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     expect(await tab.isHidden("[data-arke-basket-count]")).toBe(true);
     const order = db.prepare("SELECT id, status, total_minor, email FROM orders").get();
     expect(order).toEqual({ id: 1, status: "pending", total_minor: 50000, email: "deniz@example.com" });
+    expect(db.prepare("SELECT doc FROM order_documents ORDER BY id").all()).toEqual([{ doc: "on-bilgilendirme" }, { doc: "mesafeli-satis" }]);
 
     await tab.goto(`${base}/admin`);
     await tab.fill("#password", "dogru-parola-2026");
@@ -227,7 +245,7 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     await tab.click("#order button.danger");
     await expect.poll(() => tab.textContent("#order .badge")).toBe("İptal edildi");
     expect(await tab.textContent("#msg")).toBe("Sipariş durumu güncellendi.");
-    expect(await tab.textContent("#order ul")).toContain("İptal edildi (yönetim)");
+    expect(await tab.textContent("#order-history ul")).toContain("İptal edildi (yönetim)");
     expect((db.prepare("SELECT stock FROM catalog_items WHERE id = ?").get(mug.id) as { stock: number }).stock).toBe(3);
     await tab.setViewportSize({ width: 375, height: 800 });
     expect(await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
@@ -256,6 +274,7 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
     await tab.fill('[name="phone"]', "+90 532 000 00 00");
     await tab.fill('[name="line1"]', "Örnek Sok. 1");
     await tab.fill('[name="city"]', "İzmir");
+    await tab.check("[data-arke-legal-accept]");
     await Promise.all([tab.waitForURL(/\/siparis\/\?order=[A-Za-z0-9_-]{24}$/), tab.click('button[type="submit"]')]);
     const ref = new URL(tab.url()).searchParams.get("order")!;
     await tab.waitForSelector('[data-arke-order-state="pending"]:not([hidden])');
@@ -297,6 +316,10 @@ describe("basket part on the pages", { timeout: 60_000 }, () => {
 
     await tab.goto(`${base}/siparis/?order=${ref}`);
     await tab.waitForSelector('[data-arke-order-state="refunded"]:not([hidden])');
+    await tab.goto(`${base}/iade/`);
+    await tab.waitForSelector('[data-arke-legal][data-state="ready"]');
+    expect(await tab.textContent("[data-arke-legal] h1")).toBe("Cayma Hakkı ve İade");
+    expect(await tab.textContent("[data-arke-legal]")).toContain("14 gün içinde sözleşmeden cayabilir");
     expect(errors).toEqual([]);
     await tab.close();
     server.close();
