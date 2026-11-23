@@ -1,5 +1,22 @@
 export const EN = {
   exact: {
+    "Test anahtarları": "Test keys",
+    "Canlı anahtarlar": "Live keys",
+    "Önizleme sitesi bunlarla çalışır; test ödemesi bunlarla yapılır, gerçek para çekilmez.":
+      "The preview site runs with these; the test payment is made with them and no real money is taken.",
+    "Yalnızca canlı siteye gönderilir. Gerçek ödemeler bunlarla alınır.": "Sent only to the live site. Real payments are taken with these.",
+    "Anahtarları Değiştir": "Change the keys",
+    "Anahtarları Kaydet": "Save the keys",
+    "Test anahtarları kaydedildi.": "Test keys saved.",
+    "Canlı anahtarlar kaydedildi.": "Live keys saved.",
+    kayıtlı: "saved",
+    "Bu fabrikada henüz hazır bir ödeme firması bağlantısı yok. Müşterinin ödeme firması belli olunca bağlantısı eklenir; o zamana kadar önizlemede fabrikanın test ödeme sayfası çalışır, canlı site ödeme alamaz.":
+      "This factory has no ready payment provider connection yet. It is added once the client's provider is known; until then the preview uses the factory's test payment page and the live site cannot take payments.",
+    Seçiniz: "Choose",
+    "Ödeme firması": "Payment provider",
+    "Ödeme firması kaydedildi.": "Payment provider saved.",
+    "Anahtarlar şifreli saklanır; bir daha gösterilmez ve agent göremez. Yalnızca yayın sırasında siteye gizli olarak gönderilir. Firma değişirse kayıtlı anahtarlar silinir.":
+      "Keys are stored encrypted; they are never shown again and the agent cannot see them. They are sent to the site as secrets only when publishing. Changing the provider deletes the saved keys.",
     "Ödeme testi": "Payment test",
     "2. Ödeme testi": "2. Payment test",
     "3. Yayın onayı": "3. Publish approval",

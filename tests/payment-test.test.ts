@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { appPlanFor, appWranglerConfig, writeProductRecord } from "../src/deploy/app.js";
 import { addApproval, approvalState } from "../src/lib/client/approvals.js";
 import { type PaymentTestRow, parseD1Rows, paymentChecks, paymentSetup, paymentSetupFor, paymentTestSql } from "../src/lib/client/payment-test.js";
-import { saveClientSecret, saveCloudflare } from "../src/lib/core/accounts.js";
+import { saveCloudflare } from "../src/lib/core/accounts.js";
+import { choosePaymentProvider, type PaymentConfig, savePaymentKeys } from "../src/lib/client/payment-keys.js";
 import type { RunOptions } from "../src/lib/core/exec.js";
 import { contentHash } from "../src/lib/core/files.js";
 import { clientPaths } from "../src/lib/core/paths.js";
@@ -106,39 +107,53 @@ describe("payment test approval", () => {
     expect(approvalState(root, file, "d1", "s1").valid.payment).toBeNull();
   });
 
-  it("changes the setup when the payment keys change", () => {
-    const before = paymentSetup(SLUG);
-    saveClientSecret(SLUG, "PAYMENT_KEYS", '{"apiKey":"a"}');
-    const after = paymentSetup(SLUG);
-    expect(after).not.toBe(before);
-    expect(paymentSetup(SLUG, "other")).not.toBe(after);
-    saveClientSecret(SLUG, "PAYMENT_KEYS", '{"apiKey":"b"}');
-    expect(paymentSetup(SLUG)).not.toBe(after);
+  it("changes the setup with the provider and the test keys, not with the live keys", () => {
+    const providers = [{ id: "acme", name: "Acme Pay", fields: [{ key: "apiKey", label: "API anahtarı" }] }];
+    const factoryOnly = paymentSetup(SLUG);
+    choosePaymentProvider(SLUG, "acme", providers);
+    expect(paymentSetup(SLUG)).toBe(factoryOnly);
+    savePaymentKeys(SLUG, "test", { apiKey: "test_a" }, providers);
+    const tested = paymentSetup(SLUG);
+    expect(tested).not.toBe(factoryOnly);
+    savePaymentKeys(SLUG, "live", { apiKey: "live_a" }, providers);
+    expect(paymentSetup(SLUG)).toBe(tested);
+    savePaymentKeys(SLUG, "test", { apiKey: "test_b" }, providers);
+    expect(paymentSetup(SLUG)).not.toBe(tested);
   });
 
-  it("blocks a live shop without a payment test, and one tested only on the factory's test page", () => {
+  it("blocks a live shop without its provider, live keys and a payment test made with that provider", () => {
     const build = { hash: "h1", passed: true, distHash: "d1", at: "2026-11-23T00:00:00Z" } as never;
     const all = { content: {}, visual: {}, production: {} };
+    const config = (provider: string | null, live: string | null): PaymentConfig => ({ provider, keys: { test: provider ? "{}" : null, live } });
+    const tested = (provider: string) => ({ ...all, payment: { payment: { order: "x", provider, setup: "s" } } });
     expect(deployBlockers("production", build, "h1", all, () => "d1")).toEqual([]);
-    expect(deployBlockers("preview", build, "h1", all, () => "d1", { payments: true })).toEqual([]);
-    expect(deployBlockers("production", build, "h1", { ...all, payment: null }, () => "d1", { payments: true })).toEqual([
+    expect(deployBlockers("preview", build, "h1", all, () => "d1", { payments: config(null, null) })).toEqual([]);
+    expect(deployBlockers("production", build, "h1", { ...all, payment: null }, () => "d1", { payments: config(null, null) })).toEqual([
+      expect.stringMatching(/No payment provider is chosen/),
       expect.stringMatching(/Missing payment test approval/),
     ]);
-    const tested = (provider: string) => ({ ...all, payment: { payment: { order: "x", provider, setup: "s" } } });
-    expect(deployBlockers("production", build, "h1", tested("test"), () => "d1", { payments: true })).toEqual([
-      expect.stringMatching(/factory's test payment page/),
+    expect(deployBlockers("production", build, "h1", tested("test"), () => "d1", { payments: config(null, null) })).toEqual([
+      expect.stringMatching(/No payment provider is chosen/),
     ]);
-    expect(deployBlockers("production", build, "h1", tested("iyzico"), () => "d1", { payments: true })).toEqual([]);
+    expect(deployBlockers("production", build, "h1", tested("acme"), () => "d1", { payments: config("acme", null) })).toEqual([
+      expect.stringMatching(/live payment keys are missing/),
+    ]);
+    expect(deployBlockers("production", build, "h1", tested("test"), () => "d1", { payments: config("acme", "{}") })).toEqual([
+      expect.stringMatching(/made with "test", not with the shop's provider "acme"/),
+    ]);
+    expect(deployBlockers("production", build, "h1", tested("acme"), () => "d1", { payments: config("acme", "{}") })).toEqual([]);
   });
 
-  it("turns on the test payment page only on a shop's preview", () => {
+  it("puts the payment settings of each target into the shop's Worker config", () => {
     const plan = appPlanFor(PRODUCTS.ecommerce, { product: "ecommerce" }, "TR");
     expect(plan.payments).toBe(true);
-    const config = (testPayments: boolean) =>
-      appWranglerConfig({ workerName: "w", compatibilityDate: "2026-01-01", plan, resources: {}, testPayments }).vars as Record<string, string>;
-    expect(config(true)).toMatchObject({ ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on" });
-    expect(config(false).ARKE_PAYMENT_TEST).toBeUndefined();
-    expect(appPlanFor(PRODUCTS.booking, { product: "booking" }, "TR").payments).toBeUndefined();
+    const vars = (paymentVars: Record<string, string>, p = plan) =>
+      appWranglerConfig({ workerName: "w", compatibilityDate: "2026-01-01", plan: p, resources: {}, paymentVars }).vars as Record<string, string>;
+    expect(vars({ ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on" })).toMatchObject({ ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on" });
+    expect(vars({}).ARKE_PAYMENT_PROVIDER).toBeUndefined();
+    const booking = appPlanFor(PRODUCTS.booking, { product: "booking" }, "TR");
+    expect(booking.payments).toBeUndefined();
+    expect(vars({ ARKE_PAYMENT_PROVIDER: "test" }, booking).ARKE_PAYMENT_PROVIDER).toBeUndefined();
   });
 });
 

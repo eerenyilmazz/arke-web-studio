@@ -39,6 +39,7 @@ export interface ApiDeps {
   readonly factoryRoot?: string;
   readonly gitRunner?: import("../updater.js").Runner;
   readonly paymentRunner?: import("../../deploy/app.js").Runner;
+  readonly paymentProviders?: readonly import("../../lib/client/payment-keys.js").PaymentProviderInfo[];
 }
 
 export type Handler = (deps: ApiDeps, req: IncomingMessage, res: ServerResponse, params: string[]) => Promise<void> | void;

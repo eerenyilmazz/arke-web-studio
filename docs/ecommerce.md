@@ -27,8 +27,19 @@ per site: every client runs the same tested engine.
 - **Idempotency:** every provider event is recorded by its id; a repeated or late event changes nothing. Creating a
   payment session uses an idempotency key per order, so a double click or a retry never charges twice.
 - **Refunds** go through the provider's API from the admin screen and are recorded on the order.
-- **Keys** are the client's own (ROADMAP 2.10): stored encrypted by the panel, sent to the Worker as secrets at publish
-  time, never visible to the site agent or in the site's files.
+- **Keys** are the client's own (ROADMAP 2.10, `src/lib/client/payment-keys.ts`):
+  - In the panel (client → Uygulama → Ödeme) the operator chooses the provider and enters its test keys and its live
+    keys, one field at a time. They are stored encrypted with the client's other secrets, outside the client folder,
+    never shown again, and out of the agent's reach (the MCP process cannot open the store).
+  - The list of providers is `PAYMENT_PROVIDERS`: each entry names the adapter id in `payment-providers.js` and the
+    fields its keys need. It is empty until the first real adapter is added; a test keeps the two lists in step. The
+    factory's own `test` provider is never listed.
+  - At publish time the preview gets `ARKE_PAYMENT_PROVIDER` and the test keys as `PAYMENT_KEYS`; the live site gets
+    the same provider and the live keys. Without test keys, the preview keeps the factory's test payment page; without
+    live keys, the live site is refused.
+  - Changing the provider deletes the saved keys. The payment test approval (below) follows the provider and the test
+    keys: changing either means testing again. The live keys cannot be tested without real money, so changing them
+    alone keeps the approval.
 - **Provider choice** is per client and still open (ROADMAP 2.1): iyzico or PayTR for Türkiye, Stripe for the UK and
   EU, or another. The engine talks to providers through one interface, so each provider is an adapter, not a rewrite.
 - **Implementation (`parts/ecommerce/app/payments.js`, `payment-providers.js`, migration `0007_payments.sql`):**
@@ -69,8 +80,8 @@ per site: every client runs the same tested engine.
   - The operator approves with the panel's code. The approval keeps the order, the provider and a fingerprint of the
     payment setup (the provider and a hash of `PAYMENT_KEYS`, never the keys). It is lost when the site, its build,
     the provider or the keys change. It is given only in the panel, never from the terminal or by the agent.
-  - A shop cannot go live without it. A test made only on the factory's test page does not count for the live site:
-    that needs the client's own provider, tested the same way (ROADMAP 2.10).
+  - A shop cannot go live without it, without a chosen provider and its live keys, or with a test made with another
+    provider (the factory's test page included).
 
 ## Pricing and stock
 

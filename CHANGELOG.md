@@ -2,6 +2,22 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.24: Payment keys in the panel
+
+Plan 2, step 2.10. The e-commerce kind stays closed in the panel.
+
+- **Payment box in the panel (client → Uygulama → Ödeme):** choose the shop's payment provider, then enter its test
+  keys and its live keys. The keys are stored encrypted, never shown again and out of the agent's reach. Changing the
+  provider deletes the saved keys.
+- **Per target at publish time:** the preview gets the provider with the test keys, the live site the provider with
+  the live keys. Without test keys the preview keeps the factory's test payment page.
+- **Live gate:** a shop goes live only with a chosen provider, its live keys and a payment test approved with that
+  same provider. The approval follows the provider and the test keys.
+- **Providers list (`PAYMENT_PROVIDERS`)** is empty until the first real adapter is added; the panel says so, and the
+  preview's test payments keep working.
+- **Tests:** saving and checking keys, what each target receives, the gate, the panel's payment box and the payment
+  test approved through the panel with the shop's own provider.
+
 ## 2.4.23: Payment test approval
 
 Plan 2, step 2.9. The e-commerce kind stays closed in the panel.
