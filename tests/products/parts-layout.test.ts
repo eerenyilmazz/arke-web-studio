@@ -34,6 +34,7 @@ const PUBLISHED: Record<"ecommerce" | "booking" | "restaurant", string[]> = {
     "app/migrations/0008_order_tracking.sql",
     "app/migrations/0009_order_notices.sql",
     "app/migrations/0010_order_documents.sql",
+    "app/migrations/0011_payment_mode.sql",
     "app/parts/basket.js",
     "app/parts/legal-texts.js",
     "app/parts/legal.js",

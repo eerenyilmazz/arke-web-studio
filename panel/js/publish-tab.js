@@ -1,4 +1,4 @@
-import { approveDialog } from "./approval.js";
+import { approveDialog, paymentTestDialog } from "./approval.js";
 import { deployProduction, rollbackSite, unpublish } from "./client-actions.js";
 import { APPROVAL_NAMES, copyButton, h, isBusy, time } from "./core.js";
 import { runTask } from "./jobs.js";
@@ -9,8 +9,9 @@ export function tabPublish(body, d) {
   const dry = h("input", { type: "checkbox", id: "dry" });
   const busy = isBusy();
   const ld = d.lastDeploy;
-  const site = d.approvals.filter((a) => a.kind !== "production");
+  const site = d.approvals.filter((a) => a.kind === "content" || a.kind === "visual");
   const prod = d.approvals.find((a) => a.kind === "production");
+  const pay = d.approvals.find((a) => a.kind === "payment");
   const siteOk = site.every((a) => a.valid);
   body.append(
     h(
@@ -32,11 +33,29 @@ export function tabPublish(body, d) {
             ? h("span", { class: "badge ok", text: "onaylandı" })
             : h("button", { class: "btn btn-ok", type: "button", disabled: !d.distReady || isBusy(), onclick: () => approveDialog(d, "site") }, "Onayla"),
         ),
+        pay &&
+          h(
+            "li",
+            { class: pay.valid ? "ok" : "", id: "payment-test" },
+            h("div", {}, h("strong", { text: "2. Ödeme testi" }), h("span", { class: "muted small", text: " önizlemede test siparişi verip ödeyin" })),
+            pay.valid
+              ? h("span", { class: "badge ok", text: "onaylandı" })
+              : h(
+                  "button",
+                  { class: "btn btn-ok", type: "button", disabled: !siteOk || isBusy(), onclick: () => paymentTestDialog(d) },
+                  "Kontrol et ve onayla",
+                ),
+          ),
         prod &&
           h(
             "li",
             { class: prod.valid ? "ok" : "" },
-            h("div", {}, h("strong", { text: "2. Yayın onayı" }), h("span", { class: "muted small", text: " müşteri önizlemeyi beğenince" })),
+            h(
+              "div",
+              {},
+              h("strong", { text: pay ? "3. Yayın onayı" : "2. Yayın onayı" }),
+              h("span", { class: "muted small", text: " müşteri önizlemeyi beğenince" }),
+            ),
             prod.valid
               ? h("span", { class: "badge ok", text: "onaylandı" })
               : h(
@@ -53,15 +72,17 @@ export function tabPublish(body, d) {
         h(
           "ul",
           { class: "approvals" },
-          ...d.approvals.map((a) =>
-            h(
-              "li",
-              {},
-              h("strong", { text: APPROVAL_NAMES[a.kind] }),
-              h("span", { class: `badge ${a.valid ? "ok" : "skip"}`, text: a.valid ? `verildi · ${time(a.at)}` : "yok" }),
-              h("span", { class: "cmd" }, h("code", { text: a.command }), copyButton(a.command)),
+          ...d.approvals
+            .filter((a) => a.command)
+            .map((a) =>
+              h(
+                "li",
+                {},
+                h("strong", { text: APPROVAL_NAMES[a.kind] }),
+                h("span", { class: `badge ${a.valid ? "ok" : "skip"}`, text: a.valid ? `verildi · ${time(a.at)}` : "yok" }),
+                h("span", { class: "cmd" }, h("code", { text: a.command }), copyButton(a.command)),
+              ),
             ),
-          ),
         ),
       ),
       h("button", { class: "btn btn-sm", type: "button", onclick: render }, "Onayı verdim, yenile"),

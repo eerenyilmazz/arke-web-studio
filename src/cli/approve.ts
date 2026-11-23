@@ -13,6 +13,10 @@ async function main(): Promise<void> {
     console.error(`Usage: npm run approve -- <slug> <${[...APPROVAL_KINDS, SITE_APPROVAL].join("|")}> [note]   (site = content + visual)`);
     process.exit(2);
   }
+  if (kinds.includes("payment")) {
+    console.error("The payment test approval is given in the panel (Yayın → Ödeme testi), where the test payment on the preview is checked first.");
+    process.exit(2);
+  }
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     console.error("Approvals must be given by a person in an interactive terminal.");
     process.exit(3);

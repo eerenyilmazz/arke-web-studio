@@ -61,7 +61,7 @@ export function stepIndex(stage) {
 
 export const LANG_NAMES = { en: "İngilizce", tr: "Türkçe", de: "Almanca", fr: "Fransızca", es: "İspanyolca", it: "İtalyanca", pl: "Lehçe", ar: "Arapça" };
 
-export const APPROVAL_NAMES = { content: "İçerik", visual: "Görsel", production: "Yayın" };
+export const APPROVAL_NAMES = { content: "İçerik", visual: "Görsel", production: "Yayın", payment: "Ödeme testi" };
 
 export const POLL_MS = 1500;
 

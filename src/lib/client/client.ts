@@ -11,6 +11,7 @@ import { ContentSchema, type Content } from "../../schema/content.js";
 import { QUESTIONS, type Question } from "../../schema/questions.js";
 import { SiteConfigSchema, type SiteConfig } from "../../schema/site-config.js";
 import { approvalState, type ApprovalKind } from "./approvals.js";
+import { paymentSetupFor } from "./payment-test.js";
 import { FactoryError } from "../core/errors.js";
 import { readJson, readJsonIfExists } from "../core/files.js";
 import { clientPaths, type ClientPaths } from "../core/paths.js";
@@ -121,7 +122,7 @@ export function clientStatus(factory: FactoryConfig, slug: string): ClientStatus
   }
 
   const lastBuild = (readJsonIfExists(paths.buildRecord) as BuildRecord | undefined) ?? null;
-  const { hash, valid } = approvalState(paths.root, paths.approvals, lastBuild?.distHash ?? null);
+  const { hash, valid } = approvalState(paths.root, paths.approvals, lastBuild?.distHash ?? null, paymentSetupFor(paths, slug));
   const lastDeploy = (readJsonIfExists(paths.lastDeploy) as DeployRecord | undefined) ?? null;
 
   const missingPaths = cfg.missing.map((m) => m.path);
@@ -174,6 +175,7 @@ export function clientStatus(factory: FactoryConfig, slug: string): ClientStatus
       content: valid.content?.at ?? null,
       visual: valid.visual?.at ?? null,
       production: valid.production?.at ?? null,
+      payment: valid.payment?.at ?? null,
     },
     lastBuild,
     lastDeploy,

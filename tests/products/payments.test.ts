@@ -167,3 +167,67 @@ describe("payments part: refunds from the admin screen", () => {
     expect(placedAgain.status).toBe(409);
   });
 });
+
+describe("payments part: the test payment page on the preview", () => {
+  it("lets a person pay or decline a test order without a webhook secret, records the test mode, and is off otherwise", async () => {
+    const shop = await shopWithOrder();
+    Object.assign(shop.env, { ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on" });
+    const started = await shop.pay(shop.order.ref, { return: "/siparis/" });
+    expect(started.status).toBe(201);
+    const page = new URL(started.body.redirectUrl!);
+    expect(page.pathname).toMatch(/^\/api\/payments\/test\/checkout\/test_[A-Za-z0-9_-]{8,40}$/);
+    expect(shop.db.prepare("SELECT mode FROM payments WHERE order_id = ?").get(shop.order.number)).toEqual({ mode: "test" });
+
+    const shown = await shop.call(page.pathname);
+    expect(shown.status).toBe(200);
+    expect(shown.headers.get("Content-Security-Policy")).toMatch(/form-action 'self'/);
+    expect(shown.headers.get("X-Robots-Tag")).toBe("noindex");
+    const html = await shown.text();
+    expect(html).toContain("Test ödemesi");
+    expect(html).toContain(`#${shop.order.number}`);
+    expect(html).toContain('value="paid"');
+
+    const answer = (outcome: string, origin: string | null = "https://shop.example") =>
+      shop.call(page.pathname, {
+        method: "POST",
+        body: new URLSearchParams({ outcome }).toString(),
+        headers: { "Content-Type": "application/x-www-form-urlencoded", ...(origin ? { Origin: origin } : {}) },
+      });
+    expect((await answer("paid", null)).status).toBe(403);
+    expect((await answer("paid", "https://evil.example")).status).toBe(403);
+    expect((await answer("maybe")).status).toBe(400);
+    const done = await answer("paid");
+    expect(done.status).toBe(303);
+    expect(done.headers.get("Location")).toBe(`https://shop.example/siparis/?order=${shop.order.ref}`);
+    expect(shop.status()).toBe("paid");
+    expect(shop.payment(1)).toMatchObject({ status: "paid" });
+    expect(shop.db.prepare("SELECT outcome FROM payment_events").all()).toEqual([{ outcome: "paid" }]);
+    expect((await answer("failed")).status).toBe(303);
+    expect(shop.payment(1)).toMatchObject({ status: "paid" });
+    expect(await (await shop.call(page.pathname)).text()).toContain("zaten işlendi");
+    expect((await shop.event(paidEvent(shop.sessionOf(shop.order.ref), "evt_x"))).status).toBe(401);
+
+    expect((await shop.call("/api/payments/test/checkout/test_unknownsession")).status).toBe(404);
+    shop.testPayments();
+    expect((await shop.call(page.pathname)).status).toBe(404);
+    Object.assign(shop.env, { ARKE_PAYMENT_TEST: "off" });
+    delete (shop.env as Record<string, unknown>).PAYMENT_KEYS;
+    expect((await shop.call(page.pathname)).status).toBe(404);
+  });
+
+  it("declines a test payment from the page, so the order stays open for another try", async () => {
+    const shop = await shopWithOrder();
+    Object.assign(shop.env, { ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on" });
+    const page = new URL((await shop.pay(shop.order.ref)).body.redirectUrl!);
+    const r = await shop.call(page.pathname, {
+      method: "POST",
+      body: "outcome=failed",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: "https://shop.example" },
+    });
+    expect(r.status).toBe(303);
+    expect(r.headers.get("Location")).toBe(`https://shop.example/order/?order=${shop.order.ref}`);
+    expect(shop.payment(1)).toMatchObject({ status: "failed" });
+    expect(shop.status()).toBe("pending");
+    expect((await shop.pay(shop.order.ref)).status).toBe(201);
+  });
+});

@@ -1,5 +1,28 @@
 export const EN = {
   exact: {
+    "Ödeme testi": "Payment test",
+    "2. Ödeme testi": "2. Payment test",
+    "3. Yayın onayı": "3. Publish approval",
+    " önizlemede test siparişi verip ödeyin": " place and pay a test order on the preview",
+    "Kontrol et ve onayla": "Check and approve",
+    "Ödeme testini onayla": "Approve the payment test",
+    "Ödeme testi onaylandı.": "Payment test approved.",
+    "Önizlemedeki son test siparişi okunuyor…": "Reading the latest test order on the preview…",
+    "Önizleme sitesinde normal bir müşteri gibi sipariş verin ve test ödeme sayfasında ödemeyi onaylayın. Kartınızdan para çekilmez. Sonra buradan kontrol edip onaylayın.":
+      "Place an order on the preview site like a normal customer and confirm the payment on the test payment page. No money is taken from your card. Then check and approve it here.",
+    "Geçmeyen kontroller var. Düzeltip önizlemede yeni bir test siparişi verin.":
+      "Some checks did not pass. Fix them and place a new test order on the preview.",
+    "Ödeme testi okunamadı. Biraz sonra tekrar deneyin.": "The payment test could not be read. Try again shortly.",
+    "Ödeme sağlayıcısından onay bildirimi geldi": "The payment provider confirmed the payment",
+    "Ödeme test modunda yapıldı": "The payment was made in test mode",
+    "Sipariş ödendi durumuna geçti": "The order moved to paid",
+    "Ödenen tutar sipariş tutarıyla aynı": "The amount paid matches the order total",
+    "Kabul edilen satış metinleri siparişle saklandı": "The accepted terms were stored with the order",
+    "Onay e-postaları gönderildi": "The confirmation emails were sent",
+    "İade denendi": "A refund was tried",
+    geçmedi: "failed",
+    dikkat: "check",
+    "isteğe bağlı": "optional",
     "Yönetim ekranı İngilizce açılır; müşteri ekrandaki düğmeyle Türkçe ve İngilizce arasında geçebilir.":
       "The admin screen opens in English; the client can switch between Turkish and English with the button on the screen.",
     "Yönetim ekranı Türkçe açılır; müşteri ekrandaki düğmeyle Türkçe ve İngilizce arasında geçebilir.":

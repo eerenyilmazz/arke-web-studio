@@ -2,6 +2,25 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.23: Payment test approval
+
+Plan 2, step 2.9. The e-commerce kind stays closed in the panel.
+
+- **A fourth approval, the payment test (shops only):** a shop cannot go live until a test payment made on its
+  preview passed the checks and the operator approved it in the panel (Yayın → Ödeme testi) with the approval code.
+  The approval is lost when the site, its build, the payment provider or the payment keys change. It cannot be given
+  from the terminal or by the agent.
+- **Checks:** the factory reads the latest paid order on the preview (read only) and checks that the provider
+  confirmed it, that it was paid in test mode, that the order is paid, that the amount matches and that the accepted
+  terms were stored. Emails and a refund are shown as extra information.
+- **Test payment page:** a shop's preview now turns on the factory's test payments. The buyer goes to a test payment
+  page that clearly says no money is taken, and confirms or declines the payment there. The live site never has it.
+- **Payment mode:** each payment attempt records whether it was made in test or live mode (`0011_payment_mode.sql`).
+- **Deploy records** now keep the content hash of each target's last publish, so the check knows whether the preview
+  shows the current site.
+- **Tests:** the checks, the approval and its fingerprint, the deploy gate, the preview's settings, reading the
+  preview's orders through wrangler, and the test payment page.
+
 ## 2.4.22: Legal texts for shops
 
 Plan 2, step 2.8. The texts are templates written to current law and are marked for a lawyer's review before sale

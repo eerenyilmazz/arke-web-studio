@@ -76,7 +76,7 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
       { file: "order-notices.js", name: "orderNotices" },
     ],
     helpers: ["payment-providers.js", "mail-providers.js", "order-mail.js"],
-    migrations: ["0007_payments.sql", "0009_order_notices.sql"],
+    migrations: ["0007_payments.sql", "0009_order_notices.sql", "0011_payment_mode.sql"],
     site: [SITE_BASKET_JS],
     secrets: [],
     optionalSecrets: [PAYMENT_KEYS_SECRET, MAIL_KEYS_SECRET],

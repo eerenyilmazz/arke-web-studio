@@ -21,7 +21,8 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { FACTORY_ROOT, type FactoryConfig } from "../config.js";
-import { approvalState, type ApprovalKind } from "../lib/client/approvals.js";
+import { type Approval, approvalState, type ApprovalKind } from "../lib/client/approvals.js";
+import { FACTORY_TEST_PROVIDER, paymentSetupFor, takesPayments } from "../lib/client/payment-test.js";
 import { loadValidClient, type BuildRecord, type DeployRecord } from "../lib/client/client.js";
 import { FactoryError } from "../lib/core/errors.js";
 import { run } from "../lib/core/exec.js";
@@ -45,9 +46,9 @@ export async function deploy(
 ) {
   const { paths, config } = loadValidClient(factory, assertSlug(args.slug));
   const build = readJsonIfExists(paths.buildRecord) as BuildRecord | undefined;
-  const { hash, valid } = approvalState(paths.root, paths.approvals, build?.distHash ?? null);
+  const { hash, valid } = approvalState(paths.root, paths.approvals, build?.distHash ?? null, paymentSetupFor(paths, config.slug));
 
-  const blockers = deployBlockers(args.target, build, hash, valid, () => dirHash(paths.distDir));
+  const blockers = deployBlockers(args.target, build, hash, valid, () => dirHash(paths.distDir), { payments: takesPayments(paths) });
   if (blockers.length > 0) {
     throw new FactoryError(
       `Deploy blocked:\n- ${blockers.join("\n- ")}`,
@@ -102,10 +103,10 @@ export async function deploy(
       assertSecrets(plan, secrets);
       resources = await ensureResources(ctx);
       await migrate(ctx, resources, args.allowDestructive === true);
-      writeAppWranglerConfig(paths.wranglerConfig, workerName, routes, plan, resources, assetsDir);
+      writeAppWranglerConfig(paths.wranglerConfig, workerName, routes, plan, resources, assetsDir, args.target);
       await pushSecrets(ctx, workerName, secrets);
     } else {
-      writeAppWranglerConfig(paths.wranglerConfig, workerName, routes, plan, resources, assetsDir);
+      writeAppWranglerConfig(paths.wranglerConfig, workerName, routes, plan, resources, assetsDir, args.target);
     }
   }
   const wranglerArgs = [wranglerJs, "deploy", ...(args.dryRun ? ["--dry-run"] : [])];
@@ -165,8 +166,9 @@ export function deployBlockers(
   target: "preview" | "production",
   build: BuildRecord | undefined,
   hash: string,
-  valid: Readonly<Record<ApprovalKind, unknown>>,
+  valid: Readonly<Partial<Record<ApprovalKind, unknown>>>,
   currentDistHash: () => string | null,
+  opts: { readonly payments?: boolean } = {},
 ): string[] {
   const blockers: string[] = [];
   if (!build || build.hash !== hash) blockers.push("No build for the current content. Run build_site.");
@@ -177,6 +179,17 @@ export function deployBlockers(
   if (!valid.content) blockers.push("Missing content approval (npm run approve -- <slug> content).");
   if (!valid.visual) blockers.push("Missing visual approval for this build output (npm run approve -- <slug> visual).");
   if (target === "production" && !valid.production) blockers.push("Missing production approval (npm run approve -- <slug> production).");
+  if (target === "production" && opts.payments) {
+    const payment = valid.payment as Approval | null | undefined;
+    if (!payment)
+      blockers.push(
+        "Missing payment test approval: place a test order on the preview, pay it on the test payment page, then approve it in the panel (Yayın → Ödeme testi).",
+      );
+    else if (payment.payment?.provider === FACTORY_TEST_PROVIDER)
+      blockers.push(
+        "The payment test used the factory's test payment page. The live site needs the client's own payment provider, tested on the preview (ROADMAP 2.10).",
+      );
+  }
   return blockers;
 }
 
@@ -202,6 +215,7 @@ function writeAppWranglerConfig(
   plan: AppPlan,
   resources: ReturnType<typeof readResources>[Target],
   assetsDir: string,
+  target: Target,
 ): void {
   const config = appWranglerConfig({
     workerName,
@@ -210,6 +224,7 @@ function writeAppWranglerConfig(
     plan,
     resources: resources ?? {},
     assetsDir,
+    testPayments: target === "preview" && plan.payments === true,
   });
   writeText(file, `${JSON.stringify(config, null, 2)}\n`);
 }
@@ -225,7 +240,7 @@ function recordDeploy(paths: { lastDeploy: string; factoryDir: string }, record:
   writeJson(paths.lastDeploy, record);
   const deploysFile = path.join(paths.factoryDir, DEPLOYS_FILE);
   const deploys = (readJsonIfExists(deploysFile) as Record<string, unknown> | undefined) ?? {};
-  writeJson(deploysFile, { ...deploys, [record.target]: { url: address, at: record.at } });
+  writeJson(deploysFile, { ...deploys, [record.target]: { url: address, at: record.at, hash: record.hash } });
 }
 
 export function baseWorkerName(config: { slug: string; hosting: { workerName?: string | null } }): string {

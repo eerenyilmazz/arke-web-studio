@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { approvalState, APPROVAL_KINDS } from "../../lib/client/approvals.js";
+import { paymentSetupFor, takesPayments } from "../../lib/client/payment-test.js";
 import { listVersions, restoreVersion, snapshot, versionNotSaved } from "../../lib/client/versions.js";
 import { type Business, readBusiness, writeBusiness } from "../business.js";
 import { modeFor, summarise } from "../budget.js";
@@ -292,7 +293,8 @@ function clientDetail(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse,
     whatsapp?: { number?: string | null };
   };
   const build = status.lastBuild;
-  const { valid } = approvalState(paths.root, paths.approvals, build?.distHash ?? null);
+  const { valid } = approvalState(paths.root, paths.approvals, build?.distHash ?? null, paymentSetupFor(paths, s));
+  const payments = takesPayments(paths);
   sendJson(res, 200, {
     status,
     business: draft.business ?? {},
@@ -321,7 +323,13 @@ function clientDetail(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse,
     questionnaires: existingQuestionnaires(paths.questionnaireDir),
     qualityReport: existsSync(paths.qualityReport) ? readFileSync(paths.qualityReport, "utf8") : null,
     distReady: Boolean(build?.passed && build.distHash && dirHash(paths.distDir) === build.distHash),
-    approvals: APPROVAL_KINDS.map((kind) => ({ kind, valid: valid[kind] !== null, at: valid[kind]?.at ?? null, command: `npm run approve -- ${s} ${kind}` })),
+    approvals: APPROVAL_KINDS.filter((kind) => kind !== "payment" || payments).map((kind) => ({
+      kind,
+      valid: valid[kind] !== null,
+      at: valid[kind]?.at ?? null,
+      command: kind === "payment" ? null : `npm run approve -- ${s} ${kind}`,
+      ...(kind === "payment" && valid.payment?.payment ? { order: valid.payment.payment.order, provider: valid.payment.payment.provider } : {}),
+    })),
     siteApproveCommand: `npm run approve -- ${s} site`,
     lastDeploy: readJsonIfExists(paths.lastDeploy) ?? null,
     content: Object.fromEntries((draft.i18n?.locales ?? ["en"]).map((l) => [l, readJsonIfExists(paths.content(l)) ?? null])),
