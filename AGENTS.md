@@ -105,6 +105,15 @@ The same tools work in a Claude Code session in this folder:
   work on this repository, the factory's own code. Names and small functions explain the code; reasons go in the
   commit message, the CHANGELOG or `docs/`. Only tool directives stay (`biome-ignore`, `@ts-expect-error`).
 
+## Running tests (when you work on this repository)
+
+The suite has 56 files and takes about a minute; test files are large. Keep the context small:
+- While working, run `npm run test:quick` (tests touched by uncommitted changes) or `npm run test:one -- <file>`.
+  Both stop at the first failure and print only failures.
+- Run the full `npm test` once, before the commit.
+- Do not read whole test files. Start from `tests/helpers.ts`, find a similar test with grep and read only that part.
+- When a test fails, read the failing test and the code it names, not the whole suite's output again.
+
 ## Writing content
 
 The full rules are in `rules/markets.md`. In short:

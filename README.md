@@ -591,6 +591,8 @@ arke-web-studio/                 this repository (the factory)
 ```bash
 npm run build        # TypeScript → dist/
 npm test             # all tests (ARKE_E2E=off for a fast, browserless run)
+npm run test:quick   # only tests touched by uncommitted changes; stops at the first failure, short output
+npm run test:one -- tests/products/basket.test.ts   # one file, same short output
 npm run test:e2e     # end-to-end tests in a browser
 npm run test:click   # clicks every button on every screen and reports errors (ARKE_CLICK_OUT=<folder>)
 npm run lint         # Biome

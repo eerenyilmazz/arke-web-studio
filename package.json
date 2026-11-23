@@ -18,6 +18,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:quick": "ARKE_E2E=off NODE_OPTIONS=--disable-warning=ExperimentalWarning vitest run --changed --bail=1 --reporter=dot --silent=true",
+    "test:one": "ARKE_E2E=off NODE_OPTIONS=--disable-warning=ExperimentalWarning vitest run --bail=1 --reporter=dot --silent=true",
     "test:e2e": "vitest run tests/e2e.test.ts tests/e2e-portal.test.ts tests/e2e-i18n.test.ts",
     "test:click": "ARKE_CLICK=1 vitest run tests/click-through.test.ts",
     "schema": "tsx src/cli/export-schema.ts",
