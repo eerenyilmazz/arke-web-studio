@@ -19,6 +19,7 @@ export const MIGRATIONS_DIR = "app/migrations";
 export const WORKER_FIRST = ["/api/*", "/admin", "/admin/*", "/media/*"] as const;
 export const PURGE_CRON = "23 3 * * *";
 const PLACEHOLDER_DB_ID = "00000000-0000-0000-0000-000000000000";
+const TEST_PAYMENT_PROVIDER = "test";
 
 export type Target = "preview" | "production";
 export type Runner = (command: string, args: readonly string[], options: RunOptions) => Promise<RunResult>;
@@ -49,12 +50,14 @@ export interface AppPlan {
   readonly privacy: PrivacyProfile;
   readonly admin: { readonly lang: AdminLang; readonly locale: string };
   readonly seller?: SellerFacts;
+  readonly payments?: boolean;
 }
 
 export function appPlanFor(module: ProductModule, record: ProductRecord, country?: string, seller?: SellerFacts): AppPlan {
   const parts = new Set(module.parts);
   return {
     ...(seller && parts.has("legal-pages") ? { seller } : {}),
+    ...(parts.has("payments") ? { payments: true } : {}),
     privacy: privacyProfile(country),
     admin: adminLocale(country),
     database: ["catalog", "cart", "calendar", "admin"].some((p) => parts.has(p as never)),
@@ -88,6 +91,7 @@ export function appWranglerConfig(opts: {
   plan: AppPlan;
   resources: TargetResources;
   assetsDir?: string;
+  testPayments?: boolean;
 }) {
   return {
     name: opts.workerName,
@@ -128,6 +132,7 @@ export function appWranglerConfig(opts: {
             ARKE_RETENTION_ORDERS_DAYS: String(opts.plan.privacy.retentionDays.orders),
             ARKE_REQUEST_DAYS: String(opts.plan.privacy.requestDays),
             ...(opts.plan.seller ? { ARKE_SELLER: JSON.stringify(opts.plan.seller) } : {}),
+            ...(opts.testPayments ? { ARKE_PAYMENT_PROVIDER: TEST_PAYMENT_PROVIDER, ARKE_PAYMENT_TEST: "on" } : {}),
           },
           triggers: { crons: [PURGE_CRON] },
         }

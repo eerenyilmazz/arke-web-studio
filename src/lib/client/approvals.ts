@@ -2,9 +2,12 @@ import { z } from "zod";
 import { FactoryError } from "../core/errors.js";
 import { contentHash, dirHash, readJsonIfExists, writeJson } from "../core/files.js";
 
-export const APPROVAL_KINDS = ["content", "visual", "production"] as const;
+export const APPROVAL_KINDS = ["content", "visual", "production", "payment"] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
-const OUTPUT_APPROVALS: ReadonlySet<ApprovalKind> = new Set(["visual", "production"]);
+const OUTPUT_APPROVALS: ReadonlySet<ApprovalKind> = new Set(["visual", "production", "payment"]);
+
+const PaymentEvidenceSchema = z.object({ order: z.string(), provider: z.string(), setup: z.string() });
+export type PaymentEvidence = z.infer<typeof PaymentEvidenceSchema>;
 
 const ApprovalSchema = z.object({
   kind: z.enum(APPROVAL_KINDS),
@@ -13,6 +16,7 @@ const ApprovalSchema = z.object({
   hash: z.string(),
   distHash: z.string().optional(),
   note: z.string().optional(),
+  payment: PaymentEvidenceSchema.optional(),
 });
 const ApprovalsFileSchema = z.object({ approvals: z.array(ApprovalSchema) });
 export type Approval = z.infer<typeof ApprovalSchema>;
@@ -33,12 +37,18 @@ export interface ApprovalState {
   readonly valid: Record<ApprovalKind, Approval | null>;
 }
 
-export function approvalState(clientRoot: string, approvalsFile: string, currentDistHash: string | null = null): ApprovalState {
+export function approvalState(
+  clientRoot: string,
+  approvalsFile: string,
+  currentDistHash: string | null = null,
+  paymentSetup: string | null = null,
+): ApprovalState {
   const hash = contentHash(clientRoot);
-  const valid = { content: null, visual: null, production: null } as Record<ApprovalKind, Approval | null>;
+  const valid = { content: null, visual: null, production: null, payment: null } as Record<ApprovalKind, Approval | null>;
   for (const a of readApprovals(approvalsFile)) {
     if (a.hash !== hash) continue;
     if (OUTPUT_APPROVALS.has(a.kind) && (currentDistHash === null || a.distHash !== currentDistHash)) continue;
+    if (a.kind === "payment" && (paymentSetup === null || a.payment?.setup !== paymentSetup)) continue;
     valid[a.kind] = a;
   }
   return { hash, valid };

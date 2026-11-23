@@ -1,6 +1,6 @@
-import { HttpError, clientKey, cutoffIso, json, limit, nowIso, privacySettings, readJson, text } from "./core.js";
+import { HttpError, clientKey, cutoffIso, json, limit, nowIso, privacySettings, randomKey, readJson, text } from "./core.js";
 import { giveBack, moveOrder, releaseExpired, takeStock } from "./order-flow.js";
-import { activeProvider } from "./payment-providers.js";
+import { TEST_CHECKOUT_PATH, activeProvider, paymentMode } from "./payment-providers.js";
 
 const PAY_LIMIT = 20;
 const PAY_WINDOW_SECONDS = 600;
@@ -10,6 +10,29 @@ const DEFAULT_RETURN = "/order/";
 const REFUNDABLE = ["paid", "shipped", "delivered"];
 const ADMIN_REFUND = { paid: ["refunded"], shipped: ["refunded"], delivered: ["refunded"] };
 const LATE_PAYMENT = { cancelled: ["paid"] };
+const CHECKOUT_SESSION = "test_[A-Za-z0-9_-]{8,40}";
+const CHECKOUT_WORDS = {
+  tr: {
+    title: "Test ödemesi",
+    note: "Bu bir test ödeme sayfasıdır. Kartınızdan para çekilmez.",
+    order: "Sipariş",
+    amount: "Tutar",
+    pay: "Ödemeyi onayla (test)",
+    fail: "Ödemeyi reddet (test)",
+    done: "Bu ödeme zaten işlendi.",
+    back: "Siparişe dön",
+  },
+  en: {
+    title: "Test payment",
+    note: "This is a test payment page. No money is taken from your card.",
+    order: "Order",
+    amount: "Amount",
+    pay: "Confirm the payment (test)",
+    fail: "Decline the payment (test)",
+    done: "This payment has already been handled.",
+    back: "Back to the order",
+  },
+};
 
 function returnPath(raw) {
   if (!raw) return DEFAULT_RETURN;
@@ -49,9 +72,9 @@ async function pay(request, env, _ctx, m) {
   });
   const at = nowIso();
   const saved = await env.DB.prepare(
-    "INSERT INTO payments (order_id, provider, attempt, session_id, redirect_url, return_url, status, amount_minor, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?) ON CONFLICT (order_id, attempt) DO NOTHING",
+    "INSERT INTO payments (order_id, provider, mode, attempt, session_id, redirect_url, return_url, status, amount_minor, currency, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?) ON CONFLICT (order_id, attempt) DO NOTHING",
   )
-    .bind(order.id, active.provider.id, attempt, session.sessionId, session.redirectUrl, returnUrl, order.total_minor, order.currency, at, at)
+    .bind(order.id, active.provider.id, paymentMode(active), attempt, session.sessionId, session.redirectUrl, returnUrl, order.total_minor, order.currency, at, at)
     .run();
   if (!Number(saved.meta?.changes ?? 0)) return json(200, { redirectUrl: (await lastAttempt(env, order.id)).redirect_url });
   return json(201, { redirectUrl: session.redirectUrl });
@@ -141,13 +164,88 @@ async function webhook(request, env, _ctx, m) {
   if (raw.length > WEBHOOK_LIMIT_BYTES) throw new HttpError(413, "Gönderilen veri çok büyük.");
   const event = await active.provider.verify(env, active.keys, request, raw);
   if (!event) throw new HttpError(401, "İmza geçersiz.");
+  const { outcome, duplicate } = await record(env, active, event);
+  return json(200, duplicate ? { ok: true, duplicate: true, outcome } : { ok: true, outcome });
+}
+
+async function record(env, active, event) {
   const seen = await env.DB.prepare("SELECT outcome FROM payment_events WHERE provider = ? AND event_id = ?").bind(active.provider.id, event.eventId).first();
-  if (seen) return json(200, { ok: true, duplicate: true, outcome: seen.outcome });
+  if (seen) return { outcome: seen.outcome, duplicate: true };
   const outcome = await apply(env, active, event);
   await env.DB.prepare("INSERT INTO payment_events (provider, event_id, type, session_id, outcome, at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (provider, event_id) DO NOTHING")
     .bind(active.provider.id, event.eventId, event.type, event.sessionId, outcome, nowIso())
     .run();
-  return json(200, { ok: true, outcome });
+  return { outcome, duplicate: false };
+}
+
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+function checkoutProvider(env) {
+  const active = activeProvider(env);
+  if (!active?.provider.checkoutPage?.(active.keys)) throw new HttpError(404, "Bulunamadı.");
+  return active;
+}
+
+async function checkoutPayment(env, active, session) {
+  const payment = await env.DB.prepare(
+    "SELECT p.*, o.ref, o.id AS number FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.provider = ? AND p.session_id = ?",
+  )
+    .bind(active.provider.id, session)
+    .first();
+  if (!payment) throw new HttpError(404, "Bulunamadı.");
+  return payment;
+}
+
+function money(env, minor, currency) {
+  try {
+    return new Intl.NumberFormat(typeof env.ARKE_LOCALE === "string" ? env.ARKE_LOCALE : "tr-TR", { style: "currency", currency }).format(minor / 100);
+  } catch {
+    return `${(minor / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+async function checkoutPage(_request, env, _ctx, m) {
+  const active = checkoutProvider(env);
+  const payment = await checkoutPayment(env, active, m[1]);
+  const lang = env.ARKE_ADMIN_LANG === "en" ? "en" : "tr";
+  const w = CHECKOUT_WORDS[lang];
+  const nonce = randomKey(16);
+  const body =
+    payment.status === "open"
+      ? `<form method="post"><button type="submit" name="outcome" value="paid">${w.pay}</button> <button type="submit" name="outcome" value="failed">${w.fail}</button></form>`
+      : `<p>${w.done}</p><p><a href="${escapeHtml(payment.return_url)}">${w.back}</a></p>`;
+  return new Response(
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${w.title}</title><style nonce="${nonce}">body{margin:0;padding:32px 16px;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111;background:#fff}main{max-width:480px;margin:0 auto}.note{padding:12px;border:2px dashed #b45309;background:#fffbeb}button{font:inherit;padding:10px 16px;margin:8px 8px 0 0;cursor:pointer}</style></head><body><main><h1>${w.title}</h1><p class="note">${w.note}</p><p>${w.order}: #${payment.number}<br>${w.amount}: ${escapeHtml(money(env, payment.amount_minor, payment.currency))}</p>${body}</main></body></html>`,
+    {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+        "X-Robots-Tag": "noindex",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+      },
+    },
+  );
+}
+
+async function checkoutAnswer(request, env, _ctx, m) {
+  const active = checkoutProvider(env);
+  if (request.headers.get("Origin") !== new URL(request.url).origin) throw new HttpError(403, "İstek bu siteden gelmedi.");
+  const form = await request.formData().catch(() => null);
+  const outcome = form?.get("outcome");
+  if (outcome !== "paid" && outcome !== "failed") throw new HttpError(400, "Geçersiz veri.");
+  const payment = await checkoutPayment(env, active, m[1]);
+  if (payment.status === "open")
+    await record(env, active, {
+      eventId: `checkout_${payment.session_id}`,
+      type: outcome,
+      sessionId: payment.session_id,
+      amount: payment.amount_minor,
+      currency: payment.currency,
+    });
+  return new Response(null, { status: 303, headers: { Location: payment.return_url || DEFAULT_RETURN, "Cache-Control": "no-store" } });
 }
 
 async function payments(_request, env, _ctx, m) {
@@ -202,6 +300,8 @@ export default {
   routes: [
     { method: "POST", path: /^\/api\/orders\/([A-Za-z0-9_-]{20,40})\/pay$/, handle: pay },
     { method: "POST", path: /^\/api\/payments\/([a-z][a-z0-9-]{1,30})\/webhook$/, handle: webhook },
+    { method: "GET", path: new RegExp(`^${TEST_CHECKOUT_PATH}(${CHECKOUT_SESSION})$`), handle: checkoutPage },
+    { method: "POST", path: new RegExp(`^${TEST_CHECKOUT_PATH}(${CHECKOUT_SESSION})$`), handle: checkoutAnswer },
     { method: "GET", path: /^\/api\/admin\/orders\/(\d{1,10})\/payments$/, admin: true, handle: payments },
     { method: "POST", path: /^\/api\/admin\/orders\/(\d{1,10})\/refund$/, admin: true, handle: refund },
   ],

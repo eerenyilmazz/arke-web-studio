@@ -35,6 +35,7 @@ export interface PanelOptions {
   readonly verifyCloudflare?: ApiDeps["verifyCloudflare"];
   readonly factoryRoot?: string;
   readonly gitRunner?: ApiDeps["gitRunner"];
+  readonly paymentRunner?: ApiDeps["paymentRunner"];
 }
 
 export interface Panel {
@@ -90,6 +91,7 @@ export function createPanel(opts: PanelOptions): Panel {
     ...(opts.verifyCloudflare ? { verifyCloudflare: opts.verifyCloudflare } : {}),
     ...(opts.factoryRoot ? { factoryRoot: opts.factoryRoot } : {}),
     ...(opts.gitRunner ? { gitRunner: opts.gitRunner } : {}),
+    ...(opts.paymentRunner ? { paymentRunner: opts.paymentRunner } : {}),
   };
 
   const server = createServer((req, res) => {

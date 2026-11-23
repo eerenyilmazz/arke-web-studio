@@ -38,6 +38,7 @@ export interface ApiDeps {
   readonly verifyCloudflare?: (account: { token: string; accountId: string }) => Promise<{ ok: boolean; message: string }>;
   readonly factoryRoot?: string;
   readonly gitRunner?: import("../updater.js").Runner;
+  readonly paymentRunner?: import("../../deploy/app.js").Runner;
 }
 
 export type Handler = (deps: ApiDeps, req: IncomingMessage, res: ServerResponse, params: string[]) => Promise<void> | void;

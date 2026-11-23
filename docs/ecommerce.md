@@ -50,11 +50,27 @@ per site: every client runs the same tested engine.
   - `POST /api/admin/orders/<id>/refund` refunds the whole payment through the provider with the key
     `<ref>:refund:<attempt>` and moves the order to refunded. Stock does not come back on its own: the business adds
     returned items in the catalogue. Partial refunds come later.
-  - The test provider (`test`) works only with `ARKE_PAYMENT_TEST=on`, which the deploy never sets. It redirects
-    straight back to the site and accepts events signed with HMAC-SHA256 of the body (`X-Arke-Test-Signature`).
+  - The test provider (`test`) works only with `ARKE_PAYMENT_TEST=on`, which the deploy sets on a shop's preview and
+    never on the live site. Without a `webhookSecret` in `PAYMENT_KEYS` (the preview), it sends the buyer to its own
+    test payment page (`/api/payments/test/checkout/<session>`, `noindex`), where a person confirms or declines the
+    payment; the answer goes through the same path as a webhook. With a `webhookSecret` (the factory's tests), it
+    redirects straight back and accepts events signed with HMAC-SHA256 of the body (`X-Arke-Test-Signature`).
+  - Each attempt records the adapter's mode (`test` or `live`, migration `0011_payment_mode.sql`). An adapter
+    reports it with `mode(keys)`; one without it counts as live.
   - The order page (`rules/parts.md`, "Order result") shows paid only from the server's status.
   - Payment event records are deleted with the orders' retention period.
-- **Before going live** a test-mode payment is made and a person approves it (ROADMAP 2.9).
+- **Before going live** a test-mode payment is made and a person approves it (ROADMAP 2.9):
+  - The operator publishes the preview, places an order there like a buyer and pays it in test mode. The preview's
+    database is the preview's own, so test orders never reach the live shop's sales or stock.
+  - In the panel (Yayın → Ödeme testi) the factory reads the latest paid order on the preview since its last publish
+    (`wrangler d1 execute`, read only) and checks it: the provider confirmed it, it was paid in test mode, the order
+    is paid, the amount matches, the accepted terms were stored (Türkiye, the UK and Ireland). Emails and a refund
+    are shown but not required, since the email service may not be connected yet.
+  - The operator approves with the panel's code. The approval keeps the order, the provider and a fingerprint of the
+    payment setup (the provider and a hash of `PAYMENT_KEYS`, never the keys). It is lost when the site, its build,
+    the provider or the keys change. It is given only in the panel, never from the terminal or by the agent.
+  - A shop cannot go live without it. A test made only on the factory's test page does not count for the live site:
+    that needs the client's own provider, tested the same way (ROADMAP 2.10).
 
 ## Pricing and stock
 
