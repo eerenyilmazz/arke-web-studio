@@ -4,6 +4,7 @@ import { readDraftConfig } from "../lib/client/client.js";
 import { adminLocale } from "../lib/client/admin-locale.js";
 import { privacyProfile } from "../lib/client/privacy.js";
 import { saleTerms } from "../lib/client/seller.js";
+import { PAYMENT_PROVIDERS, type PaymentProviderInfo, paymentView } from "../lib/client/payment-keys.js";
 import type { ClientPaths } from "../lib/core/paths.js";
 import {
   ADMIN_PASSWORD_SECRET,
@@ -35,7 +36,7 @@ export function setNotifyWebhook(slug: string, url: string): void {
   saveClientSecret(slug, NOTIFY_WEBHOOK_SECRET, url.trim());
 }
 
-export function appPartsView(paths: ClientPaths, slug: string) {
+export function appPartsView(paths: ClientPaths, slug: string, providers: readonly PaymentProviderInfo[] = PAYMENT_PROVIDERS) {
   const record = readProductRecord(paths);
   const module = PRODUCTS[record.product];
   if (module.deploy !== "app") return { app: false as const };
@@ -52,5 +53,6 @@ export function appPartsView(paths: ClientPaths, slug: string) {
     privacy: privacyProfile((readDraftConfig(paths).business as { country?: string } | undefined)?.country),
     admin: adminLocale((readDraftConfig(paths).business as { country?: string } | undefined)?.country),
     ...(module.parts.includes("legal-pages") ? { sale: saleTerms(readDraftConfig(paths)) } : {}),
+    ...(module.parts.includes("payments") ? { payment: paymentView(slug, providers) } : {}),
   };
 }

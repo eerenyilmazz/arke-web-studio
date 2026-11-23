@@ -26,6 +26,7 @@ import { inlineMotionKit, readBrandBoard, readBrandOptions, SIGNATURE_FILE } fro
 import { approvePlan, planState, previousPlans, readPlan } from "../../lib/client/design-plan.js";
 import os from "node:os";
 import { appPartsView, prepareAppParts, setAdminPassword, setNotifyWebhook } from "../app-parts.js";
+import { choosePaymentProvider, type PaymentMode, removePayment, savePaymentKeys } from "../../lib/client/payment-keys.js";
 import { readProductRecord, writeProductRecord } from "../../deploy/app.js";
 import { clientSecretNames, removeClientSecret, saveClientSecret } from "../../lib/core/accounts.js";
 import { PRODUCT_IDS, PRODUCTS, type ProductId } from "../../products/registry.js";
@@ -64,6 +65,9 @@ export const clientRoutes: Route[] = [
   { method: "GET", pattern: new RegExp(`^/api/clients/${SLUG}/app$`), handler: appParts },
   { method: "PUT", pattern: new RegExp(`^/api/clients/${SLUG}/app/admin-password$`), handler: putAdminPassword },
   { method: "PUT", pattern: new RegExp(`^/api/clients/${SLUG}/app/notify-webhook$`), handler: putNotifyWebhook },
+  { method: "PUT", pattern: new RegExp(`^/api/clients/${SLUG}/app/payment-provider$`), handler: putPaymentProvider },
+  { method: "PUT", pattern: new RegExp(`^/api/clients/${SLUG}/app/payment-keys$`), handler: putPaymentKeys },
+  { method: "DELETE", pattern: new RegExp(`^/api/clients/${SLUG}/app/payment$`), handler: deletePayment },
   { method: "POST", pattern: new RegExp(`^/api/clients/${SLUG}/design-plan/approve$`), handler: approveDesignPlan },
   { method: "GET", pattern: new RegExp(`^/api/clients/${SLUG}/brand$`), handler: brandBoard },
   { method: "PUT", pattern: new RegExp(`^/api/clients/${SLUG}/business$`), handler: saveBusiness },
@@ -105,7 +109,7 @@ function appParts(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [sl
   tools.getClientStatus(deps.factory, { slug: s });
   const cp = clientPaths(deps.factory.clientsRoot, s);
   prepareAppParts(cp, s);
-  sendJson(res, 200, appPartsView(cp, s));
+  sendJson(res, 200, appPartsView(cp, s, deps.paymentProviders));
 }
 
 async function putAppSecret(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, slug: string, field: string, save: (s: string, v: string) => void) {
@@ -118,7 +122,45 @@ async function putAppSecret(deps: ApiDeps, req: IncomingMessage, res: ServerResp
     if (error instanceof HttpError) throw error;
     throw new HttpError(400, (error as Error).message);
   }
-  sendJson(res, 200, appPartsView(clientPaths(deps.factory.clientsRoot, s), s));
+  sendJson(res, 200, appPartsView(clientPaths(deps.factory.clientsRoot, s), s, deps.paymentProviders));
+}
+
+async function changePayment(
+  deps: ApiDeps,
+  req: IncomingMessage | null,
+  res: ServerResponse,
+  slug: string,
+  change: (s: string, body: Record<string, unknown>) => void,
+) {
+  const s = assertSlug(slug);
+  tools.getClientStatus(deps.factory, { slug: s });
+  const paths = clientPaths(deps.factory.clientsRoot, s);
+  if (!takesPayments(paths)) throw new HttpError(409, "Bu sitede ödeme yok.");
+  const body = req ? await readJsonBody(req, JSON_LIMIT) : {};
+  try {
+    change(s, body);
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(400, (error as Error).message);
+  }
+  sendJson(res, 200, appPartsView(paths, s, deps.paymentProviders));
+}
+
+function putPaymentProvider(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]) {
+  return changePayment(deps, req, res, slug!, (s, body) => choosePaymentProvider(s, str(body, "provider", { max: 40 }) ?? "", deps.paymentProviders));
+}
+
+function putPaymentKeys(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]) {
+  return changePayment(deps, req, res, slug!, (s, body) => {
+    const mode = body.mode === "test" || body.mode === "live" ? (body.mode as PaymentMode) : null;
+    if (!mode) throw new HttpError(400, "Anahtar türü test ya da live olmalı.");
+    const keys = body.keys && typeof body.keys === "object" && !Array.isArray(body.keys) ? (body.keys as Record<string, unknown>) : {};
+    savePaymentKeys(s, mode, keys, deps.paymentProviders);
+  });
+}
+
+function deletePayment(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug]: string[]) {
+  return changePayment(deps, null, res, slug!, (s) => removePayment(s));
 }
 
 function putAdminPassword(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]) {

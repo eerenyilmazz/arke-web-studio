@@ -109,6 +109,100 @@ function saleBox(sale) {
   );
 }
 
+const KEY_MODES = {
+  test: { title: "Test anahtarları", hint: "Önizleme sitesi bunlarla çalışır; test ödemesi bunlarla yapılır, gerçek para çekilmez." },
+  live: { title: "Canlı anahtarlar", hint: "Yalnızca canlı siteye gönderilir. Gerçek ödemeler bunlarla alınır." },
+};
+
+function keysForm(slug, provider, mode, saved, onSaved) {
+  const inputs = provider.fields.map((f) =>
+    h("input", { id: `pay-${mode}-${f.key}`, type: "password", autocomplete: "off", spellcheck: "false", maxlength: 500, required: true }),
+  );
+  const result = h("p", { class: "small", role: "status" });
+  const save = h("button", { class: "btn btn-sm", type: "submit" }, saved ? "Anahtarları Değiştir" : "Anahtarları Kaydet");
+  return h(
+    "form",
+    {
+      class: "stack",
+      id: `pay-keys-${mode}`,
+      onsubmit: async (e) => {
+        e.preventDefault();
+        save.disabled = true;
+        try {
+          const keys = Object.fromEntries(provider.fields.map((f, i) => [f.key, inputs[i].value]));
+          const r = await api("PUT", `/api/clients/${slug}/app/payment-keys`, { mode, keys });
+          for (const i of inputs) i.value = "";
+          toast(mode === "test" ? "Test anahtarları kaydedildi." : "Canlı anahtarlar kaydedildi.");
+          onSaved(r);
+        } catch (err) {
+          result.className = "small err";
+          result.textContent = err.message;
+        } finally {
+          save.disabled = false;
+        }
+      },
+    },
+    h(
+      "div",
+      { class: "row" },
+      h("strong", { text: KEY_MODES[mode].title }),
+      h("span", { class: `badge ${saved ? "ok" : "warn"}`, text: saved ? "kayıtlı" : "yok" }),
+    ),
+    h("p", { class: "muted small", text: KEY_MODES[mode].hint }),
+    ...provider.fields.map((f, i) => h("label", { for: inputs[i].id }, f.label, inputs[i])),
+    h("div", { class: "row" }, save),
+    result,
+  );
+}
+
+function paymentBox(slug, p, onSaved) {
+  const box = h("div", { class: "privacy-box stack", id: "payment-setup" }, h("strong", { text: "Ödeme" }));
+  if (!p.providers.length) {
+    box.append(
+      h("p", {
+        class: "small",
+        text: "Bu fabrikada henüz hazır bir ödeme firması bağlantısı yok. Müşterinin ödeme firması belli olunca bağlantısı eklenir; o zamana kadar önizlemede fabrikanın test ödeme sayfası çalışır, canlı site ödeme alamaz.",
+      }),
+    );
+    return box;
+  }
+  const select = h(
+    "select",
+    { id: "pay-provider" },
+    h("option", { value: "", text: "Seçiniz" }),
+    ...p.providers.map((o) => h("option", { value: o.id, text: o.name, selected: o.id === p.provider })),
+  );
+  const result = h("p", { class: "small", role: "status" });
+  box.append(
+    h(
+      "form",
+      {
+        class: "row",
+        onsubmit: async (e) => {
+          e.preventDefault();
+          try {
+            onSaved(await api("PUT", `/api/clients/${slug}/app/payment-provider`, { provider: select.value }));
+            toast("Ödeme firması kaydedildi.");
+          } catch (err) {
+            result.className = "small err";
+            result.textContent = err.message;
+          }
+        },
+      },
+      h("label", { for: "pay-provider" }, "Ödeme firması", select),
+      h("button", { class: "btn btn-sm", type: "submit" }, "Kaydet"),
+    ),
+    result,
+    h("p", {
+      class: "muted small",
+      text: "Anahtarlar şifreli saklanır; bir daha gösterilmez ve agent göremez. Yalnızca yayın sırasında siteye gizli olarak gönderilir. Firma değişirse kayıtlı anahtarlar silinir.",
+    }),
+  );
+  const chosen = p.providers.find((o) => o.id === p.provider);
+  if (chosen) box.append(keysForm(slug, chosen, "test", p.keys.test, onSaved), keysForm(slug, chosen, "live", p.keys.live, onSaved));
+  return box;
+}
+
 export async function appPartsCard(slug) {
   const v = await guarded(() => api("GET", `/api/clients/${slug}/app`));
   if (!v?.app) return null;
@@ -162,6 +256,7 @@ export async function appPartsCard(slug) {
             text: `Yönetim ekranı ${st.admin.lang === "en" ? "İngilizce" : "Türkçe"} açılır; müşteri ekrandaki düğmeyle Türkçe ve İngilizce arasında geçebilir.`,
           })
         : document.createDocumentFragment(),
+      st.payment ? paymentBox(slug, st.payment, draw) : document.createDocumentFragment(),
       st.privacy ? privacyBox(st.privacy) : document.createDocumentFragment(),
       st.sale ? saleBox(st.sale) : document.createDocumentFragment(),
       st.missingSecrets.length

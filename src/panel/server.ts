@@ -36,6 +36,7 @@ export interface PanelOptions {
   readonly factoryRoot?: string;
   readonly gitRunner?: ApiDeps["gitRunner"];
   readonly paymentRunner?: ApiDeps["paymentRunner"];
+  readonly paymentProviders?: ApiDeps["paymentProviders"];
 }
 
 export interface Panel {
@@ -92,6 +93,7 @@ export function createPanel(opts: PanelOptions): Panel {
     ...(opts.factoryRoot ? { factoryRoot: opts.factoryRoot } : {}),
     ...(opts.gitRunner ? { gitRunner: opts.gitRunner } : {}),
     ...(opts.paymentRunner ? { paymentRunner: opts.paymentRunner } : {}),
+    ...(opts.paymentProviders ? { paymentProviders: opts.paymentProviders } : {}),
   };
 
   const server = createServer((req, res) => {

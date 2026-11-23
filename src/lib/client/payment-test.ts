@@ -1,11 +1,9 @@
 import { createHash } from "node:crypto";
 import { readProductRecord } from "../../deploy/app.js";
 import { PRODUCTS } from "../../products/registry.js";
-import { readClientSecrets } from "../core/accounts.js";
 import type { ClientPaths } from "../core/paths.js";
+import { FACTORY_TEST_PROVIDER, paymentConfig } from "./payment-keys.js";
 
-export const FACTORY_TEST_PROVIDER = "test";
-export const PAYMENT_KEYS = "PAYMENT_KEYS";
 const PAID_STATES = new Set(["paid", "shipped", "delivered", "refunded"]);
 
 export function takesPayments(paths: Pick<ClientPaths, "factoryDir">): boolean {
@@ -16,14 +14,16 @@ export function takesPayments(paths: Pick<ClientPaths, "factoryDir">): boolean {
   }
 }
 
-export function previewPaymentProvider(): string {
-  return FACTORY_TEST_PROVIDER;
+export function previewPaymentProvider(slug: string): string {
+  const config = paymentConfig(slug);
+  return config.provider && config.keys.test ? config.provider : FACTORY_TEST_PROVIDER;
 }
 
 const sha = (v: string): string => createHash("sha256").update(v).digest("hex");
 
-export function paymentSetup(slug: string, provider: string = previewPaymentProvider()): string {
-  return sha(JSON.stringify([provider, sha(readClientSecrets(slug)[PAYMENT_KEYS] ?? "")])).slice(0, 16);
+export function paymentSetup(slug: string): string {
+  const { keys } = paymentConfig(slug);
+  return sha(JSON.stringify([previewPaymentProvider(slug), sha(keys.test ?? "")])).slice(0, 16);
 }
 
 export function paymentSetupFor(paths: Pick<ClientPaths, "factoryDir">, slug: string): string | null {

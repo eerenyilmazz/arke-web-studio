@@ -56,7 +56,12 @@ export function withSite(factory: ReturnType<typeof tempFactory>, slug: string) 
   writeFileSync(path.join(dir, "index.html"), "<!doctype html><title>x</title>");
 }
 
-export async function start(spawn?: ReturnType<typeof fakeSpawn>, approvalCode?: string, verifyCloudflare?: PanelOptions["verifyCloudflare"]) {
+export async function start(
+  spawn?: ReturnType<typeof fakeSpawn>,
+  approvalCode?: string,
+  verifyCloudflare?: PanelOptions["verifyCloudflare"],
+  extra: Partial<Pick<PanelOptions, "paymentRunner" | "paymentProviders">> = {},
+) {
   const factory = tempFactory();
   const port = await freePort();
   const previewPort = await freePort();
@@ -68,6 +73,7 @@ export async function start(spawn?: ReturnType<typeof fakeSpawn>, approvalCode?:
     ...(spawn ? { spawn } : {}),
     ...(approvalCode ? { approvalCode } : {}),
     ...(verifyCloudflare ? { verifyCloudflare } : {}),
+    ...extra,
   });
   await panel.listen();
   const base = `http://127.0.0.1:${port}`;

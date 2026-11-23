@@ -46,8 +46,8 @@ type Deploys = { preview?: { url?: string | null; at?: string; hash?: string } }
 export async function readPaymentTest(factory: FactoryConfig, args: { slug: string }, runner: Runner = run): Promise<PaymentTest> {
   const slug = assertSlug(args.slug);
   const { paths, config } = loadValidClient(factory, slug);
-  const provider = previewPaymentProvider();
-  const base = { ok: false, order: null, checks: [], provider, setup: paymentSetup(slug, provider) };
+  const provider = previewPaymentProvider(slug);
+  const base = { ok: false, order: null, checks: [], provider, setup: paymentSetup(slug) };
   const stop = (reason: string, preview: PaymentTest["preview"] = null): PaymentTest => ({ ...base, ready: false, reason, preview });
   if (!takesPayments(paths)) return stop("Bu sitede ödeme yok.");
   const deployed = (readJsonIfExists(path.join(paths.factoryDir, DEPLOYS_FILE)) as Deploys | undefined)?.preview;
