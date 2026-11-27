@@ -62,9 +62,10 @@ export const READY_PARTS: Partial<Record<FactoryPart, PartSpec>> = {
     modules: [
       { file: "basket.js", name: "basket" },
       { file: "orders.js", name: "orders" },
+      { file: "shop-settings.js", name: "shop" },
     ],
     helpers: ["order-flow.js"],
-    migrations: ["0006_orders.sql", "0008_order_tracking.sql"],
+    migrations: ["0006_orders.sql", "0008_order_tracking.sql", "0012_shop_settings.sql"],
     site: [SITE_BASKET_JS],
     secrets: [],
     optionalSecrets: [],

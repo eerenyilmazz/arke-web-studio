@@ -12,6 +12,11 @@ export interface SellerFacts {
   readonly returnShipping: "seller" | "buyer" | "";
   readonly returnCarrier: string;
   readonly deliveryDays: number | null;
+  readonly currency: string;
+  readonly shippingFee: number | null;
+  readonly freeShippingOver: number | null;
+  readonly shipTo: "domestic" | "international" | "";
+  readonly corporateInvoice: boolean;
 }
 
 export type SaleMarket = "tr" | "uk" | "eu" | "us";
@@ -26,10 +31,10 @@ const MARKETS: Readonly<Record<string, SaleMarket>> = { TR: "tr", GB: "uk", IE: 
 const MIN_RETURN_DAYS = 14;
 
 const NEEDS: Readonly<Record<SaleMarket, readonly string[]>> = {
-  tr: ["companyName", "address", "email", "phone", "registration", "returnAddress", "deliveryDays"],
-  uk: ["address", "email", "returnAddress", "returnShipping", "deliveryDays"],
-  eu: ["address", "email", "returnAddress", "returnShipping", "deliveryDays"],
-  us: ["email", "returnShipping", "returnAddress"],
+  tr: ["companyName", "address", "email", "phone", "registration", "returnAddress", "deliveryDays", "shipping", "shipTo"],
+  uk: ["address", "email", "returnAddress", "returnShipping", "deliveryDays", "shipping", "shipTo"],
+  eu: ["address", "email", "returnAddress", "returnShipping", "deliveryDays", "shipping", "shipTo"],
+  us: ["email", "returnShipping", "returnAddress", "shipping", "shipTo"],
 };
 
 const FIELDS: Readonly<Record<string, string>> = {
@@ -41,6 +46,8 @@ const FIELDS: Readonly<Record<string, string>> = {
   returnAddress: "shop.returnAddress",
   returnShipping: "shop.returnShipping",
   deliveryDays: "shop.deliveryDays",
+  shipping: "shop.shippingFee",
+  shipTo: "shop.shipTo",
 };
 
 const DUTIES: Readonly<Record<SaleMarket, readonly string[]>> = {
@@ -66,7 +73,10 @@ type Draft = Record<string, unknown>;
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
-const int = (v: unknown, min: number, max: number): number | null => (Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : null);
+const int = (v: unknown, min: number, max: number): number | null =>
+  Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : null;
+const MAX_AMOUNT = 1_000_000;
+const toMinor = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_AMOUNT ? Math.round(v * 100) : null);
 
 export function sellerFacts(draft: Draft): SellerFacts {
   const business = obj(draft.business);
@@ -74,6 +84,8 @@ export function sellerFacts(draft: Draft): SellerFacts {
   const contact = obj(draft.contact);
   const shop = obj(draft.shop);
   const shipping = str(shop.returnShipping);
+  const shipTo = str(shop.shipTo);
+  const fee = toMinor(shop.shippingFee);
   return {
     name: str(business.name),
     companyName: str(legal.companyName),
@@ -88,12 +100,18 @@ export function sellerFacts(draft: Draft): SellerFacts {
     returnShipping: shipping === "seller" || shipping === "buyer" ? shipping : "",
     returnCarrier: str(shop.returnCarrier),
     deliveryDays: int(shop.deliveryDays, 1, 30),
+    currency: str(business.currency).toUpperCase(),
+    shippingFee: fee,
+    freeShippingOver: fee ? toMinor(shop.freeShippingOver) : null,
+    shipTo: shipTo === "domestic" || shipTo === "international" ? shipTo : "",
+    corporateInvoice: shop.corporateInvoice === true,
   };
 }
 
 function has(s: SellerFacts, fact: string): boolean {
   if (fact === "registration") return Boolean(s.companyNumber || s.vatNumber);
   if (fact === "deliveryDays") return s.deliveryDays !== null;
+  if (fact === "shipping") return s.shippingFee !== null;
   return Boolean(s[fact as keyof SellerFacts]);
 }
 

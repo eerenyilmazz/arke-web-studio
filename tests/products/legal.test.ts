@@ -59,7 +59,10 @@ describe("legal pages: what the shop shows", () => {
 describe("legal pages: the buyer accepts before ordering", () => {
   it("needs the current version, and keeps the filled texts with the order", async () => {
     const s = await shop();
-    expect(await s.checkout(s.lines, { ...BUYER, accept: undefined })).toMatchObject({ status: 400, body: { error: "Satış koşullarını onaylamanız gerekiyor." } });
+    expect(await s.checkout(s.lines, { ...BUYER, accept: undefined })).toMatchObject({
+      status: 400,
+      body: { error: "Satış koşullarını onaylamanız gerekiyor." },
+    });
     const stale = await s.checkout(s.lines, { ...BUYER, accept: "tr-2026-11-00000000" });
     expect(stale.status).toBe(409);
     expect(stale.body.basket).toBeUndefined();
@@ -168,7 +171,7 @@ describe("legal pages: the panel's side", () => {
     business: { name: "Kupa Dükkanı", country: "TR" },
     legal: { companyName: "Kupa Ltd. Şti.", companyNumber: null, registeredAddress: null, vatNumber: "123" },
     contact: { email: "destek@shop.example", phone: "+90 232 000 00 00", address: "İzmir" },
-    shop: { returnDays: 20, returnAddress: null, returnShipping: null, returnCarrier: null, deliveryDays: 3 },
+    shop: { returnDays: 20, returnAddress: null, returnShipping: null, returnCarrier: null, deliveryDays: 3, shippingFee: 79, shipTo: "domestic" },
   };
 
   it("names the missing facts and the business's own duties", () => {

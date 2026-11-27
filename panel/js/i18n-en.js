@@ -1,5 +1,8 @@
 export const EN = {
   exact: {
+    "Şirket adına fatura isteyen alıcılara fatura bilgisi sorulsun mu": "Whether buyers can ask for an invoice in a company's name",
+    "Kargo ücreti": "Delivery charge",
+    "Gönderim bölgesi (yurt içi / yurt dışı)": "Where the shop delivers (within the country / abroad)",
     "Ör: Seramik mağazası, Kupa Dükkanı. Sırlı kupa 320 TL, tabak seti 1.200 TL. Türkiye'ye kargo 3 günde, 14 gün iade. Kupa Dükkanı Ltd. Şti., İzmir.":
       "E.g. Ceramics shop, Kupa Dükkanı. Glazed mug ₺320, plate set ₺1,200. Delivery in 3 days, 14-day returns. Kupa Dükkanı Ltd, İzmir.",
     Mağaza: "Shop",

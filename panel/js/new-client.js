@@ -480,6 +480,7 @@ export const SHOP_INFO_GROUPS = [
       "Kargo ücreti, varsa ücretsiz kargo sınırı",
       "Sipariş en geç kaç günde ulaşır (en fazla 30 gün)",
       "İade süresi (en az 14 gün), iade adresi, iade kargosunu kim öder, anlaşmalı kargo",
+      "Şirket adına fatura isteyen alıcılara fatura bilgisi sorulsun mu",
     ],
   },
   {
@@ -530,6 +531,7 @@ export const SHOP_INFO_TEMPLATE = [
   "Kargo ücreti ve ücretsiz kargo sınırı: ",
   "En geç teslim süresi (gün): ",
   "İade süresi (gün), iade adresi, iade kargosunu kim öder: ",
+  "Şirket adına fatura bilgisi sorulsun mu: ",
   "Şirket unvanı: ",
   "MERSİS ya da vergi dairesi ve no: ",
   "Kayıtlı adres: ",

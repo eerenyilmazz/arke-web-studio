@@ -154,8 +154,22 @@ export const SiteConfigSchema = z
         returnShipping: z.enum(["seller", "buyer"]).nullable().default(null),
         returnCarrier: z.string().max(80).nullable().default(null),
         deliveryDays: z.number().int().min(1).max(30).nullable().default(null),
+        shippingFee: z.number().min(0).max(1_000_000).nullable().default(null),
+        freeShippingOver: z.number().min(0).max(1_000_000).nullable().default(null),
+        shipTo: z.enum(["domestic", "international"]).nullable().default(null),
+        corporateInvoice: z.boolean().nullable().default(null),
       })
-      .default({ returnDays: 14, returnAddress: null, returnShipping: null, returnCarrier: null, deliveryDays: null }),
+      .default({
+        returnDays: 14,
+        returnAddress: null,
+        returnShipping: null,
+        returnCarrier: null,
+        deliveryDays: null,
+        shippingFee: null,
+        freeShippingOver: null,
+        shipTo: null,
+        corporateInvoice: null,
+      }),
 
     hosting: z.object({
       model: z.enum(["managed", "client"]),

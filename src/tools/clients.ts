@@ -112,11 +112,14 @@ export function questionnaireFor(factory: FactoryConfig, args: { slug: string; r
     if (status.stage === "collecting-answers" || status.stage === "design" || status.stage === "content") {
       for (const id of ["about", "photos", "testimonials-faq", "style-references"]) openIds.add(id);
     }
-    if (PRODUCTS[product].parts.includes("legal-pages"))
+    if (PRODUCTS[product].parts.includes("legal-pages")) {
       for (const m of saleTerms(draft).missing) {
         const id = SHOP_QUESTIONS[m.field];
         if (id) openIds.add(id);
       }
+      const shop = (draft.shop ?? {}) as { corporateInvoice?: unknown; shippingFee?: unknown };
+      if (shop.corporateInvoice === null || shop.corporateInvoice === undefined) openIds.add("shop-invoice");
+    }
   }
 
   return {

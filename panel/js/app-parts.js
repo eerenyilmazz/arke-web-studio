@@ -83,6 +83,8 @@ const FACT_NAMES = {
   returnAddress: "İade adresi",
   returnShipping: "İade kargo ücretini kim öder",
   deliveryDays: "Teslim süresi (gün)",
+  shipping: "Kargo ücreti",
+  shipTo: "Gönderim bölgesi (yurt içi / yurt dışı)",
 };
 
 function saleBox(sale) {

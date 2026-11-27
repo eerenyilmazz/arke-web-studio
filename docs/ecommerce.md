@@ -85,6 +85,15 @@ per site: every client runs the same tested engine.
 
 ## Pricing and stock
 
+- **Delivery charge and region (`parts/ecommerce/app/shop-settings.js`, migration `0012_shop_settings.sql`):** the
+  client chooses free delivery, a fixed charge, or a fixed charge that is free from an order amount, and whether the
+  shop delivers abroad (`config.shop`: `shippingFee`, `freeShippingOver`, `shipTo`, `corporateInvoice`). The deploy
+  sends them in `ARKE_SELLER`; the shop owner can change the charges and the company-invoice option in the admin
+  screen (`shop_settings`), and those win. The server adds the charge to the basket and the order, refuses checkout
+  while it is not set, refuses other countries for a domestic shop, and refuses an order whose charge changed since
+  the buyer saw it. The site shows the settings through `data-arke-shop-fact` (`rules/parts.md`, "Shop facts").
+  Company invoice details (name, tax office, tax number) are optional at checkout when the shop asks for them; they
+  are stored with the order, shown to the business and erased with the buyer's data.
 - **The server is the only source of truth** for price, discount, delivery cost and stock. The page shows what the
   engine returns; the basket and checkout recalculate on the server at every step.
 - Prices are stored in minor units with the currency, VAT-inclusive for consumers, rounded once per line.

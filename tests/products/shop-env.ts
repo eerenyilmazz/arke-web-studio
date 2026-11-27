@@ -27,6 +27,7 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
     await load("catalog.js"),
     await load("basket.js"),
     await load("orders.js"),
+    await load("shop-settings.js"),
     await load("legal.js"),
     await load("payments.js"),
     await load("order-notices.js"),
@@ -143,6 +144,11 @@ export const SELLER = {
   returnCarrier: "Örnek Kargo",
   returnShipping: "seller",
   deliveryDays: 3,
+  currency: "TRY",
+  shippingFee: 0,
+  freeShippingOver: null,
+  shipTo: "international",
+  corporateInvoice: false,
 };
 
 export const WEBHOOK_SECRET = "test-webhook-secret-0123456789";

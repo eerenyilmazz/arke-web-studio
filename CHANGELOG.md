@@ -2,6 +2,27 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.29: Delivery charge, delivery region and company invoices
+
+The shop's own choices, asked from the client in the form and changeable by the shop owner in the admin screen.
+
+- **Delivery charge (`parts/ecommerce/app/shop-settings.js`, `0012_shop_settings.sql`):** free, a fixed charge, or a
+  fixed charge that is free from an order amount. The server adds it to the basket and the order total, which the
+  payment, the terms of sale and the emails now show. Checkout is refused while the charge is not set, and when it
+  changed since the buyer saw it.
+- **Delivery region:** a shop that delivers only within its country refuses other countries at checkout, and its
+  terms say so.
+- **Company invoices:** when the shop asks for them, the order form takes the company name, tax office and tax number.
+  They are stored with the order, shown in the admin screen and the business's email, and erased with the buyer.
+- **Admin screen:** a "Kargo ve fatura" card on the orders tab, where the shop owner changes the charge, the free
+  amount and the invoice option.
+- **Site (`js/arke-basket.js`):** the basket shows the delivery charge and the total; `data-arke-shop-fact` fills in
+  the delivery charge, delivery and return periods and the delivery region from the settings, so the agent never
+  writes them by hand (`rules/parts.md`, "Shop facts"); the company invoice fields appear only when asked for.
+- **Client form:** three new shop questions (delivery charge, delivery region, company invoices). The panel lists a
+  missing charge or region with the other sale facts.
+- **Fix:** the client's intake link asked showcase clients the shop questions too; it now follows the kind, and holds
+  up to 30 questions.
 ## 2.4.28: The checkout form passes the site check
 
 - The site check refused the shop's own checkout form (`data-arke-checkout-form`) as a form that posts nowhere, so a

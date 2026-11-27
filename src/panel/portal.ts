@@ -10,6 +10,7 @@ import { run } from "../lib/core/exec.js";
 import { readJsonIfExists, writeJson } from "../lib/core/files.js";
 import { clientPaths, safeJoin } from "../lib/core/paths.js";
 import { QUESTIONS } from "../schema/questions.js";
+import { readProductRecord } from "../deploy/app.js";
 import { localizedQuestion } from "../schema/questions-tr.js";
 import * as tools from "../tools.js";
 
@@ -169,10 +170,10 @@ const PAGE_LABELS: Readonly<Record<string, Record<string, string>>> = {
   en: { home: "Home", about: "About", services: "Services", gallery: "Gallery", contact: "Contact", other: "General" },
 };
 
-const MAX_QUESTIONS = 25;
+const MAX_QUESTIONS = 30;
 
-function intakeQuestions(lang: string): Array<{ id: string; text: string; hint?: string }> {
-  return QUESTIONS.filter((q) => q.audience === "client" && q.round !== "later")
+export function intakeQuestions(lang: string, product = "showcase"): Array<{ id: string; text: string; hint?: string }> {
+  return QUESTIONS.filter((q) => q.audience === "client" && q.round !== "later" && (!q.kinds || q.kinds.includes(product)))
     .slice(0, MAX_QUESTIONS)
     .map((q) => {
       const l = localizedQuestion(q, lang);
@@ -203,7 +204,7 @@ export async function createLink(factory: FactoryConfig, slug: string, kind: "in
     expiresAt,
     maxSubmissions: kind === "intake" ? 10 : 100,
     ...(kind === "intake"
-      ? { questions: intakeQuestions(lang) }
+      ? { questions: intakeQuestions(lang, readProductRecord(paths).product) }
       : { previewUrl, pages: [...(draft.pages ?? ["home"]), "other"].map((p) => ({ id: p, label: labels[p] ?? p })) }),
   };
   await call(c, "PUT", `links/${token}`, record, fetcher);
