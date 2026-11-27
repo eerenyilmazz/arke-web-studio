@@ -13,6 +13,16 @@ export function tabPublish(body, d) {
   const prod = d.approvals.find((a) => a.kind === "production");
   const pay = d.approvals.find((a) => a.kind === "payment");
   const siteOk = site.every((a) => a.valid);
+  const nextStep = !d.distReady
+    ? "Site henüz oluşturulmadı. Önce Düzenleme sekmesinden siteyi oluşturunuz."
+    : !siteOk
+      ? "Siteyi soldaki önizlemede inceleyip 1. adımdan onaylayınız."
+      : pay && !pay.valid
+        ? "Aşağıdan önizlemeyi yayınlayınız, önizlemede bir test siparişi verip ödeme testini onaylayınız."
+        : prod && !prod.valid
+          ? "Aşağıdan önizlemeyi yayınlayıp linki müşteriye gönderiniz. Müşteri beğenince yayın onayını veriniz."
+          : "Onaylar tamam. Aşağıdan siteyi canlıya alabilirsiniz.";
+  const firstSite = () => (siteOk ? null : h("span", { class: "muted small", text: " · önce 1. adım" }));
   body.append(
     h(
       "section",
@@ -22,6 +32,7 @@ export function tabPublish(body, d) {
         class: "muted small",
         text: "Onayı sadece sen verirsin: panel, başlattığın terminalde yazan onay kodunu sorar (agent bu kodu göremez). Sitede her değişiklik onayı sıfırlar.",
       }),
+      h("p", { class: "next-step small" }, h("strong", { text: "Sıradaki adım: " }), nextStep),
       h(
         "ol",
         { class: "approve-steps" },
@@ -37,7 +48,13 @@ export function tabPublish(body, d) {
           h(
             "li",
             { class: pay.valid ? "ok" : "", id: "payment-test" },
-            h("div", {}, h("strong", { text: "2. Ödeme testi" }), h("span", { class: "muted small", text: " önizlemede test siparişi verip ödeyin" })),
+            h(
+              "div",
+              {},
+              h("strong", { text: "2. Ödeme testi" }),
+              h("span", { class: "muted small", text: " önizlemede test siparişi verip ödeyin" }),
+              firstSite(),
+            ),
             pay.valid
               ? h("span", { class: "badge ok", text: "onaylandı" })
               : h(
@@ -55,6 +72,7 @@ export function tabPublish(body, d) {
               {},
               h("strong", { text: pay ? "3. Yayın onayı" : "2. Yayın onayı" }),
               h("span", { class: "muted small", text: " müşteri önizlemeyi beğenince" }),
+              firstSite(),
             ),
             prod.valid
               ? h("span", { class: "badge ok", text: "onaylandı" })
@@ -84,8 +102,8 @@ export function tabPublish(body, d) {
               ),
             ),
         ),
+        h("button", { class: "btn btn-sm", type: "button", onclick: render }, "Terminalden onayladım, ekranı yenile"),
       ),
-      h("button", { class: "btn btn-sm", type: "button", onclick: render }, "Onayı verdim, yenile"),
     ),
     h(
       "section",

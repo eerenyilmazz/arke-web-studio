@@ -3,6 +3,64 @@ export const EN = {
     "Şirket adına fatura isteyen alıcılara fatura bilgisi sorulsun mu": "Whether buyers can ask for an invoice in a company's name",
     "Kargo ücreti": "Delivery charge",
     "Gönderim bölgesi (yurt içi / yurt dışı)": "Where the shop delivers (within the country / abroad)",
+    "Bilgileri Gir": "Enter the information",
+    "Eksik Bilgiler": "Missing information",
+    "Satış metinleri ve işletmenin görevleri": "Terms of sale and the business's own duties",
+    "Satış metinleri için eksik bilgiler (bunlar tamamlanmadan sitede sipariş alınmaz):":
+      "Missing details for the terms of sale (the site takes no orders until they are complete):",
+    "Satış metinleri için gereken bilgiler tamam.": "The details needed for the terms of sale are complete.",
+    "Sitenin yapamayacağı, işletmenin kendisinin yapması gerekenler:": "What the site cannot do and the business must do itself:",
+    "Bu ülke için satış metinleri henüz yok (şimdilik Türkiye, Birleşik Krallık, İrlanda ve ABD)":
+      "No terms of sale for this country yet (for now Türkiye, the United Kingdom, Ireland and the USA)",
+    "Şirket unvanı": "Registered company name",
+    "Şirket adresi": "Company address",
+    "MERSİS veya vergi numarası": "Company number or tax number",
+    "İade adresi": "Returns address",
+    "İade kargo ücretini kim öder": "Who pays for return shipping",
+    "Teslim süresi (gün)": "Delivery time (days)",
+    "yönetim parolası": "admin password",
+    "ETBİS'e (Elektronik Ticaret Bilgi Sistemi) kayıt: satışa başlamadan önce, işletmenin kendisi yapar.":
+      "Registration with ETBİS (the Turkish e-commerce register): the business does this itself before it starts selling.",
+    "İYS (İleti Yönetim Sistemi) kaydı: kampanya e-postası veya SMS göndermeden önce gerekir.":
+      "Registration with İYS (the Turkish message consent register): needed before sending marketing emails or SMS.",
+    "e-Arşiv veya e-Fatura: faturalar işletmenin muhasebe sisteminden kesilir; site fatura kesmez.":
+      "e-Archive or e-Invoice: invoices are issued from the business's accounting system; the site does not issue invoices.",
+    "Satış metinlerini (ön bilgilendirme, mesafeli satış sözleşmesi, cayma ve iade) yayından önce bir avukata kontrol ettirin.":
+      "Have a lawyer check the terms of sale (pre-contract information, distance sales contract, withdrawal and returns) before going live.",
+    "Site yapımı yarıda kaldı": "Building the site stopped part-way",
+    'Son iş tamamlanmadı; nedeni aşağıdaki iş kaydında yazıyor. Daha önce verdiğiniz bilgiler ve yazılan dosyalar kayıtlı, yeniden girmeniz gerekmez. Sürdürmek için "Kaldığı Yerden Devam Et"e basınız.':
+      'The last job did not finish; the reason is in the job log below. The information you gave and the files already written are saved, so there is no need to enter them again. Press "Continue where it stopped" to carry on.',
+    "Eklemek istediğiniz yeni bilgi (isteğe bağlı)": "New information you want to add (optional)",
+    "Boş bırakabilirsiniz. Yeni ya da düzeltilecek bir bilgi varsa buraya yazınız.":
+      "You can leave this empty. Write here only new information or something to correct.",
+    "Kaldığı Yerden Devam Et": "Continue where it stopped",
+    "Agent sorularınızın yanıtını bekliyor": "The agent is waiting for your answers",
+    "Agent bilgileri okudu ve bazı soruları aşağıdaki iş kaydında size iletti. Yanıtları kutuya yazıp devam ettiriniz. Bilmediğiniz soruyu atlayabilirsiniz; agent bilgi uydurmaz.":
+      "The agent read the information and asked you some questions in the job log below. Write the answers in the box and continue. You can skip a question you cannot answer; the agent does not invent information.",
+    "Yanıtlarınız (isteğe bağlı)": "Your answers (optional)",
+    "Ör: Pazar günleri kapalı. Logo yok, yazı logo kullanılsın.": "E.g. Closed on Sundays. No logo; use a text logo.",
+    "Yanıtları Gönder ve Devam Et": "Send the answers and continue",
+    "Site yapımı yarıda kaldı. Bilgiler kayıtlı; kaldığı yerden devam ettirebilirsiniz.":
+      "Building the site stopped part-way. The information is saved; you can continue where it stopped.",
+    "Devam Ettir": "Continue",
+    "Agent sorularınızın yanıtını bekliyor. Yanıtlayıp siteyi devam ettiriniz.": "The agent is waiting for your answers. Answer them to continue the site.",
+    "Sorulara Git": "Go to the questions",
+    "Sıradaki adım:": "Next step:",
+    "Site henüz oluşturulmadı. Önce Düzenleme sekmesinden siteyi oluşturunuz.": "The site has not been built yet. Build it first from the Editing tab.",
+    "Siteyi soldaki önizlemede inceleyip 1. adımdan onaylayınız.": "Review the site in the preview on the left, then approve it in step 1.",
+    "Aşağıdan önizlemeyi yayınlayınız, önizlemede bir test siparişi verip ödeme testini onaylayınız.":
+      "Publish the preview below, place a test order on it, then approve the payment test.",
+    "Aşağıdan önizlemeyi yayınlayıp linki müşteriye gönderiniz. Müşteri beğenince yayın onayını veriniz.":
+      "Publish the preview below and send the link to the client. When the client is happy, give the go-live approval.",
+    "Onaylar tamam. Aşağıdan siteyi canlıya alabilirsiniz.": "All approvals are in. You can take the site live below.",
+    "· önce 1. adım": "· step 1 first",
+    "Terminalden onayladım, ekranı yenile": "I approved in the terminal; refresh",
+    "Bir yönetim parolası belirleyiniz. Müşteri yönetim ekranına bu parolayla girer; parola olmadan site yayınlanamaz.":
+      "Set an admin password. The client signs in to the admin screen with it; the site cannot be published without it.",
+    "Aşağıdaki eksik satış bilgilerini müşteriden alınız; bunlar tamamlanmadan sitede sipariş alınmaz.":
+      "Get the missing sales details below from the client; the site takes no orders until they are complete.",
+    "Cevaplar agent'a gönderilir; agent bilgileri siteye işler ve gerekirse sayfaları günceller. Yayın yapamaz, onay veremez.":
+      "The answers go to the agent, which adds them to the site and updates pages if needed. It cannot publish or approve.",
     "Ör: Seramik mağazası, Kupa Dükkanı. Sırlı kupa 320 TL, tabak seti 1.200 TL. Türkiye'ye kargo 3 günde, 14 gün iade. Kupa Dükkanı Ltd. Şti., İzmir.":
       "E.g. Ceramics shop, Kupa Dükkanı. Glazed mug ₺320, plate set ₺1,200. Delivery in 3 days, 14-day returns. Kupa Dükkanı Ltd, İzmir.",
     Mağaza: "Shop",
@@ -47,8 +105,8 @@ export const EN = {
     "Test anahtarları kaydedildi.": "Test keys saved.",
     "Canlı anahtarlar kaydedildi.": "Live keys saved.",
     kayıtlı: "saved",
-    "Bu fabrikada henüz hazır bir ödeme firması bağlantısı yok. Müşterinin ödeme firması belli olunca bağlantısı eklenir; o zamana kadar önizlemede fabrikanın test ödeme sayfası çalışır, canlı site ödeme alamaz.":
-      "This factory has no ready payment provider connection yet. It is added once the client's provider is known; until then the preview uses the factory's test payment page and the live site cannot take payments.",
+    "Panelde henüz hazır bir ödeme firması bağlantısı yok. Müşterinin ödeme firması belli olunca bağlantısı eklenir; o zamana kadar önizlemede deneme ödeme sayfası çalışır, canlı site ödeme alamaz.":
+      "The panel has no ready payment provider connection yet. It is added once the client's provider is known; until then the preview uses a test payment page and the live site cannot take payments.",
     Seçiniz: "Choose",
     "Ödeme firması": "Payment provider",
     "Ödeme firması kaydedildi.": "Payment provider saved.",
@@ -57,7 +115,7 @@ export const EN = {
     "Ödeme testi": "Payment test",
     "2. Ödeme testi": "2. Payment test",
     "3. Yayın onayı": "3. Publish approval",
-    " önizlemede test siparişi verip ödeyin": " place and pay a test order on the preview",
+    "önizlemede test siparişi verip ödeyin": "place and pay a test order on the preview",
     "Kontrol et ve onayla": "Check and approve",
     "Ödeme testini onayla": "Approve the payment test",
     "Ödeme testi onaylandı.": "Payment test approved.",
@@ -334,7 +392,7 @@ export const EN = {
     "Parolayı Değiştir": "Change the Password",
     "Parolayı Kaydet": "Save the Password",
     "Bildirim adresi (isteğe bağlı)": "Notification address (optional)",
-    "Webhook adresi": "Webhook address",
+    "Bildirim bağlantısı": "Notification link (webhook)",
     "Yeni mesajlar ayrıca bu adrese gönderilir (Slack, Discord ya da bir Telegram aktarıcısı). Boş bırakılırsa mesajlar yalnızca yönetim ekranında görünür.":
       "New messages are also sent to this address (Slack, Discord or a Telegram relay). Without one, messages only appear in the admin screen.",
     "Adresi Kaydet": "Save the Address",
@@ -364,7 +422,8 @@ export const EN = {
     İşletme: "Business",
     "İşletme adı": "Business name",
     "Kısa ad": "Short name",
-    "Klasör ve adres için; otomatik dolar, sonradan değişmez.": "For the folder and the address; filled automatically, cannot be changed later.",
+    "Panelde ve site adresinde kullanılır; addan otomatik doldurulur, sonradan değişmez.":
+      "Used in the panel and in the site's address; filled in from the name, cannot be changed later.",
     Sektör: "Sector",
     "İngilizce kısa ad en iyi sonucu verir: barber shop, pickle shop, dentist.": "A short English name works best: barber shop, pickle shop, dentist.",
     Ülke: "Country",
@@ -834,8 +893,6 @@ export const EN = {
       "Use this if the client answered the form question by question. Empty answers are skipped; if they wrote 'please suggest', write that as it is.",
     "Sektöre özel": "For the sector",
     "İleride ilgilenebilecekleri": "Might interest them later",
-    "Agent sadece fabrika araçlarını kullanır; dosya düzenleyemez, komut çalıştıramaz, yayın yapamaz.":
-      "The agent uses only the factory's tools; it cannot edit files, run commands or publish.",
     "Yüklendi, agent kaydedecek": "Uploaded; the agent will save it",
     "Henüz dosya yok.": "No files yet.",
     "Müşteri logosu": "Client logo",
@@ -1744,6 +1801,11 @@ export const EN = {
       "Codex usage limit reached. The written files stay; try again when the limit resets. ({})",
     ],
     ["Agent tamamlanamadı ({}).", "The agent could not finish ({})."],
+    [
+      "Agent işi bitiremeden durdu (teknik kod: {}). Yazılan dosyalar duruyor; aynı düğmeye tekrar basarak kaldığı yerden devam ettirebilirsiniz.",
+      "The agent stopped before finishing (technical code: {}). The written files stay; press the same button again to continue where it stopped.",
+    ],
+    ["{}: yarıda kaldı. Nedeni iş kaydında yazıyor.", "{}: stopped before finishing. The reason is in the job log."],
     ["Yedek alınamadı: {}", "Backup failed: {}"],
     ['Yedekte "{}" klasörü yok.', 'The backup has no "{}" folder.'],
     ["{}: site.config.json okunamıyor.", "{}: site.config.json cannot be read."],

@@ -182,7 +182,11 @@ export function startPolling() {
     state.pollTimer = null;
     setStatus(null);
     toast(
-      next.status === "succeeded" ? `${next.title}: tamamlandı.` : `${next.title}: ${STATUS_BADGE[next.status]?.[1] || next.status}.`,
+      next.status === "succeeded"
+        ? `${next.title}: tamamlandı.`
+        : next.status === "failed"
+          ? `${next.title}: yarıda kaldı. Nedeni iş kaydında yazıyor.`
+          : `${next.title}: ${STATUS_BADGE[next.status]?.[1] || next.status}.`,
       next.status !== "succeeded",
     );
     render();

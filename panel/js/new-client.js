@@ -146,7 +146,7 @@ function wizardSteps(f) {
             "div",
             { class: "two" },
             field("nc-name", "İşletme adı", name),
-            field("nc-slug", "Kısa ad", slug, "Klasör ve adres için; otomatik dolar, sonradan değişmez."),
+            field("nc-slug", "Kısa ad", slug, "Panelde ve site adresinde kullanılır; addan otomatik doldurulur, sonradan değişmez."),
           ),
           field("nc-industry", "Sektör", industry, "İngilizce kısa ad en iyi sonucu verir."),
           sectorSuggestions(industry),

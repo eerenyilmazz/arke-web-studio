@@ -67,7 +67,7 @@ export function failureText(summary: string | undefined, subtype: unknown): stri
     return `Claude kullanım limitin doldu${reset ? ` (sıfırlanma: ${reset})` : ""}. Sitede bir sorun yok; yazılan dosyalar duruyor. Limit açılınca aynı düğmeye tekrar bas, agent kaldığı yerden devam eder.`;
   }
   if (subtype === "error_max_turns") return "Agent adım sınırına ulaştı. Tekrar başlatırsan yazdıklarının üstüne devam eder.";
-  return `Agent tamamlanamadı (${typeof subtype === "string" ? subtype : "hata"}).`;
+  return `Agent işi bitiremeden durdu (teknik kod: ${typeof subtype === "string" ? subtype : "hata"}). Yazılan dosyalar duruyor; aynı düğmeye tekrar basarak kaldığı yerden devam ettirebilirsiniz.`;
 }
 
 function shortTool(name: string): string {
