@@ -2,6 +2,26 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.30: The panel explains its next step
+
+The panel is easier to use the first time, without someone explaining it.
+
+- **A stopped job says what happened:** after a "Siteyi hazırla" job stops, the box no longer reads "Bilgileri
+  Tamamla" and asks for the client's information again. It says the job stopped part-way, that the earlier
+  information and files are saved, and that the text box is optional. The button reads "Kaldığı Yerden Devam Et".
+  When the job finished with questions instead, the box says the agent is waiting for answers. The status strip
+  above points to the same step ("Devam Ettir" / "Sorulara Git").
+- **Plain failure messages:** a stopped job's toast says the reason is in the job log, and the log line no longer
+  shows only "Agent tamamlanamadı (error_during_execution)": it says the files stay and how to continue.
+- **Onay ve Yayın** opens with one "Sıradaki adım" line, and the approvals that wait for step 1 say so. Their
+  disabled buttons are readable in the dark theme. "Onayı verdim, yenile" moved next to the terminal commands as
+  "Terminalden onayladım, ekranı yenile".
+- **Yönetim Ekranı** opens with its next step (set the admin password, or collect the missing sales details).
+  "fabrika" and "Webhook adresi" became plain Turkish.
+- The Müşteri Bilgileri sub-tabs wrap instead of scrolling out of sight, and a few hints say what a field or
+  button does (the short name in the new-client form, the "Agent'a işlet" button).
+- The shop screens' missing English strings were added (terms of sale, the business's duties, missing facts).
+
 ## 2.4.29: Delivery charge, delivery region and company invoices
 
 The shop's own choices, asked from the client in the form and changeable by the shop owner in the admin screen.
