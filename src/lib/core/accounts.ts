@@ -154,6 +154,11 @@ export function resetAccountsForTest(): void {
 
 export const SECRET_NAME_PATTERN = /^[A-Z][A-Z0-9_]{1,63}$/;
 const CLIENT_SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/;
+
+export function localPreviewDir(slug: string): string {
+  if (!CLIENT_SLUG.test(slug)) throw new Error("Geçersiz müşteri kısa adı.");
+  return path.join(dir(), "local-preview", slug);
+}
 const MAX_SECRET_CHARS = 4000;
 
 interface ClientSecretsFile {

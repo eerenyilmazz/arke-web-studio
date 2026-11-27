@@ -189,9 +189,10 @@ shop's own settings: the client gives them in the form, and the shop owner can c
 admin screen. **Never write these amounts or periods into a page.** Place an element and the part fills it:
 
 ```html
-<p>Kargo: <span data-arke-shop-fact="shipping"></span></p>
-<p>En geç <span data-arke-shop-fact="delivery-days"></span> içinde kargoda · <span data-arke-shop-fact="return-days"></span> içinde iade</p>
-<p data-arke-shop-fact="ship-to"></p>
+<p data-arke-shop-line hidden><span data-arke-shop-fact="shipping"></span></p>
+<p data-arke-shop-line hidden>En geç <span data-arke-shop-fact="delivery-days"></span> içinde kargoda</p>
+<p data-arke-shop-line hidden><span data-arke-shop-fact="return-days"></span> içinde iade</p>
+<p data-arke-shop-fact="ship-to" hidden></p>
 ```
 
 - `shipping` gives "Kargo ücretsiz", "Kargo 79 ₺" or "Kargo 79 ₺; 1.000 ₺ ve üzeri siparişlerde ücretsiz" (in
@@ -199,8 +200,10 @@ admin screen. **Never write these amounts or periods into a page.** Place an ele
   the shop delivers abroad.
 - Put `shipping` near the add-to-basket button on product pages, in the basket summary and on the delivery and
   returns page; the home page may show it in one short line.
-- An element gets `data-state="ready"`, or is hidden with `data-state="empty"` while the fact is not set, or gets
-  `data-state="error"`. For another language set `data-msg-shipping-free`, `data-msg-shipping-fee` (`{fee}`),
+- Any words around a fact go inside a `data-arke-shop-line` wrapper with that one fact, written `hidden`. The part
+  shows the wrapper once the fact is filled, and keeps it hidden while the fact is not set or cannot be loaded, so a
+  half sentence ("En geç içinde kargoda") never shows. Never put two facts in one wrapper. An element gets
+  `data-state="ready"`, `"empty"` or `"error"`. For another language set `data-msg-shipping-free`, `data-msg-shipping-fee` (`{fee}`),
   `data-msg-shipping-over` (`{fee}`, `{over}`), `data-msg-days` (`{n}`), `data-msg-ship-domestic` and
   `data-msg-ship-abroad` on the element.
 - While the delivery charge is not set, `get_client_status` → `sale.missing` lists it and the shop cannot take

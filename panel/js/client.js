@@ -306,10 +306,27 @@ export function previewPane(d) {
     d.qualityReport ? h("details", { class: "pv-more" }, h("summary", { text: "Kontrol ayrıntıları" }), qualityTable(d.qualityReport)) : null,
     versionsCard(d),
   );
+  const note = h("p", { class: "small pv-note", hidden: true });
+  screen.before(note);
   api("POST", `/api/clients/${slug}/preview`)
     .then((r) => {
       const frame = h("iframe", { src: r.url, title: device === "phone" ? "Telefon görünümü" : "Masaüstü görünümü", tabindex: "-1" });
       screen.replaceChildren(frame);
+      if (r.app) {
+        note.replaceChildren(
+          "Mağaza bu bilgisayarda deneme veritabanıyla çalışıyor; gerçek siteye dokunmaz. ",
+          r.adminPassword
+            ? h("a", { href: `${r.url}admin`, target: "_blank", rel: "noopener" }, "Yönetim ekranını aç")
+            : h("span", { text: "Ürün eklemek için önce Müşteri Bilgileri → Yönetim Ekranı'ndan bir yönetim parolası belirleyin." }),
+          r.adminPassword ? " ve oradan ürün ekleyin. Ödemeler test ödeme sayfasından yapılır, para çekilmez." : "",
+        );
+        note.className = "small pv-note ok-text";
+        note.hidden = false;
+      } else if (r.notice) {
+        note.textContent = `${r.notice} Bu önizlemede ürünler, sepet ve ödeme çalışmaz; denemek için Yayın → Önizleme yayınla'yı kullanın.`;
+        note.className = "small pv-note warn-text";
+        note.hidden = false;
+      }
       if (device === "desktop") {
         const fit = () => {
           const w = screen.clientWidth;

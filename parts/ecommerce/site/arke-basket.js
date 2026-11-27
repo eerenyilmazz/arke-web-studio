@@ -512,6 +512,12 @@
     return "";
   }
 
+  function showLine(el, shown) {
+    const line = el.closest("[data-arke-shop-line]");
+    if (line) line.hidden = !shown;
+    else el.hidden = !shown;
+  }
+
   async function shopFacts() {
     const facts = [...document.querySelectorAll("[data-arke-shop-fact]")];
     const invoices = [...document.querySelectorAll("[data-arke-invoice]")];
@@ -522,7 +528,10 @@
       if (!r.ok) throw new Error(String(r.status));
       s = await r.json();
     } catch {
-      for (const el of facts) el.setAttribute("data-state", "error");
+      for (const el of facts) {
+        el.setAttribute("data-state", "error");
+        showLine(el, false);
+      }
       return;
     }
     const currency = s.currency || "TRY";
@@ -531,6 +540,7 @@
       el.textContent = text;
       el.hidden = !text;
       el.setAttribute("data-state", text ? "ready" : "empty");
+      showLine(el, Boolean(text));
     }
     for (const box of invoices) {
       box.hidden = !s.corporateInvoice;
