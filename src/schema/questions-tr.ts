@@ -38,6 +38,10 @@ export const QUESTIONS_TR: Readonly<Record<string, { text: string; hint?: string
     text: "Alt bilgi ve gizlilik metni için: şirket unvanı, adres, vergi dairesi ve numarası (varsa MERSİS numarası).",
     hint: "Formdan bilgi topluyorsanız KVKK aydınlatma metni için gereklidir.",
   },
+  "shop-returns": {
+    text: "Online mağazanız için: müşteri bir ürünü kaç gün içinde iade edebilir (en az 14 gün)? İadeler hangi adrese gönderilir? İade kargo ücretini kim öder, siz mi müşteri mi? İade için anlaşmalı bir kargo firmanız var mı?",
+  },
+  "shop-delivery": { text: "Bir sipariş müşteriye en geç kaç günde ulaşır (en fazla 30 gün)?" },
   "style-references": { text: "Beğendiğiniz iki web sitesi ve kesinlikle istemediğiniz iki tarz." },
   "ai-crawlers": { text: "Yapay zekâ arama araçları (ör. ChatGPT, Perplexity) sitenizi okuyabilsin mi? Varsayılan: evet.", choices: ["Evet", "Hayır"] },
   rights: { text: "Gönderdiğiniz her logo, fotoğraf ve metnin size ait olduğunu ya da kullanım izniniz olduğunu onaylayın.", choices: ["Onaylıyorum"] },

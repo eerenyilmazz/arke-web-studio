@@ -9,6 +9,7 @@ export interface QuestionnaireInput {
   readonly replyBy?: string;
   readonly sharedFolderNote?: string;
   readonly lang?: string;
+  readonly product?: string;
 }
 
 const WORDS = {
@@ -55,7 +56,7 @@ export interface Questionnaire {
 export function buildQuestionnaire(input: QuestionnaireInput): Questionnaire {
   const lang = input.lang === "tr" ? "tr" : "en";
   const w = WORDS[lang];
-  const clientQs = QUESTIONS.filter((q) => q.audience === "client");
+  const clientQs = QUESTIONS.filter((q) => q.audience === "client" && (!q.kinds || (input.product !== undefined && q.kinds.includes(input.product))));
   const selected =
     input.round === 1
       ? clientQs.filter((q) => q.round === 1)

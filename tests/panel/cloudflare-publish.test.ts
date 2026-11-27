@@ -177,13 +177,13 @@ describe("the person's Cloudflare account in the panel", () => {
     const { base, auth } = await start();
     const json = { ...auth, "Content-Type": "application/json" };
     const { products } = (await (await fetch(`${base}/api/products`, { headers: auth })).json()) as { products: Array<{ id: string; status: string }> };
-    expect(products.map((p) => `${p.id}:${p.status}`)).toEqual(["showcase:active", "ecommerce:soon", "booking:soon", "restaurant:soon"]);
+    expect(products.map((p) => `${p.id}:${p.status}`)).toEqual(["showcase:active", "ecommerce:active", "booking:soon", "restaurant:soon"]);
     await fetch(`${base}/api/clients`, {
       method: "POST",
       headers: json,
       body: JSON.stringify({ slug: "kind-co", businessName: "Kind Co", industry: "bakery", hostingModel: "managed" }),
     });
-    expect((await fetch(`${base}/api/clients/kind-co/business`, { method: "PUT", headers: json, body: JSON.stringify({ product: "ecommerce" }) })).status).toBe(
+    expect((await fetch(`${base}/api/clients/kind-co/business`, { method: "PUT", headers: json, body: JSON.stringify({ product: "booking" }) })).status).toBe(
       400,
     );
     const saved = await fetch(`${base}/api/clients/kind-co/business`, { method: "PUT", headers: json, body: JSON.stringify({ product: "showcase" }) });

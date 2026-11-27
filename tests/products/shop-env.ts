@@ -1,8 +1,8 @@
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
+import { localD1 } from "./d1.js";
 import { hashAdminPassword, installParts } from "../../src/parts/install.js";
 import { PRODUCTS } from "../../src/products/registry.js";
 
@@ -14,48 +14,33 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
   installParts({ root, factoryDir: path.join(root, ".factory") } as never, PRODUCTS.ecommerce);
   const load = async (file: string) => (await import(pathToFileURL(path.join(root, "app", "parts", file)).href)).default;
   const { createApp } = await import(pathToFileURL(path.join(root, "app", "parts", "core.js")).href);
-  const db = new DatabaseSync(":memory:");
-  const migrations = path.join(root, "app", "migrations");
-  for (const f of readdirSync(migrations).sort()) db.exec(readFileSync(path.join(migrations, f), "utf8"));
-  const stmt = (sql: string, args: unknown[] = []) => ({
-    sql,
-    args,
-    bind: (...a: unknown[]) => stmt(sql, a),
-    first: async () => db.prepare(sql).get(...(args as never[])) ?? null,
-    all: async () => ({ results: db.prepare(sql).all(...(args as never[])) }),
-    run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...(args as never[])).changes) } }),
-  });
+  const { db, DB } = localD1(path.join(root, "app", "migrations"));
   const env = {
-    DB: {
-      prepare: (sql: string) => stmt(sql),
-      batch: async (list: Array<ReturnType<typeof stmt>>) => {
-        db.exec("BEGIN");
-        try {
-          const out = list.map((s) => {
-            const results = db.prepare(s.sql).all(...(s.args as never[]));
-            const changes = /^\s*(INSERT|UPDATE|DELETE)/i.test(s.sql) ? Number((db.prepare("SELECT changes() AS n").get() as { n: number }).n) : 0;
-            return { results, meta: { changes } };
-          });
-          db.exec("COMMIT");
-          return out;
-        } catch (error) {
-          db.exec("ROLLBACK");
-          throw error;
-        }
-      },
-    },
+    DB,
     ASSETS: { fetch: async () => new Response("page") },
     ADMIN_PASSWORD_HASH: hashAdminPassword(PASSWORD),
     SESSION_SECRET: "s".repeat(40),
     ARKE_LOCALE: "tr-TR",
     ARKE_SELLER: JSON.stringify(SELLER),
   } as Record<string, unknown> & { DB: unknown; ASSETS: unknown };
-  const parts = [await load("catalog.js"), await load("basket.js"), await load("orders.js"), await load("legal.js"), await load("payments.js"), await load("order-notices.js"), await load("inbox.js")];
+  const parts = [
+    await load("catalog.js"),
+    await load("basket.js"),
+    await load("orders.js"),
+    await load("legal.js"),
+    await load("payments.js"),
+    await load("order-notices.js"),
+    await load("inbox.js"),
+  ];
   const adminHtml = opts.adminHtml ? readFileSync(path.join(root, "app", "admin.html"), "utf8") : "<p></p>";
   const app = createApp({ adminHtml, parts });
   const flow = await import(pathToFileURL(path.join(root, "app", "parts", "order-flow.js")).href);
   const call = (p: string, init: RequestInit = {}) => app.fetch(new Request(`${ORIGIN}${p}`, init), env, {}) as Promise<Response>;
-  const login = await call("/api/admin/login", { method: "POST", body: JSON.stringify({ password: PASSWORD }), headers: { "Content-Type": "application/json" } });
+  const login = await call("/api/admin/login", {
+    method: "POST",
+    body: JSON.stringify({ password: PASSWORD }),
+    headers: { "Content-Type": "application/json" },
+  });
   const cookie = login.headers.get("Set-Cookie")!.split(";")[0]!;
   const admin = async (method: string, p: string, body: unknown) =>
     (await call(p, { method, body: JSON.stringify(body), headers: { Cookie: cookie, Origin: ORIGIN, "Content-Type": "application/json" } })).json();
@@ -94,8 +79,11 @@ export async function shopApp(opts: { adminHtml?: "installed" } = {}) {
     return { status: r.status, body: (await r.json()) as { redirectUrl?: string; error?: string } };
   };
   const sessionOf = (ref: string, attempt = 1) =>
-    (db.prepare("SELECT p.session_id FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.ref = ? AND p.attempt = ?").get(ref, attempt) as { session_id: string })
-      .session_id;
+    (
+      db.prepare("SELECT p.session_id FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.ref = ? AND p.attempt = ?").get(ref, attempt) as {
+        session_id: string;
+      }
+    ).session_id;
   const { hmac } = await import(pathToFileURL(path.join(root, "app", "parts", "core.js")).href);
   const event = async (body: Record<string, unknown>, secret = WEBHOOK_SECRET) => {
     const raw = JSON.stringify(body);

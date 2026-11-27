@@ -1,4 +1,4 @@
-import { addonsEditor } from "./addons.js";
+import { ADDONS, addonsEditor } from "./addons.js";
 import { api, h, ICON, ignoreOptional, LANG_NAMES, PACKAGE_NAMES, svg } from "./core.js";
 import { locale } from "./i18n.js";
 import { rankedDesigns } from "./library.js";
@@ -35,12 +35,15 @@ export function productField() {
   let chosen = "showcase";
   const names = { showcase: "Tanıtım sitesi" };
   const summaries = {};
+  const extras = {};
+  const listeners = [];
   const showSummary = () => (summary.textContent = summaries[chosen] || "");
   const draw = (products) => {
     box.replaceChildren(
       ...products.map((p) => {
         names[p.id] = p.name;
         summaries[p.id] = p.summary;
+        if (p.addons) extras[p.id] = p.addons;
         const soon = p.status !== "active";
         const input = h("input", {
           type: "radio",
@@ -54,6 +57,7 @@ export function productField() {
         input.addEventListener("change", () => {
           chosen = p.id;
           showSummary();
+          for (const fn of listeners) fn();
         });
         return h(
           "label",
@@ -70,7 +74,13 @@ export function productField() {
   api("GET", "/api/products")
     .then((r) => draw(r.products))
     .catch(() => undefined);
-  return { el: h("div", { class: "nc-kind" }, box, summary), value: () => chosen, label: () => names[chosen] || chosen };
+  return {
+    el: h("div", { class: "nc-kind" }, box, summary),
+    value: () => chosen,
+    label: () => names[chosen] || chosen,
+    addons: () => extras[chosen] ?? null,
+    onChange: (fn) => listeners.push(fn),
+  };
 }
 
 const SECTOR_SUGGESTIONS = ["hair salon", "barber shop", "dentist", "bakery", "cafe", "restaurant", "law firm", "accountant", "plumber", "beauty salon"];
@@ -181,12 +191,16 @@ export function packageField(onChange) {
   return { el: cards.el, value: cards.value, label: () => options.find((o) => o.value === cards.value())?.label || "" };
 }
 
-export function pricingFields(country, lang, currency) {
+export function pricingFields(country, lang, currency, kind) {
+  const skipped = () => {
+    const allowed = kind?.addons();
+    return ["language", ...(allowed ? ADDONS.map((a) => a.id).filter((id) => !allowed.includes(id)) : [])];
+  };
   const price = h("input", { id: "nc-price", type: "number", min: 0, step: "50", placeholder: "18000", inputmode: "numeric" });
   const sign = h("span", { class: "nc-affix", "aria-hidden": "true" });
   const priceBox = h("div", { class: "nc-money" }, sign, price);
   const deadline = h("input", { id: "nc-deadline", type: "date" });
-  let extras = addonsEditor([], { prices: true, skip: ["language"], idPrefix: "nc-ad", currencySign: SIGNS[currency()] });
+  let extras = addonsEditor([], { prices: true, skip: skipped(), idPrefix: "nc-ad", currencySign: SIGNS[currency()] });
   const extrasBox = h("div", { class: "nc-addons" }, extras.el);
   const langPrice = h("input", { id: "nc-lang-price", type: "number", min: 0, step: "any", placeholder: "Fiyat", "aria-label": "İkinci dil fiyatı" });
   const langRow = h(
@@ -202,12 +216,15 @@ export function pricingFields(country, lang, currency) {
     sign.textContent = SIGNS[currency()];
   };
   lang.addEventListener("change", showLangRow);
-  country.addEventListener("change", () => {
-    const chosen = extras.value();
-    extras = addonsEditor(chosen, { prices: true, skip: ["language"], idPrefix: "nc-ad", currencySign: SIGNS[currency()] });
+  const redraw = () => {
+    const skip = skipped();
+    const chosen = extras.value().filter((a) => !skip.includes(a.id));
+    extras = addonsEditor(chosen, { prices: true, skip, idPrefix: "nc-ad", currencySign: SIGNS[currency()] });
     extrasBox.replaceChildren(extras.el);
     showLangRow();
-  });
+  };
+  country.addEventListener("change", redraw);
+  kind?.onChange(redraw);
   const soldExtras = () => [
     ...(lang.value ? [{ id: "language", price: langPrice.value === "" ? null : Number(langPrice.value), value: lang.value }] : []),
     ...extras.value(),

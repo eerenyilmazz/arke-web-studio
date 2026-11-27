@@ -48,8 +48,8 @@ rollback, removal, backup and restore. The bugs found were fixed in 2.4.2.
 ### Plan 2 · E-commerce
 
 Online selling with products, a cart and the client's own payment account. The agent does not write payment code; it
-places and styles the factory's tested ready-made parts. The kind stays closed in the panel ("coming soon") until the
-plan is finished. Three documents split the work: the pages the agent designs (`rules/products/ecommerce.md`), the
+places and styles the factory's tested ready-made parts. The kind is open in the panel since 2.4.25; a shop goes live
+once the client's own payment provider has an adapter and passed the payment test. Three documents split the work: the pages the agent designs (`rules/products/ecommerce.md`), the
 parts it places (`rules/parts.md`), and the engine's architecture and business rules that every part below must meet
 (`docs/ecommerce.md`: payments, pricing, stock, basket, orders, search, tax, legal).
 
@@ -66,7 +66,7 @@ parts it places (`rules/parts.md`), and the engine's architecture and business r
 | 2.8 | Legal pages: distance sales contract, pre-information form, withdrawal and returns in TR; Consumer Contracts in the UK; KVKK and GDPR texts according to order data | kind + `rules/privacy.md` · ✅ 2.4.22 (TR, UK, IE, US; lawyer review before sale) |
 | 2.9 | Payment test approval: before going live, a test-mode payment is made and a human approves | core (approvals) · ✅ 2.4.23 |
 | 2.10 | The client's payment keys in the panel: stored encrypted, invisible to the agent, sent to the Worker as a secret on publishing | core · ✅ 2.4.24 (provider list fills as adapters are added) |
-| 2.11 | Open the kind; end-to-end tests (cart → payment → order → admin screen), CHANGELOG and README | kind |
+| 2.11 | Open the kind; end-to-end tests (cart → payment → order → admin screen), CHANGELOG and README | kind · ✅ 2.4.25 |
 
 ### Plan 3 · Booking
 
