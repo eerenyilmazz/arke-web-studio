@@ -921,6 +921,7 @@ h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; }
 .sidebar .btn-primary, .btn-ok { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .sidebar .btn-primary:hover, .btn-ok:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
 [data-theme="dark"] .btn-ok { color: var(--accent-ink); }
+.btn-ok:disabled, [data-theme="dark"] .btn-ok:disabled { background: var(--surface-2); border-color: var(--line); color: var(--ink-3); }
 .main-nav a[aria-current]::before { background: var(--accent); }
 .brand-mark .floor.f1 { fill: currentColor; }
 
@@ -1136,9 +1137,10 @@ h2 { font-weight: 600; }
 
 .topbar { z-index: 15; }
 .toast { z-index: 30; }
-.info-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; width: 100%; margin-bottom: 1rem; }
+.info-tabs { display: flex; flex-wrap: wrap; width: 100%; margin-bottom: 1rem; }
 .info-tabs button { white-space: nowrap; flex: 0 0 auto; }
 .info-tabs button[aria-selected="true"] { background: var(--primary); color: var(--primary-ink); }
 .settings-group > .settings-title { display: none; }
 
 .warn-text { margin: 0; color: var(--warn); background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: 8px; padding: .45rem .65rem; }
+.next-step { margin: 0; color: var(--ink); background: var(--accent-soft); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .65rem; }

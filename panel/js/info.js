@@ -200,7 +200,10 @@ export async function tabAnswers(body, d, { compact = false } = {}) {
         },
         "Agent'a işlet",
       ),
-      h("span", { class: "muted small", text: "Agent sadece fabrika araçlarını kullanır; dosya düzenleyemez, komut çalıştıramaz, yayın yapamaz." }),
+      h("span", {
+        class: "muted small",
+        text: "Cevaplar agent'a gönderilir; agent bilgileri siteye işler ve gerekirse sayfaları günceller. Yayın yapamaz, onay veremez.",
+      }),
     ),
   );
 }

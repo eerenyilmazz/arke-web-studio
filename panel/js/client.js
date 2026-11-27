@@ -29,7 +29,7 @@ import { versionsCard } from "./versions.js";
 import { runAgent, runTask, startPolling } from "./jobs.js";
 import { tabProposal } from "./proposal.js";
 import { setStatus } from "./router.js";
-import { logoBanner, paymentBanner, tabWork, upgradeBanner } from "./client-work.js";
+import { logoBanner, paymentBanner, prepareMode, tabWork, upgradeBanner } from "./client-work.js";
 import { approveDialog } from "./approval.js";
 
 export async function renderClient(view, slug, tab) {
@@ -210,18 +210,27 @@ export function nextAction(d) {
         actions: [btn("Onayla", () => approveDialog(d, "site"), "btn btn-ok", busy), btn("Revizyon Talep Et", revise)],
       };
     }
+    const toPrepare = () => {
+      location.hash = `#/musteri/${slug}/duzenle`;
+      setTimeout(() => {
+        $(".card.prep")?.scrollIntoView({ block: "start" });
+        $("#prep-text")?.focus({ preventScroll: true });
+      }, 150);
+    };
+    const mode = prepareMode(d);
+    if (mode === "stopped")
+      return {
+        text: "Site yapımı yarıda kaldı. Bilgiler kayıtlı; kaldığı yerden devam ettirebilirsiniz.",
+        actions: [btn("Devam Ettir", toPrepare, "btn btn-primary")],
+      };
+    if (mode === "questions")
+      return {
+        text: "Agent sorularınızın yanıtını bekliyor. Yanıtlayıp siteyi devam ettiriniz.",
+        actions: [btn("Sorulara Git", toPrepare, "btn btn-primary")],
+      };
     return {
       text: "Müşteri bilgilerini girip siteyi oluşturunuz.",
-      actions: [
-        btn(
-          "Bilgileri Gir",
-          () => {
-            location.hash = `#/musteri/${slug}/duzenle`;
-            setTimeout(() => $("#prep-text")?.focus(), 120);
-          },
-          "btn btn-primary",
-        ),
-      ],
+      actions: [btn("Bilgileri Gir", toPrepare, "btn btn-primary")],
     };
   }
   const preview = d.lastDeploy && d.lastDeploy.target === "preview" && d.lastDeploy.hash === d.status.contentHash ? d.lastDeploy : null;

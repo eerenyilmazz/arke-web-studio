@@ -106,21 +106,49 @@ export function upgradeBanner(d) {
   );
 }
 
+export function prepareMode(d) {
+  const last = d.history.filter((j) => j.kind === "create-site").at(-1);
+  if (!last) return "first";
+  return last.status === "succeeded" && d.status.designPlan?.state !== "approved" ? "questions" : "stopped";
+}
+
+const PREPARE_TEXT = {
+  first: {
+    title: "Müşteri Bilgileri ve Site Oluşturma",
+    lead: "Bilgileri yapıştırınız, varsa logo ve görselleri ekleyiniz. Eksik bilgi olursa size sorulur.",
+    label: null,
+    placeholder: "Müşteriye ait bilgileri yapıştırınız: faaliyet alanı, hizmetler, fiyatlar, iletişim, renk tercihleri… Sıra ve biçim önemli değildir.",
+    button: "Siteyi Oluştur",
+  },
+  stopped: {
+    title: "Site yapımı yarıda kaldı",
+    lead: 'Son iş tamamlanmadı; nedeni aşağıdaki iş kaydında yazıyor. Daha önce verdiğiniz bilgiler ve yazılan dosyalar kayıtlı, yeniden girmeniz gerekmez. Sürdürmek için "Kaldığı Yerden Devam Et"e basınız.',
+    label: "Eklemek istediğiniz yeni bilgi (isteğe bağlı)",
+    placeholder: "Boş bırakabilirsiniz. Yeni ya da düzeltilecek bir bilgi varsa buraya yazınız.",
+    button: "Kaldığı Yerden Devam Et",
+  },
+  questions: {
+    title: "Agent sorularınızın yanıtını bekliyor",
+    lead: "Agent bilgileri okudu ve bazı soruları aşağıdaki iş kaydında size iletti. Yanıtları kutuya yazıp devam ettiriniz. Bilmediğiniz soruyu atlayabilirsiniz; agent bilgi uydurmaz.",
+    label: "Yanıtlarınız (isteğe bağlı)",
+    placeholder: "Ör: Pazar günleri kapalı. Logo yok, yazı logo kullanılsın.",
+    button: "Yanıtları Gönder ve Devam Et",
+  },
+};
+
 export function prepareCard(d) {
   const slug = d.status.slug;
   const busy = isBusy();
   const working = busy && state.running.slug === slug;
   const draft = (state.drafts[slug] ||= { answers: {}, extras: {}, later: new Set(), freeText: "" });
-  const ranBefore = d.history.some((j) => j.kind === "create-site");
+  const copy = PREPARE_TEXT[prepareMode(d)];
   const box = h("textarea", {
     id: "prep-text",
     class: "field big-paste",
-    rows: 8,
+    rows: copy.label ? 4 : 8,
     maxlength: 20000,
     disabled: working,
-    placeholder: ranBefore
-      ? 'Sorulan eksik bilgileri ya da yeni bilgileri yazınız, ardından "Siteyi Oluştur"a tekrar basınız.'
-      : "Müşteriye ait bilgileri yapıştırınız: faaliyet alanı, hizmetler, fiyatlar, iletişim, renk tercihleri… Sıra ve biçim önemli değildir.",
+    placeholder: copy.placeholder,
   });
   box.value = draft.freeText || "";
   box.addEventListener("input", () => (draft.freeText = box.value));
@@ -181,18 +209,14 @@ export function prepareCard(d) {
   return h(
     "section",
     { class: "card prep", "aria-label": "Siteyi oluştur" },
-    h(
-      "div",
-      { class: "card-head" },
-      h("h3", { text: working ? "Site oluşturuluyor" : ranBefore ? "Bilgileri Tamamla" : "Müşteri Bilgileri ve Site Oluşturma" }),
-    ),
+    h("div", { class: "card-head" }, h("h3", { text: working ? "Site oluşturuluyor" : copy.title })),
     h("p", {
       class: "muted small",
       text: working
         ? "Bilgiler kaydediliyor, tasarım hazırlanıyor ve sayfalar oluşturuluyor. İşlem birkaç dakika sürer; ilerlemeyi aşağıdan takip edebilirsiniz."
-        : "Bilgileri yapıştırınız, varsa logo ve görselleri ekleyiniz. Eksik bilgi olursa size sorulur.",
+        : copy.lead,
     }),
-    working ? null : h("label", { for: "prep-text", class: "sr-only" }, "Müşteri bilgileri"),
+    working ? null : h("label", { for: "prep-text", class: copy.label ? "small" : "sr-only" }, copy.label || "Müşteri bilgileri"),
     working ? null : box,
     working
       ? null
@@ -216,7 +240,7 @@ export function prepareCard(d) {
       : h(
           "div",
           { class: "row" },
-          h("button", { class: "btn btn-primary", type: "button", disabled: busy, onclick: go }, ranBefore ? "Devam Et" : "Siteyi Oluştur"),
+          h("button", { class: "btn btn-primary", type: "button", disabled: busy, onclick: go }, copy.button),
           h("label", { for: "prep-files", class: "btn", style: working ? "pointer-events:none;opacity:.5" : "" }, "Logo ve Görsel Ekle"),
           fileInput,
           fileCount,

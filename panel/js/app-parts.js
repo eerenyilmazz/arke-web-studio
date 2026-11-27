@@ -163,7 +163,7 @@ function paymentBox(slug, p, onSaved) {
     box.append(
       h("p", {
         class: "small",
-        text: "Bu fabrikada henüz hazır bir ödeme firması bağlantısı yok. Müşterinin ödeme firması belli olunca bağlantısı eklenir; o zamana kadar önizlemede fabrikanın test ödeme sayfası çalışır, canlı site ödeme alamaz.",
+        text: "Panelde henüz hazır bir ödeme firması bağlantısı yok. Müşterinin ödeme firması belli olunca bağlantısı eklenir; o zamana kadar önizlemede deneme ödeme sayfası çalışır, canlı site ödeme alamaz.",
       }),
     );
     return box;
@@ -205,6 +205,15 @@ function paymentBox(slug, p, onSaved) {
   return box;
 }
 
+function appNextStep(st) {
+  const text = st.missingSecrets.length
+    ? "Bir yönetim parolası belirleyiniz. Müşteri yönetim ekranına bu parolayla girer; parola olmadan site yayınlanamaz."
+    : st.sale?.missing?.length
+      ? "Aşağıdaki eksik satış bilgilerini müşteriden alınız; bunlar tamamlanmadan sitede sipariş alınmaz."
+      : null;
+  return text ? h("p", { class: "next-step small" }, h("strong", { text: "Sıradaki adım: " }), text) : document.createDocumentFragment();
+}
+
 export async function appPartsCard(slug) {
   const v = await guarded(() => api("GET", `/api/clients/${slug}/app`));
   if (!v?.app) return null;
@@ -216,6 +225,7 @@ export async function appPartsCard(slug) {
         class: "muted small",
         text: "Site, müşterinin kendi yönetim ekranıyla gelir (site adresi/admin). Kayıtları ve gelen mesajları oradan yönetir.",
       }),
+      appNextStep(st),
       h(
         "p",
         { class: "row" },
@@ -240,7 +250,7 @@ export async function appPartsCard(slug) {
       h("div", { class: "row" }, h("strong", { text: "Bildirim adresi (isteğe bağlı)" }), state(st.notifyWebhook, "tanımlı", "yok")),
       secretForm({
         id: "app-notify-webhook",
-        label: "Webhook adresi",
+        label: "Bildirim bağlantısı",
         type: "url",
         placeholder: "https://…",
         hint: "Yeni mesajlar ayrıca bu adrese gönderilir (Slack, Discord ya da bir Telegram aktarıcısı). Boş bırakılırsa mesajlar yalnızca yönetim ekranında görünür.",
