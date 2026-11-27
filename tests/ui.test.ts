@@ -319,7 +319,8 @@ describe("panel UI smoke (headless browser)", { timeout: 30_000 }, () => {
     await page.waitForSelector(".kind-opt");
     await expect.poll(() => page.locator(".kind-opt").count()).toBe(4);
     expect(await page.locator("#nc-kind-showcase").isChecked()).toBe(true);
-    expect(await page.locator("#nc-kind-ecommerce").isDisabled()).toBe(true);
+    expect(await page.locator("#nc-kind-ecommerce").isDisabled()).toBe(false);
+    expect(await page.locator("#nc-kind-booking").isDisabled()).toBe(true);
     expect(errors).toEqual([]);
     await page.close();
   });
