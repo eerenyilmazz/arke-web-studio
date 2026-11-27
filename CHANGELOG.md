@@ -2,6 +2,11 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.27: The usage limit message
+
+- A job stopped by Claude's 5-hour or weekly limit ("You've hit your 5-hour limit") now says that the usage limit
+  ran out and when it resets, instead of "Agent tamamlanamadı (success)".
+
 ## 2.4.26: A shop's own intake in the new-client form
 
 - **The information step follows the kind:** for an online shop, "Neler yazabilirim?" and its fill-in template ask for

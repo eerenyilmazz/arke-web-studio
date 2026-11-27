@@ -62,7 +62,7 @@ export function phaseOf(tool: string, input: unknown): Phase | null {
 
 export function failureText(summary: string | undefined, subtype: unknown): string {
   const text = summary ?? "";
-  if (/session limit|usage limit|rate limit|limit reached/i.test(text)) {
+  if (/session limit|usage limit|rate limit|limit reached|hit your [\w-]+ limit/i.test(text)) {
     const reset = text.match(/resets\s+([^·\n]+)/i)?.[1]?.trim();
     return `Claude kullanım limitin doldu${reset ? ` (sıfırlanma: ${reset})` : ""}. Sitede bir sorun yok; yazılan dosyalar duruyor. Limit açılınca aynı düğmeye tekrar bas, agent kaldığı yerden devam eder.`;
   }
