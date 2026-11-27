@@ -42,7 +42,7 @@ describe("shop settings: the delivery charge", () => {
   });
 
   it("refuses orders until the charge is set, and lets the shop owner change it in the admin screen", async () => {
-    const shop = await shopWith({ shippingFee: null, freeShippingOver: null });
+    const shop = await shopWith({ shippingFee: null, freeShippingOver: null, shipTo: "domestic" });
     expect((await shop.basket(shop.lines(1))).body.delivery).toBeNull();
     const refused = await shop.checkout(shop.lines(1));
     expect(refused.status).toBe(503);
