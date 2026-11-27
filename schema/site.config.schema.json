@@ -619,7 +619,11 @@
         "returnAddress": null,
         "returnShipping": null,
         "returnCarrier": null,
-        "deliveryDays": null
+        "deliveryDays": null,
+        "shippingFee": null,
+        "freeShippingOver": null,
+        "shipTo": null,
+        "corporateInvoice": null
       },
       "type": "object",
       "properties": {
@@ -679,6 +683,54 @@
             {
               "type": "null"
             }
+          ]
+        },
+        "shippingFee": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "freeShippingOver": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shipTo": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "domestic",
+                "international"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "corporateInvoice": {
+          "default": null,
+          "type": [
+            "boolean",
+            "null"
           ]
         }
       }

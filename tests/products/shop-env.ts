@@ -143,6 +143,11 @@ export const SELLER = {
   returnCarrier: "Örnek Kargo",
   returnShipping: "seller",
   deliveryDays: 3,
+  currency: "TRY",
+  shippingFee: 0,
+  freeShippingOver: null,
+  shipTo: "international",
+  corporateInvoice: false,
 };
 
 export const WEBHOOK_SECRET = "test-webhook-secret-0123456789";

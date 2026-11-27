@@ -60,6 +60,7 @@ export function sellerOf(env) {
     returnShipping: s.returnShipping === "seller" || s.returnShipping === "buyer" ? s.returnShipping : "",
     returnCarrier: str(s.returnCarrier, 80),
     deliveryDays: days(s.deliveryDays, 1, MAX_DELIVERY_DAYS),
+    domestic: s.shipTo === "domestic",
   };
 }
 
@@ -205,6 +206,8 @@ function trDelivery(s, order) {
     "Ödeme ve teslimat",
     "Ödeme, sipariş sırasında ödeme hizmet sağlayıcısının güvenli sayfasında alınır; kart bilgileri SATICI'ya ulaşmaz.",
     `Ürünler, siparişin onaylanmasından itibaren en geç ${s.deliveryDays} gün içinde ALICI'nın bildirdiği teslimat adresine gönderilir. Bu süre 30 günü geçemez.`,
+    "Teslimat ücreti, varsa, sipariş özetinde ürün bedelinden ayrı olarak gösterilir ve ALICI'dan sipariş tutarıyla birlikte alınır.",
+    s.domestic ? "SATICI yalnızca Türkiye içindeki adreslere teslimat yapar." : null,
     order ? `Teslimat adresi: ${addressText(order.buyer.address)}` : null,
   );
 }
@@ -243,7 +246,11 @@ const TR = {
   ],
   "cayma-iade": (s) => [
     section("Satıcı bilgileri", trSeller(s)),
-    section("Teslimat", `Siparişler, onaylandıktan sonra en geç ${s.deliveryDays} gün içinde kargoya verilir ve bildirdiğiniz adrese teslim edilir.`),
+    section(
+      "Teslimat",
+      `Siparişler, onaylandıktan sonra en geç ${s.deliveryDays} gün içinde kargoya verilir ve bildirdiğiniz adrese teslim edilir.`,
+      s.domestic ? "Yalnızca Türkiye içindeki adreslere gönderim yapılır." : null,
+    ),
     ...trWithdrawal(s),
     section(
       "Ayıplı ürün",
@@ -320,6 +327,8 @@ const EN = (eu) => ({
       "Payment and delivery",
       "You pay when you place the order, on the secure page of our payment provider; your card details never reach us.",
       `We send your order within ${s.deliveryDays} days of confirming it${order ? `, to ${addressText(order.buyer.address)}` : ""}. If we cannot deliver within 30 days, we will tell you and you can cancel for a full refund.`,
+      "Any delivery charge is shown separately in your order summary and paid with the order.",
+      s.domestic ? "We deliver only to addresses in this country." : null,
     ),
     ...enCancel(s, eu),
     enRights(eu),

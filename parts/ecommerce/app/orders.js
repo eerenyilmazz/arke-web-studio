@@ -2,6 +2,7 @@ import { priceBasket, shownLine } from "./basket.js";
 import { HttpError, clientKey, cutoffIso, int, json, limit, nowIso, randomKey, readJson, text } from "./core.js";
 import { acceptedDocuments, orderContext } from "./legal.js";
 import { HOLD_MINUTES, STATUSES, giveBack, moveOrder, releaseExpired, takeStock } from "./order-flow.js";
+import { shipsTo, shopSettings } from "./shop-settings.js";
 
 const CHECKOUT_LIMIT = 10;
 const CHECKOUT_WINDOW_SECONDS = 3600;
@@ -12,6 +13,7 @@ const REF_PATTERN = "[A-Za-z0-9_-]{20,40}";
 const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE = /^\+?[\d\s().-]{6,30}$/;
 const COUNTRY = /^[A-Z]{2}$/;
+const TAX_NUMBER = /^[A-Za-z0-9 .-]{5,20}$/;
 const ADMIN_MOVES = { pending: ["cancelled"], paid: ["shipped"], shipped: ["delivered"] };
 
 const localeCountry = (env) => (typeof env.ARKE_LOCALE === "string" ? env.ARKE_LOCALE.split("-")[1]?.toUpperCase() : null) || "TR";
@@ -39,6 +41,17 @@ function buyerOf(body, env) {
   };
 }
 
+function invoiceOf(body, settings) {
+  if (!settings.corporateInvoice) return {};
+  const company = text(body, "invoiceCompany", { max: 160 });
+  const taxOffice = text(body, "invoiceTaxOffice", { max: 80 });
+  const taxNumber = text(body, "invoiceTaxNumber", { max: 20 });
+  if (!company && !taxOffice && !taxNumber) return {};
+  if (!company || !taxNumber) throw new HttpError(400, "Şirket adına fatura için unvan ve vergi numarası gerekli.");
+  if (!TAX_NUMBER.test(taxNumber)) throw new HttpError(400, "Vergi numarası geçersiz.");
+  return { company, taxOffice, taxNumber };
+}
+
 const conflict = (basket) =>
   json(409, { error: "Sepetiniz değişti. Lütfen kontrol edip tekrar deneyin.", basket: { ...basket, lines: basket.lines.map(shownLine) } });
 
@@ -47,11 +60,16 @@ async function checkout(request, env) {
   if (text(body, "website", { max: 200 })) return json(200, { ok: true });
   await limit(env.DB, `checkout:${await clientKey(request, env)}`, CHECKOUT_LIMIT, CHECKOUT_WINDOW_SECONDS);
   const buyer = buyerOf(body, env);
+  const settings = await shopSettings(env);
+  const invoice = invoiceOf(body, settings);
   await releaseExpired(env);
   const basket = await priceBasket(env, { lines: body.lines });
-  if (!basket.ready || basket.changed) return conflict(basket);
+  if (basket.ready && basket.delivery === null) throw new HttpError(503, "Kargo ücreti henüz ayarlanmadı.");
+  const seenDelivery = int(body, "delivery", { min: 0 });
+  if (!basket.ready || basket.changed || (seenDelivery !== null && seenDelivery !== undefined && seenDelivery !== basket.delivery)) return conflict(basket);
   const at = nowIso();
   const documents = acceptedDocuments(env, text(body, "accept", { max: 80 }), orderContext(basket, buyer, at));
+  if (!shipsTo(settings, buyer.address.country)) throw new HttpError(400, "Bu mağaza yurt dışına gönderim yapmıyor.");
   if (!(await takeStock(env, basket.lines))) return conflict(await priceBasket(env, { lines: body.lines }));
   const ref = randomKey(18);
   const holdUntil = new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
@@ -59,8 +77,23 @@ async function checkout(request, env) {
   try {
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO orders (ref, status, currency, subtotal_minor, delivery_minor, total_minor, name, email, phone, address, note, hold_until, created_at, updated_at) VALUES (?, 'pending', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ).bind(ref, basket.currency, basket.subtotal, basket.subtotal, buyer.name, buyer.email, buyer.phone, JSON.stringify(buyer.address), buyer.note, holdUntil, at, at),
+        "INSERT INTO orders (ref, status, currency, subtotal_minor, delivery_minor, total_minor, name, email, phone, address, invoice, note, hold_until, created_at, updated_at) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(
+        ref,
+        basket.currency,
+        basket.subtotal,
+        basket.delivery,
+        basket.total,
+        buyer.name,
+        buyer.email,
+        buyer.phone,
+        JSON.stringify(buyer.address),
+        JSON.stringify(invoice),
+        buyer.note,
+        holdUntil,
+        at,
+        at,
+      ),
       ...basket.lines.map((l) =>
         env.DB.prepare(
           `INSERT INTO order_lines (order_id, item_id, variant_id, name, variant_label, sku, unit_minor, qty, held, line_minor) VALUES (${orderId}, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -83,7 +116,7 @@ async function checkout(request, env) {
     throw error;
   }
   const row = await env.DB.prepare("SELECT id FROM orders WHERE ref = ?").bind(ref).first();
-  return json(201, { ref, number: row.id, status: "pending", currency: basket.currency, total: basket.subtotal, holdUntil });
+  return json(201, { ref, number: row.id, status: "pending", currency: basket.currency, subtotal: basket.subtotal, delivery: basket.delivery, total: basket.total, holdUntil });
 }
 
 async function linesFor(env, id) {
@@ -168,6 +201,7 @@ async function detail(_request, env, _ctx, m) {
     delivery: order.delivery_minor,
     phone: order.phone,
     address: safeParse(order.address),
+    invoice: safeParse(order.invoice ?? "{}"),
     note: order.note,
     tracking: order.tracking_url ?? "",
     lines: (await linesFor(env, id)).map((l) => ({
@@ -237,7 +271,7 @@ const personal = {
       await env.DB.prepare("DELETE FROM order_documents WHERE order_id = ? AND EXISTS (SELECT 1 FROM orders WHERE id = ? AND email != '')").bind(id, id).run();
       n += Number(
         (
-          await env.DB.prepare("UPDATE orders SET name = '', email = '', phone = '', address = '{}', note = '', updated_at = ? WHERE id = ? AND email != ''")
+          await env.DB.prepare("UPDATE orders SET name = '', email = '', phone = '', address = '{}', invoice = '{}', note = '', updated_at = ? WHERE id = ? AND email != ''")
             .bind(nowIso(), id)
             .run()
         ).meta?.changes ?? 0,

@@ -107,13 +107,15 @@ The basket page (`basket/index.html`):
   <p data-arke-error hidden>Sepet şu an yüklenemedi. Lütfen sayfayı yenileyin.</p>
   <div data-arke-summary hidden>
     <span data-field="count"></span> ürün · Ara toplam <span data-field="subtotal"></span>
+    · Kargo <span data-field="delivery"></span> · Toplam <span data-field="total"></span>
+    <p data-arke-shop-fact="shipping"></p>
     <a href="/checkout/" data-arke-checkout>Ödemeye geç</a>
   </div>
 </section>
 ```
 
 - Fields: `image`, `name`, `variant`, `price` (one item), `qty` (an `<input>` or plain text), `total` (the line),
-  `notice`; in the summary `count` and `subtotal`. Delivery and the order total come with checkout.
+  `notice`; in the summary `count`, `subtotal`, `delivery` (the charge, or "Ücretsiz" / "Free") and `total`.
 - Each line's root gets `data-status`: `ok`, `price-changed`, `reduced` (fewer in stock than asked), `sold-out` or
   `unavailable`. Lines that are not `ok` show their `notice`; style `[data-status="sold-out"]` and
   `[data-status="unavailable"]` as set aside, since they are not ordered.
@@ -140,6 +142,12 @@ plain-text quantities) and this form below it:
   <label>İl <input name="city" autocomplete="address-level1" required maxlength="80"></label>
   <label>Posta kodu <input name="postcode" autocomplete="postal-code" maxlength="20"></label>
   <label>Sipariş notu <textarea name="note" maxlength="1000"></textarea></label>
+  <fieldset data-arke-invoice hidden>
+    <legend>Şirket adına fatura (isteğe bağlı)</legend>
+    <label>Şirket unvanı <input name="invoiceCompany" maxlength="160"></label>
+    <label>Vergi dairesi <input name="invoiceTaxOffice" maxlength="80"></label>
+    <label>Vergi numarası <input name="invoiceTaxNumber" maxlength="20"></label>
+  </fieldset>
   <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="visually-hidden">
   <label class="accept"><input type="checkbox" name="accept" data-arke-legal-accept>
     <a href="/cayma-ve-iade/" data-arke-legal-link="on-bilgilendirme">Ön Bilgilendirme Formu</a>'nu ve
@@ -154,8 +162,13 @@ plain-text quantities) and this form below it:
 ```
 
 - Only these field names are sent: `name`, `email`, `phone`, `line1`, `line2`, `city`, `region`, `postcode`,
-  `country` (two letters; without it, the shop's own country) and `note`. Label them in the market's order and words
-  (UK: address line 1 and 2, town or city, county, postcode). Ask for nothing else.
+  `country` (two letters; without it, the shop's own country), `note`, and the company invoice fields
+  `invoiceCompany`, `invoiceTaxOffice`, `invoiceTaxNumber`. Label them in the market's order and words (UK: address
+  line 1 and 2, town or city, county, postcode; company name and VAT number for the invoice). Ask for nothing else.
+- Always include the `data-arke-invoice` fieldset, hidden. The part shows it only when the shop asks for company
+  invoices, and keeps it out of the order otherwise.
+- A shop that delivers only within its country refuses other countries at checkout. Offer a country field only when
+  it delivers abroad (`data-arke-shop-fact="ship-to"` below).
 - `website` is the trap for bots: keep it, hidden off screen, never `display:none`.
 - On submit the server checks the basket again. If anything changed, nothing is ordered, the status line says so and
   the basket above shows its notices. Otherwise the order is created, the items are held for the visitor for 30
@@ -168,6 +181,30 @@ plain-text quantities) and this form below it:
 - After the order is created the visitor goes straight to the payment provider's own page, and comes back to
   `data-arke-next` (the order page below). While no provider is connected they go to the order page directly. An
   order that is not paid within the 30 minutes cancels itself and its items go back on sale.
+
+### Shop facts
+
+Delivery charges, the free-delivery threshold, where the shop delivers and the delivery and return periods are the
+shop's own settings: the client gives them in the form, and the shop owner can change the charges later in their
+admin screen. **Never write these amounts or periods into a page.** Place an element and the part fills it:
+
+```html
+<p>Kargo: <span data-arke-shop-fact="shipping"></span></p>
+<p>En geç <span data-arke-shop-fact="delivery-days"></span> içinde kargoda · <span data-arke-shop-fact="return-days"></span> içinde iade</p>
+<p data-arke-shop-fact="ship-to"></p>
+```
+
+- `shipping` gives "Kargo ücretsiz", "Kargo 79 ₺" or "Kargo 79 ₺; 1.000 ₺ ve üzeri siparişlerde ücretsiz" (in
+  English from an English page). `delivery-days` and `return-days` give "5 gün" / "5 days". `ship-to` says whether
+  the shop delivers abroad.
+- Put `shipping` near the add-to-basket button on product pages, in the basket summary and on the delivery and
+  returns page; the home page may show it in one short line.
+- An element gets `data-state="ready"`, or is hidden with `data-state="empty"` while the fact is not set, or gets
+  `data-state="error"`. For another language set `data-msg-shipping-free`, `data-msg-shipping-fee` (`{fee}`),
+  `data-msg-shipping-over` (`{fee}`, `{over}`), `data-msg-days` (`{n}`), `data-msg-ship-domestic` and
+  `data-msg-ship-abroad` on the element.
+- While the delivery charge is not set, `get_client_status` → `sale.missing` lists it and the shop cannot take
+  orders. Ask the operator; never assume free delivery.
 
 ### Legal texts
 
@@ -227,7 +264,7 @@ The order page (`order/index.html`) reads the order from its address (`?order=�
   one in the page language. `paid` is shown only once the provider has confirmed the payment, never on the way back
   from the provider's page alone: until then the page shows `pending` and checks again for a minute.
 - `data-arke-pay` starts the payment again for the same order without a second charge. Do not add another button.
-- Fields: `number`, `total`, `subtotal`; in the optional line template `name`, `variant`, `qty`, `price`, `total`.
+- Fields: `number`, `total`, `subtotal`, `delivery`; in the optional line template `name`, `variant`, `qty`, `price`, `total`.
 - The section gets `data-state` (the state shown) and `data-status` (the order's status) for styling. For another
   language, set `data-msg-pay-error` on it.
 

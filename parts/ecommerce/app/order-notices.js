@@ -106,7 +106,7 @@ async function deliver(env, active, notice) {
   const message = renderNotice({
     kind: notice.kind,
     recipient: notice.recipient,
-    order: { ...order, address: safeParse(order.address) },
+    order: { ...order, address: safeParse(order.address), invoice: safeParse(order.invoice ?? "{}") },
     lines,
     links: linksFor(order, payment?.return_url, await documentsOf(env, order.id)),
     shopName: active.from.name,

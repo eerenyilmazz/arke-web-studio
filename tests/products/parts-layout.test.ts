@@ -35,6 +35,7 @@ const PUBLISHED: Record<"ecommerce" | "booking" | "restaurant", string[]> = {
     "app/migrations/0009_order_notices.sql",
     "app/migrations/0010_order_documents.sql",
     "app/migrations/0011_payment_mode.sql",
+    "app/migrations/0012_shop_settings.sql",
     "app/parts/basket.js",
     "app/parts/legal-texts.js",
     "app/parts/legal.js",
@@ -45,6 +46,7 @@ const PUBLISHED: Record<"ecommerce" | "booking" | "restaurant", string[]> = {
     "app/parts/orders.js",
     "app/parts/payment-providers.js",
     "app/parts/payments.js",
+    "app/parts/shop-settings.js",
     "site/js/arke-basket.js",
   ].sort(),
   booking: SHARED_PUBLISHED,
@@ -71,7 +73,7 @@ describe("where the ready-made parts live", () => {
     installParts({ root, factoryDir: path.join(root, ".factory") } as never, PRODUCTS.ecommerce);
     expect(readFileSync(path.join(root, "app", "parts", "basket.js"), "utf8")).toBe(readFileSync(path.join(PARTS_DIR, "ecommerce", "app", "basket.js"), "utf8"));
     expect(readFileSync(path.join(root, "site", "js", "arke-basket.js"), "utf8")).toBe(readFileSync(path.join(PARTS_DIR, "ecommerce", "site", "arke-basket.js"), "utf8"));
-    expect(readFileSync(path.join(root, "app", "worker.js"), "utf8")).toContain("parts: [catalog, basket, orders, payments, orderNotices, notifications, legal]");
+    expect(readFileSync(path.join(root, "app", "worker.js"), "utf8")).toContain("parts: [catalog, basket, orders, shop, payments, orderNotices, notifications, legal]");
     expect(PRODUCTS.restaurant.parts).toContain("cart");
   });
 

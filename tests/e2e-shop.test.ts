@@ -22,7 +22,17 @@ const ORIGIN = "https://arke-kupa-dukkani-preview.example.workers.dev";
 
 const SHOP_FACTS = {
   legal: { companyName: "Kupa Dükkanı Ltd. Şti.", companyNumber: "0123456789012345", registeredAddress: "Alsancak Mah. 1. Sok. No:3, İzmir", vatNumber: null },
-  shop: { returnDays: 14, returnAddress: "Alsancak Mah. 1. Sok. No:3, İzmir", returnShipping: "seller", returnCarrier: null, deliveryDays: 3 },
+  shop: {
+    returnDays: 14,
+    returnAddress: "Alsancak Mah. 1. Sok. No:3, İzmir",
+    returnShipping: "seller",
+    returnCarrier: null,
+    deliveryDays: 3,
+    shippingFee: 79,
+    freeShippingOver: 1000,
+    shipTo: "domestic",
+    corporateInvoice: true,
+  },
 };
 
 function fakeWrangler() {
@@ -91,7 +101,7 @@ describe("end to end: an online shop from the panel to a paid test order", () =>
       const before = await app();
       expect(before.parts).toEqual(expect.arrayContaining(["catalog", "cart", "payments", "legal-pages"]));
       expect(before.sale.market).toBe("tr");
-      expect(before.sale.missing.map((m) => m.fact)).toEqual(expect.arrayContaining(["companyName", "registration", "returnAddress", "deliveryDays"]));
+      expect(before.sale.missing.map((m) => m.fact)).toEqual(expect.arrayContaining(["companyName", "registration", "returnAddress", "deliveryDays", "shipping", "shipTo"]));
       expect(before.payment).toEqual(expect.objectContaining({ providers: [], provider: null }));
 
       const paths = clientPaths(factory.clientsRoot, SLUG);
@@ -99,7 +109,7 @@ describe("end to end: an online shop from the panel to a paid test order", () =>
       tools.updateClientConfig(factory, { slug: SLUG, patch: COMPLETE_PATCH });
       tools.saveContent(factory, { slug: SLUG, locale, content: COMPLETE_CONTENT });
       const asked = tools.questionnaireFor(factory, { slug: SLUG, round: 2 }).questionnaire;
-      expect(asked.questionIds).toEqual(expect.arrayContaining(["shop-returns", "shop-delivery", "legal"]));
+      expect(asked.questionIds).toEqual(expect.arrayContaining(["shop-returns", "shop-delivery", "shop-shipping", "shop-ship-to", "shop-invoice", "legal"]));
       expect(asked.plainText).toContain("kaç gün içinde iade edebilir");
 
       tools.updateClientConfig(factory, { slug: SLUG, patch: SHOP_FACTS });
@@ -116,7 +126,7 @@ describe("end to end: an online shop from the panel to a paid test order", () =>
       expect(wrangler.name).toBe(`arke-${SLUG}-preview`);
       expect(wrangler.vars).toMatchObject({ ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on", ARKE_PRIVACY_LAW: "KVKK" });
       const seller = JSON.parse(wrangler.vars.ARKE_SELLER!) as Record<string, unknown>;
-      expect(seller).toMatchObject({ companyName: "Kupa Dükkanı Ltd. Şti.", country: "TR", deliveryDays: 3 });
+      expect(seller).toMatchObject({ companyName: "Kupa Dükkanı Ltd. Şti.", country: "TR", deliveryDays: 3, shippingFee: 7900, freeShippingOver: 100000, shipTo: "domestic" });
 
       worker = localD1(path.join(paths.root, "app", "migrations"));
       const secrets = readClientSecrets(SLUG);
@@ -158,7 +168,7 @@ describe("end to end: an online shop from the panel to a paid test order", () =>
       expect((await checkout(undefined)).body.error).toMatch(/Satış koşullarını onaylamanız gerekiyor/);
       const order = await checkout(legal.body.version);
       expect(order.status).toBe(201);
-      expect(order.body.total).toBe(64000);
+      expect(order.body).toMatchObject({ subtotal: 64000, delivery: 7900, total: 71900 });
 
       const pay = await send<{ redirectUrl: string }>(`/api/orders/${order.body.ref}/pay`, {
         method: "POST",

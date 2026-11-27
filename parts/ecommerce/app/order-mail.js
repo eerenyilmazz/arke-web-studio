@@ -22,6 +22,7 @@ const WORDS = {
     delivery: "Teslimat",
     total: "Toplam",
     address: "Teslimat adresi",
+    invoice: "Şirket adına fatura",
     buyer: "Alıcı",
     note: "Not",
     track: "Kargonuzu takip edin",
@@ -53,6 +54,7 @@ const WORDS = {
     delivery: "Delivery",
     total: "Total",
     address: "Delivery address",
+    invoice: "Company invoice",
     buyer: "Buyer",
     note: "Note",
     track: "Track your parcel",
@@ -108,6 +110,7 @@ export function renderNotice({ kind, recipient, order, lines, links, shopName, e
   const address = showLines ? addressLines(order.address) : [];
   const buyer = forShop ? [order.name, order.email, order.phone].filter(Boolean) : [];
   const note = forShop && order.note ? order.note : "";
+  const invoice = forShop && order.invoice?.company ? [order.invoice.company, order.invoice.taxOffice, order.invoice.taxNumber].filter(Boolean) : [];
   const link = forShop ? links.admin && { href: links.admin, label: w.admin } : links.order && { href: links.order, label: w.view };
   const track = kind === "shipped" && links.tracking ? { href: links.tracking, label: w.track } : null;
   const sign = shopName || "";
@@ -120,6 +123,7 @@ export function renderNotice({ kind, recipient, order, lines, links, shopName, e
     ...(showLines ? [lineText.join("\n"), totals.join("\n")] : [`${w.total}: ${money(order.total_minor)}`]),
     ...(buyer.length ? [`${w.buyer}:\n${buyer.join("\n")}`] : []),
     ...(address.length ? [`${w.address}:\n${address.join("\n")}`] : []),
+    ...(invoice.length ? [`${w.invoice}:\n${invoice.join("\n")}`] : []),
     ...(note ? [`${w.note}: ${note}`] : []),
     ...(track ? [`${track.label}: ${track.href}`] : []),
     ...(link ? [`${link.label}: ${link.href}`] : []),
@@ -145,6 +149,7 @@ export function renderNotice({ kind, recipient, order, lines, links, shopName, e
       : block([escape(`${w.total}: ${money(order.total_minor)}`)]),
     buyer.length ? block([`<strong>${escape(w.buyer)}</strong><br>${buyer.map(escape).join("<br>")}`]) : "",
     address.length ? block([`<strong>${escape(w.address)}</strong><br>${address.map(escape).join("<br>")}`]) : "",
+    invoice.length ? block([`<strong>${escape(w.invoice)}</strong><br>${invoice.map(escape).join("<br>")}`]) : "",
     note ? block([`<strong>${escape(w.note)}:</strong> ${escape(note)}`]) : "",
     track ? block([anchor(track)]) : "",
     link ? block([anchor(link)]) : "",

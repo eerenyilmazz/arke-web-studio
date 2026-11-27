@@ -73,6 +73,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
         <div class="table-wrap"><table><thead><tr><th data-t="orderNo"></th><th data-t="date"></th><th data-t="customer"></th><th data-t="items"></th><th data-t="total"></th><th data-t="status"></th><th></th></tr></thead><tbody id="orders"></tbody></table></div>
       </div>
       <div id="order" class="card stack" hidden></div>
+      <div id="shop-settings" class="card stack" hidden></div>
     </section>
 
     <section id="view-catalog" hidden>
@@ -166,6 +167,9 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
   const DICT = {
     tr: {
       adminTitle: "Yönetim ekranı", admin: "Yönetim", password: "Parola", signIn: "Giriş yap", signOut: "Çıkış", sections: "Bölümler",
+      shopSettings: "Kargo ve fatura", shippingFee: "Kargo ücreti", shippingFeeHint: "Kargo ücretsizse 0 yazın.", freeOver: "Bu tutar ve üzeri siparişlerde kargo ücretsiz (isteğe bağlı)",
+      corporateInvoice: "Sipariş formunda şirket adına fatura bilgisi sorulsun", shipDomestic: "Gönderim yalnızca yurt içine yapılıyor.", shipAbroad: "Yurt dışına da gönderim yapılıyor.",
+      shipNote: "Gönderim bölgesini değiştirmek için siteyi yapan ajansa yazın.", shopSaved: "Kargo ve fatura ayarları kaydedildi.", shopMissing: "Kargo ücreti girilmeden sipariş alınamaz.", invoice: "Şirket adına fatura",
       catalog: "Katalog", inbox: "Gelen kutusu", privacy: "Kişisel veri",
       categories: "Kategoriler", newCategory: "Yeni kategori adı", add: "Ekle", newRecord: "Yeni kayıt", editRecord: "Kaydı düzenle",
       name: "Ad", category: "Kategori", price: "Fiyat", pricePlaceholder: "ör. 149,90", currency: "Para birimi", duration: "Süre (dakika, hizmetler için)",
@@ -213,6 +217,9 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     },
     en: {
       adminTitle: "Admin screen", admin: "Admin", password: "Password", signIn: "Sign in", signOut: "Sign out", sections: "Sections",
+      shopSettings: "Delivery and invoices", shippingFee: "Delivery charge", shippingFeeHint: "Enter 0 if delivery is free.", freeOver: "Free delivery on orders of this amount and above (optional)",
+      corporateInvoice: "Ask for company invoice details in the order form", shipDomestic: "You deliver only within the country.", shipAbroad: "You also deliver abroad.",
+      shipNote: "To change where you deliver, write to the agency that built your site.", shopSaved: "Delivery and invoice settings saved.", shopMissing: "Orders cannot be taken until the delivery charge is set.", invoice: "Company invoice",
       catalog: "Catalogue", inbox: "Inbox", privacy: "Personal data",
       categories: "Categories", newCategory: "New category name", add: "Add", newRecord: "New item", editRecord: "Edit item",
       name: "Name", category: "Category", price: "Price", pricePlaceholder: "e.g. 149.90", currency: "Currency", duration: "Duration (minutes, for services)",
@@ -340,6 +347,7 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     for (const [p, id] of Object.entries(VIEW)) $(id).hidden = p !== part;
     say("");
     if (part === "orders") loadOrders().catch((e) => say(e.message, true));
+    if (part === "orders" && enabled.includes("shop")) loadShopSettings().catch((e) => say(e.message, true));
     if (part === "catalog") loadCatalog().catch((e) => say(e.message, true));
     if (part === "notifications") loadInbox().catch((e) => say(e.message, true));
     if (part === "privacy") loadPrivacy().catch((e) => say(e.message, true));
@@ -550,7 +558,8 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       o.status === "pending" && o.holdUntil ? el("p", { class: "muted", text: t("holdUntil", { at: fmtDate(o.holdUntil) }) }) : null,
       el("div", { class: "grid" },
         el("div", {}, el("strong", { text: o.name || t("erasedPerson") }), el("div", { text: o.email }), el("div", { text: o.phone })),
-        el("div", {}, el("div", { class: "muted", text: t("address") }), ...[a.line1, a.line2, [a.postcode, a.city].filter(Boolean).join(" "), a.region, a.country].filter(Boolean).map((x) => el("div", { text: x })))),
+        el("div", {}, el("div", { class: "muted", text: t("address") }), ...[a.line1, a.line2, [a.postcode, a.city].filter(Boolean).join(" "), a.region, a.country].filter(Boolean).map((x) => el("div", { text: x }))),
+        o.invoice?.company ? el("div", { id: "order-invoice" }, el("div", { class: "muted", text: t("invoice") }), ...[o.invoice.company, o.invoice.taxOffice, o.invoice.taxNumber].filter(Boolean).map((x) => el("div", { text: x }))) : null),
       o.note ? el("p", {}, el("span", { class: "muted", text: `${t("buyerNote")}: ` }), o.note) : null,
       el("div", { class: "table-wrap" }, el("table", {},
         el("thead", {}, el("tr", {}, ...["name", "sku", "qty", "price", "total"].map((k) => el("th", { text: t(k) })))),
@@ -570,6 +579,32 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
     $("order").hidden = false;
   }
   $("orders-filter").addEventListener("change", guard(loadOrders));
+
+  async function loadShopSettings() {
+    const s = await api("GET", "/api/admin/shop-settings");
+    const cur = s.currency || defaultCurrency();
+    const asText = (minor) => (minor == null ? "" : new Intl.NumberFormat(locale, { minimumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100));
+    const fee = el("input", { id: "shop-fee", inputmode: "decimal", value: asText(s.shippingFee), required: true });
+    const freeOver = el("input", { id: "shop-free-over", inputmode: "decimal", value: asText(s.freeShippingOver) });
+    const invoice = el("input", { id: "shop-invoice", type: "checkbox", checked: s.corporateInvoice });
+    const save = guard(async (e) => {
+      e.preventDefault();
+      await api("PUT", "/api/admin/shop-settings", { shippingFee: toMinor(fee.value), freeShippingOver: toMinor(freeOver.value), corporateInvoice: invoice.checked });
+      say(t("shopSaved"));
+      await loadShopSettings();
+    });
+    $("shop-settings").replaceChildren(
+      el("h2", { text: t("shopSettings") }),
+      s.shippingFee == null ? el("p", { class: "err", text: t("shopMissing") }) : null,
+      el("form", { class: "stack", onsubmit: save },
+        el("label", { for: "shop-fee" }, `${t("shippingFee")} (${cur})`, fee),
+        el("p", { class: "muted", text: t("shippingFeeHint") }),
+        el("label", { for: "shop-free-over" }, `${t("freeOver")} (${cur})`, freeOver),
+        el("label", { class: "row", for: "shop-invoice" }, invoice, t("corporateInvoice")),
+        el("p", { class: "muted", text: `${t(s.shipTo === "international" ? "shipAbroad" : "shipDomestic")} ${t("shipNote")}` }),
+        el("div", { class: "row" }, el("button", { type: "submit", class: "primary", text: t("save") }))));
+    $("shop-settings").hidden = false;
+  }
 
   async function loadInbox() {
     const status = $("inbox-filter").value;

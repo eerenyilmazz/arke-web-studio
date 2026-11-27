@@ -1,6 +1,7 @@
 import { inStock } from "./catalog.js";
 import { HttpError, clientKey, int, json, limit, readJson } from "./core.js";
 import { releaseExpired } from "./order-flow.js";
+import { deliveryFor, shopSettings } from "./shop-settings.js";
 
 export const MAX_LINES = 50;
 export const MAX_QTY = 99;
@@ -75,11 +76,17 @@ export async function priceBasket(env, body) {
     out.push(priced);
   }
   const buyable = out.filter((l) => BUYABLE.has(l.status));
+  const subtotal = buyable.reduce((n, l) => n + l.lineTotal, 0);
+  const settings = await shopSettings(env);
+  const delivery = buyable.length ? deliveryFor(settings, subtotal) : 0;
   return {
     currency,
     lines: out,
     count: buyable.reduce((n, l) => n + l.qty, 0),
-    subtotal: buyable.reduce((n, l) => n + l.lineTotal, 0),
+    subtotal,
+    delivery,
+    total: subtotal + (delivery ?? 0),
+    shipping: { fee: settings.shippingFee, freeOver: settings.freeShippingOver },
     changed: out.some((l) => l.status !== "ok"),
     ready: buyable.length > 0,
   };

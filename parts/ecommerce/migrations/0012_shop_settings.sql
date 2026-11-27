@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS shop_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  value TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+ALTER TABLE orders ADD COLUMN invoice TEXT NOT NULL DEFAULT '{}';

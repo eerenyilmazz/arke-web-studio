@@ -27,6 +27,13 @@
         accept: "Devam etmek için satış koşullarını onaylayın.",
         "terms-changed": "Satış koşulları güncellendi; lütfen yeniden okuyup onaylayın.",
         "terms-error": "Metin şu an yüklenemedi. Lütfen tekrar deneyin.",
+        free: "Ücretsiz",
+        "shipping-free": "Kargo ücretsiz",
+        "shipping-fee": "Kargo {fee}",
+        "shipping-over": "Kargo {fee}; {over} ve üzeri siparişlerde ücretsiz",
+        days: "{n} gün",
+        "ship-domestic": "Yalnızca yurt içine gönderim",
+        "ship-abroad": "Yurt içi ve yurt dışına gönderim",
       }
     : {
         added: `Added to your ${word}.`,
@@ -46,6 +53,13 @@
         accept: "Please accept the terms of sale to continue.",
         "terms-changed": "The terms of sale have changed; please read and accept them again.",
         "terms-error": "The text could not be loaded. Please try again.",
+        free: "Free",
+        "shipping-free": "Free delivery",
+        "shipping-fee": "Delivery {fee}",
+        "shipping-over": "Delivery {fee}; free on orders of {over} or more",
+        days: "{n} days",
+        "ship-domestic": "Delivery within the country only",
+        "ship-abroad": "Delivery at home and abroad",
       };
 
   const say = (from, key, vars = {}) =>
@@ -254,10 +268,13 @@
         for (const el of parts.summary.querySelectorAll("[data-field]")) {
           const f = el.getAttribute("data-field");
           if (f === "subtotal") el.textContent = data ? money(data.subtotal, data.currency) : "";
+          else if (f === "delivery") el.textContent = data && data.delivery !== null ? (data.delivery ? money(data.delivery, data.currency) : say(box, "free")) : "";
+          else if (f === "total") el.textContent = data ? money(data.total ?? data.subtotal, data.currency) : "";
           else if (f === "count") el.textContent = String(data?.count ?? 0);
         }
       }
-      for (const link of parts.checkout) blockCheckout(link, !data?.ready);
+      lastDelivery = data ? data.delivery : null;
+      for (const link of parts.checkout) blockCheckout(link, !data?.ready || data.delivery === null);
       if (data)
         write(
           lines.map((l) => {
@@ -269,7 +286,8 @@
     return render;
   }
 
-  const ORDER_FIELDS = ["name", "email", "phone", "line1", "line2", "city", "region", "postcode", "country", "note", "website"];
+  const ORDER_FIELDS = ["name", "email", "phone", "line1", "line2", "city", "region", "postcode", "country", "note", "website", "invoiceCompany", "invoiceTaxOffice", "invoiceTaxNumber"];
+  let lastDelivery = null;
 
   const REF = /^[A-Za-z0-9_-]{20,40}$/;
   const PAID = new Set(["paid", "shipped", "delivered"]);
@@ -330,6 +348,7 @@
         if (f === "number") el.textContent = String(order.number);
         else if (f === "total") el.textContent = money(order.total, order.currency);
         else if (f === "subtotal") el.textContent = money(order.subtotal, order.currency);
+        else if (f === "delivery") el.textContent = order.delivery ? money(order.delivery, order.currency) : say(box, "free");
       }
       if (list)
         list.replaceChildren(
@@ -436,6 +455,7 @@
         return tell("accept");
       }
       const body = { ...formFields(form), lines: sentLines() };
+      if (Number.isInteger(lastDelivery)) body.delivery = lastDelivery;
       if (acceptBox) body.accept = (await legal.version()) ?? "";
       const button = form.querySelector('[type="submit"]');
       if (button) button.disabled = true;
@@ -476,6 +496,48 @@
     });
   }
 
+  function shippingText(el, s, currency) {
+    if (s.shippingFee === null || s.shippingFee === undefined) return "";
+    if (s.shippingFee === 0) return say(el, "shipping-free");
+    const fee = money(s.shippingFee, currency);
+    return s.freeShippingOver ? say(el, "shipping-over", { fee, over: money(s.freeShippingOver, currency) }) : say(el, "shipping-fee", { fee });
+  }
+
+  function factText(el, s, currency) {
+    const f = el.getAttribute("data-arke-shop-fact");
+    if (f === "shipping") return shippingText(el, s, currency);
+    if (f === "delivery-days") return s.deliveryDays ? say(el, "days", { n: s.deliveryDays }) : "";
+    if (f === "return-days") return s.returnDays ? say(el, "days", { n: s.returnDays }) : "";
+    if (f === "ship-to") return s.shipTo ? say(el, s.shipTo === "domestic" ? "ship-domestic" : "ship-abroad") : "";
+    return "";
+  }
+
+  async function shopFacts() {
+    const facts = [...document.querySelectorAll("[data-arke-shop-fact]")];
+    const invoices = [...document.querySelectorAll("[data-arke-invoice]")];
+    if (!facts.length && !invoices.length) return;
+    let s;
+    try {
+      const r = await fetch("/api/shop", { headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error(String(r.status));
+      s = await r.json();
+    } catch {
+      for (const el of facts) el.setAttribute("data-state", "error");
+      return;
+    }
+    const currency = s.currency || "TRY";
+    for (const el of facts) {
+      const text = factText(el, s, currency);
+      el.textContent = text;
+      el.hidden = !text;
+      el.setAttribute("data-state", text ? "ready" : "empty");
+    }
+    for (const box of invoices) {
+      box.hidden = !s.corporateInvoice;
+      if ("disabled" in box) box.disabled = !s.corporateInvoice;
+    }
+  }
+
   async function legalPage(box) {
     const id = box.getAttribute("data-arke-legal");
     if (!/^[a-z][a-z-]{1,30}$/.test(id || "")) return;
@@ -495,6 +557,7 @@
   const start = () => {
     showCount();
     for (const box of document.querySelectorAll("[data-arke-legal]")) legalPage(box);
+    shopFacts();
     for (const form of document.querySelectorAll("form[data-arke-checkout-form]")) checkoutForm(form);
     for (const box of document.querySelectorAll("[data-arke-order]")) orderView(box);
     document.addEventListener("click", (e) => {

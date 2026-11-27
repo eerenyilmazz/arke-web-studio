@@ -15,8 +15,8 @@ export function orderContext(basket, buyer, at) {
     currency: basket.currency,
     lines: basket.lines.map((l) => ({ name: l.name, variantLabel: l.variantLabel, qty: l.qty, unitPrice: l.unitPrice, lineTotal: l.lineTotal })),
     subtotal: basket.subtotal,
-    delivery: 0,
-    total: basket.subtotal,
+    delivery: basket.delivery ?? 0,
+    total: basket.total ?? basket.subtotal,
     date: at,
   };
 }

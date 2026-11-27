@@ -168,7 +168,7 @@ describe("legal pages: the panel's side", () => {
     business: { name: "Kupa Dükkanı", country: "TR" },
     legal: { companyName: "Kupa Ltd. Şti.", companyNumber: null, registeredAddress: null, vatNumber: "123" },
     contact: { email: "destek@shop.example", phone: "+90 232 000 00 00", address: "İzmir" },
-    shop: { returnDays: 20, returnAddress: null, returnShipping: null, returnCarrier: null, deliveryDays: 3 },
+    shop: { returnDays: 20, returnAddress: null, returnShipping: null, returnCarrier: null, deliveryDays: 3, shippingFee: 79, shipTo: "domestic" },
   };
 
   it("names the missing facts and the business's own duties", () => {
