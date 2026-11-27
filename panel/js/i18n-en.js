@@ -1111,8 +1111,8 @@ export const EN = {
     "Restoran-Kafe": "Restaurant-Café",
     "Restoran ve kafe": "Restaurant and café",
     "İşletmeyi, hizmetlerini ve iletişim bilgilerini anlatan marka sitesi.": "A brand site that presents the business, its services and how to reach it.",
-    "Ürünler, sepet ve müşterinin seçtiği ödeme sağlayıcısıyla online satış.":
-      "Online sales with products, a cart and the payment provider the client chooses.",
+    "Ürünler, sepet, satış metinleri ve ödeme. Önizlemede test ödemesiyle denenir; canlıya almak için müşterinin ödeme firması bağlantısı gerekir.":
+      "Products, a basket, terms of sale and payments. Tried on the preview with test payments; going live needs a connection to the client's payment provider.",
     "Hizmetler, personel ve takvimle online randevu (kuaför, klinik, salon).": "Online booking with services, staff and a calendar (barber, clinic, salon).",
     "Menü, masadaki QR menü, rezervasyon ve isteğe bağlı paket sipariş.": "Menu, QR menu at the table, reservations and optional takeaway orders.",
     "Bu site türü henüz hazır değil.": "This site type is not ready yet.",

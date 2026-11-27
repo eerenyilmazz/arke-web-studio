@@ -12,7 +12,19 @@ export interface Question {
   readonly example?: string;
   readonly choices?: readonly string[];
   readonly targets: readonly string[];
+  readonly kinds?: readonly string[];
 }
+
+export const SHOP_QUESTIONS: Readonly<Record<string, string>> = {
+  "shop.returnDays": "shop-returns",
+  "shop.returnAddress": "shop-returns",
+  "shop.returnShipping": "shop-returns",
+  "shop.returnCarrier": "shop-returns",
+  "shop.deliveryDays": "shop-delivery",
+  "legal.companyName": "legal",
+  "legal.registeredAddress": "legal",
+  "legal.companyNumber": "legal",
+};
 
 export const QUESTIONS: readonly Question[] = [
   {
@@ -181,6 +193,27 @@ export const QUESTIONS: readonly Question[] = [
     text: "For the footer and privacy notice: registered company name, company number, registered address and VAT number (if any).",
     hint: "UK limited companies must show these on their website.",
     targets: ["config:legal"],
+  },
+  {
+    id: "shop-returns",
+    round: 2,
+    audience: "client",
+    required: true,
+    kinds: ["ecommerce", "restaurant"],
+    why: "The returns page and the terms of sale state these.",
+    text: "For your online shop: how many days do customers have to return an item (at least 14)? To which address are returns sent? Who pays for return shipping, you or the customer? Do you have a contracted carrier for returns?",
+    targets: ["config:shop.returnDays", "config:shop.returnAddress", "config:shop.returnShipping", "config:shop.returnCarrier"],
+  },
+  {
+    id: "shop-delivery",
+    round: 2,
+    audience: "client",
+    required: true,
+    kinds: ["ecommerce", "restaurant"],
+    why: "The terms of sale state the longest delivery time.",
+    text: "Within how many days does an order reach the customer at the latest (at most 30)?",
+    example: "3",
+    targets: ["config:shop.deliveryDays"],
   },
   {
     id: "style-references",

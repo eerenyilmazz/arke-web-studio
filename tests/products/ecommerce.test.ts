@@ -55,9 +55,10 @@ describe("e-commerce kind: its own page rules", () => {
     expect(read("ROADMAP.md")).toContain("docs/ecommerce.md");
   });
 
-  it("is pointed to from the market rules, and the kind stays closed in the panel until the plan is done", () => {
+  it("is pointed to from the market rules, and the kind is open in the panel now that the plan is done", () => {
     expect(read("rules/markets.md")).toContain("rules/products/ecommerce.md");
     expect(read("AGENTS.md")).toContain("ecommerce.md");
-    expect(PRODUCTS.ecommerce.status).toBe("soon");
+    expect(PRODUCTS.ecommerce.status).toBe("active");
+    expect(PRODUCTS.booking.status).toBe("soon");
   });
 });

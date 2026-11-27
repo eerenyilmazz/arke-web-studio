@@ -275,7 +275,7 @@ export function renderNew() {
   const pkg = packageField(() => refresh());
   const library = libraryField(industry);
   const currency = () => MARKET_CURRENCY[country.value] || "EUR";
-  const pricing = pricingFields(country, lang, currency);
+  const pricing = pricingFields(country, lang, currency, kind);
   const { deadline } = pricing;
   const media = mediaPicker(() => refresh());
   const found = infoFound(info);

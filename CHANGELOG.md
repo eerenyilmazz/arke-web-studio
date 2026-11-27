@@ -2,6 +2,26 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.25: Online shops open in the panel
+
+Plan 2, step 2.11: Plan 2 is done. An online shop can be made from the panel, built, published on its preview and
+tried there end to end with test payments. It goes live once the client's own payment provider has an adapter in the
+factory (`PAYMENT_PROVIDERS`) and passed the payment test. Order emails need the client's email service the same way,
+and the terms of sale still need a lawyer's review before sale (ROADMAP 1.4).
+
+- **The kind is open:** "E-ticaret" can be chosen for a new client; its summary says what live selling still needs.
+  Booking and restaurant stay closed.
+- **The client form asks for the shop's facts:** two new round-2 questions for shops only, the return period, return
+  address, who pays for returns and the return carrier, and the longest delivery time. They are asked while the
+  terms of sale still miss them, together with the company details.
+- **Extras follow the kind:** the new-client form offers only the extras the chosen kind has (a shop has no blog or
+  booking button).
+- **End-to-end test (`tests/e2e-shop.test.ts`):** the panel opens a shop, asks for its facts, builds it and
+  publishes the preview. The client's own installed Worker then takes an order with the terms accepted, is paid on
+  the test payment page and shows the order in the admin screen with its stored terms, and the stock goes down. The
+  panel reads and approves the payment test, and the live publish is refused without a payment provider.
+- **README and ROADMAP** describe the shop kind; the test database helper is shared (`tests/products/d1.ts`).
+
 ## 2.4.24: Payment keys in the panel
 
 Plan 2, step 2.10. The e-commerce kind stays closed in the panel.

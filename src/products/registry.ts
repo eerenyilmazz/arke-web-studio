@@ -30,8 +30,8 @@ export const PRODUCTS: Readonly<Record<ProductId, ProductModule>> = {
   ecommerce: {
     id: "ecommerce",
     name: "E-ticaret",
-    summary: "Ürünler, sepet ve müşterinin seçtiği ödeme sağlayıcısıyla online satış.",
-    status: "soon",
+    summary: "Ürünler, sepet, satış metinleri ve ödeme. Önizlemede test ödemesiyle denenir; canlıya almak için müşterinin ödeme firması bağlantısı gerekir.",
+    status: "active",
     deploy: "app",
     addons: ["language", "theme", "whatsapp"],
     parts: ["site-kit", "motion", "catalog", "cart", "payments", "admin", "notifications", "legal-pages"],
@@ -66,6 +66,6 @@ export function productOf(business: { product?: ProductId } | null | undefined):
 export function productList() {
   return PRODUCT_IDS.map((id) => {
     const p = PRODUCTS[id];
-    return { id: p.id, name: p.name, summary: p.summary, status: p.status };
+    return { id: p.id, name: p.name, summary: p.summary, status: p.status, addons: p.addons };
   });
 }

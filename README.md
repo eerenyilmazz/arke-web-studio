@@ -8,7 +8,7 @@
 <br>
 
 [![CI](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.4.24-d6a584)
+![Version](https://img.shields.io/badge/version-2.4.25-d6a584)
 ![Tests](https://img.shields.io/badge/tests-vitest%20%2B%20Playwright-2f7a4f)
 ![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.23-3c873a)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
@@ -369,7 +369,7 @@ is an **error**, the site cannot be approved; **warnings** appear in the report 
 | Kind | Status | Hosting |
 | --- | --- | --- |
 | **Showcase site** | available | Static site (Cloudflare Workers) |
-| **E-commerce** | coming soon | App: Worker + D1 + R2 |
+| **E-commerce** | available (live needs the client's payment provider) | App: Worker + D1 + R2 |
 | **Booking** | coming soon | App |
 | **Restaurant and café** | coming soon | App |
 
@@ -381,10 +381,10 @@ lives in [`parts/`](parts/) and is ready-made and tested; the agent can neither 
 | --- | --- |
 | **Catalogue** | Products, services or menu items with category, price, duration and image, rendered on the site with a template the agent designs. |
 | **Inbox** | Messages from the site's forms; optional webhook notification, hidden honeypot field, hourly limit. |
+| **Shop** (e-commerce) | Catalogue with variants, stock and images; a basket priced on the server; checkout with the market's terms of sale (Türkiye, UK, Ireland, US) accepted and stored with the order; orders and their statuses, refunds and order emails in the admin screen; payments through the client's own provider. |
 | **Admin screen** | The client's own screen (`site-address/admin`) in Turkish and English: it opens in the market's language (Turkish in Türkiye, English elsewhere), the client can switch with a button, and the choice is remembered; dates and money use the client's country format. 12-hour sessions, lock after 5 failed attempts in 15 minutes, strict CSP, hidden from search engines. The operator sets the password; the panel keeps only its hash. |
 
-Next up are cart and payments (iyzico, PayTR or Stripe), legal pages, a booking calendar and a QR menu
-([roadmap](ROADMAP.md)). The panel installs the parts on every app site itself (`app/`, `site/js/arke-parts.js`); a new
+Next up are a booking calendar and a QR menu ([roadmap](ROADMAP.md)). The panel installs the parts on every app site itself (`app/`, `site/js/arke-parts.js`); a new
 version refreshes the part code without touching schema migrations already applied.
 
 ---
@@ -553,7 +553,7 @@ fictional businesses.
 arke-web-studio/                 this repository (the factory)
 ├── AGENTS.md  CLAUDE.md         the agent's workflow and rules
 ├── rules/                       single source of the rules: research, design, markets, privacy, SEO, ready-made parts
-│   └── products/                page rules per site kind (showcase.md; later ecommerce, booking, restaurant)
+│   └── products/                page rules per site kind (showcase.md, ecommerce.md; later booking, restaurant)
 ├── docs/                        privacy.md (sources), images/, history/
 ├── src/
 │   ├── server.ts  tools/        MCP server and tools

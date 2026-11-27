@@ -12,6 +12,10 @@ import { deepMerge } from "../lib/core/merge.js";
 import { assertSlug, clientPaths, safeJoin } from "../lib/core/paths.js";
 import { isCustom } from "../lib/site/custom-site.js";
 import { buildQuestionnaire } from "../lib/client/questionnaire.js";
+import { readProductRecord } from "../deploy/app.js";
+import { PRODUCTS } from "../products/registry.js";
+import { saleTerms } from "../lib/client/seller.js";
+import { SHOP_QUESTIONS } from "../schema/questions.js";
 import { findUnknownKeys } from "../lib/core/unknown-keys.js";
 import { validateDraft } from "../lib/core/validation.js";
 import { CLIENT_GITIGNORE, LOCKED_CONFIG_KEYS, assertNoUnknownKeys, formatIssues } from "./shared.js";
@@ -97,6 +101,7 @@ export function questionnaireFor(factory: FactoryConfig, args: { slug: string; r
   const paths = openClient(factory, assertSlug(args.slug));
   const draft = readDraftConfig(paths);
   const business = (draft.business ?? {}) as { name?: string; industry?: string };
+  const product = readProductRecord(paths).product;
 
   let openIds: Set<string> | undefined;
   if (args.round === 2) {
@@ -107,6 +112,11 @@ export function questionnaireFor(factory: FactoryConfig, args: { slug: string; r
     if (status.stage === "collecting-answers" || status.stage === "design" || status.stage === "content") {
       for (const id of ["about", "photos", "testimonials-faq", "style-references"]) openIds.add(id);
     }
+    if (PRODUCTS[product].parts.includes("legal-pages"))
+      for (const m of saleTerms(draft).missing) {
+        const id = SHOP_QUESTIONS[m.field];
+        if (id) openIds.add(id);
+      }
   }
 
   return {
@@ -119,6 +129,7 @@ export function questionnaireFor(factory: FactoryConfig, args: { slug: string; r
       openIds,
       replyBy: args.replyBy,
       lang: (draft as { i18n?: { defaultLocale?: string } }).i18n?.defaultLocale ?? "en",
+      product,
     }),
   };
 }
