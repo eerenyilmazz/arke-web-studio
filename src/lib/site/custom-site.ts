@@ -250,12 +250,14 @@ function brokenLinks(distDir: string, rel: string, html: string): string[] {
 }
 
 export const APP_INBOX_ACTION = "/api/inbox";
+export const APP_CHECKOUT_ACTION = "/api/checkout";
 
 function formProblems(rel: string, html: string, formAction: string | null, appSite: boolean): string[] {
   const out: string[] = [];
   for (const m of html.matchAll(/<form\b[^>]*>/gi)) {
     const action = /\baction\s*=\s*["']([^"']*)["']/i.exec(m[0])?.[1] ?? "";
     if (appSite && /\bdata-arke-inquiry\b/i.test(m[0]) && (action === "" || action === APP_INBOX_ACTION)) continue;
+    if (appSite && /\bdata-arke-checkout-form\b/i.test(m[0]) && (action === "" || action === APP_CHECKOUT_ACTION)) continue;
     if (!formAction || action !== formAction)
       out.push(
         `${rel}: <form action="${action.slice(0, 60)}"> (forms may only post to the configured form service; without one, show phone/email/WhatsApp buttons)`,
