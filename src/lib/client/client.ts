@@ -58,7 +58,14 @@ export interface ClientStatus {
   readonly researchNotes: { savedAt: string; text: string } | null;
   readonly contactForm: { action: string; accessKey?: string } | null;
   readonly designPlan: { state: PlanState; next: string | null };
-  readonly privacy: { law: PrivacyLaw; notice: string; messagesKeptDays: number; requestDays: number; dataRegion: "EU" | "default" };
+  readonly privacy: {
+    law: PrivacyLaw;
+    notice: string;
+    messagesKeptDays: number;
+    ordersKeptDays: number;
+    requestDays: number;
+    dataRegion: "EU" | "default";
+  };
   readonly sale?: SaleTerms;
 }
 
@@ -202,6 +209,7 @@ function privacyFacts(country: string | undefined): ClientStatus["privacy"] {
     law: p.law,
     notice: p.notice,
     messagesKeptDays: p.retentionDays.messages,
+    ordersKeptDays: p.retentionDays.orders,
     requestDays: p.requestDays,
     dataRegion: p.jurisdiction ? "EU" : "default",
   };

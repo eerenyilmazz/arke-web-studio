@@ -2,7 +2,7 @@
 
 Read this when a site collects personal data: a contact form, an inquiry form, later bookings and orders. The law
 follows the client's **market** (`business.country`), not the page language. `get_client_status` → `privacy` gives
-the facts to state: `law`, `notice` (the page name), `messagesKeptDays`, `requestDays`, `dataRegion`.
+the facts to state: `law`, `notice` (the page name), `messagesKeptDays`, `ordersKeptDays`, `requestDays`, `dataRegion`.
 
 ## Rules
 
@@ -10,6 +10,11 @@ the facts to state: `law`, `notice` (the page name), `messagesKeptDays`, `reques
   number, a DPO or a legal basis that is not listed here. A fact that is missing (the business address for a KVKK notice,
   a company number): ask the operator, and do not publish a notice with a gap as if complete.
 - Write `messagesKeptDays` as months or years in the page language (365 → "12 ay" / "12 months").
+- **Shops:** the notice also covers orders: the name, email, phone, delivery address, company invoice details and the
+  items ordered; the purpose is to deliver the order and keep the records the law asks for; the legal basis is the
+  contract and a legal obligation (KVKK m.5/2-a, c and ç). Orders are kept for `ordersKeptDays` (1095 → "3 yıl" /
+  "3 years") and then deleted automatically; a person can ask for their data to be erased sooner, except what the
+  law requires to keep. The payment provider receives what the payment needs; card details never reach the site.
 - Who processes the data:
   - **App sites (forms post to `/api/inbox`):** the messages are kept in the site's own database at the hosting
     provider, Cloudflare, Inc. With `dataRegion: "EU"`: "stored in the European Union".
