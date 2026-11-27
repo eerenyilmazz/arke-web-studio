@@ -194,7 +194,13 @@ export function prepareCard(d) {
     }),
     working ? null : h("label", { for: "prep-text", class: "sr-only" }, "Müşteri bilgileri"),
     working ? null : box,
-    working ? null : infoGuide(box, (v) => (draft.freeText = v)),
+    working
+      ? null
+      : infoGuide(
+          box,
+          (v) => (draft.freeText = v),
+          () => d.businessTracking?.product ?? "showcase",
+        ),
     working || d.template !== "custom" ? null : h("label", { for: "prep-lib", class: "small row nowrap" }, startFrom),
     working
       ? null

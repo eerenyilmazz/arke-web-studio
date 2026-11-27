@@ -129,7 +129,7 @@ function reviewStep(box, f, submit, go) {
 }
 
 function wizardSteps(f) {
-  const { name, slug, industry, info, country, lang, kind, hosting, pkg, library, pricing, deadline, media, found, totalLine } = f;
+  const { name, slug, industry, info, country, lang, kind, hosting, pkg, library, pricing, deadline, media, found, guide, totalLine } = f;
   const { price } = pricing;
   return [
     {
@@ -198,14 +198,7 @@ function wizardSteps(f) {
     {
       title: "Bilgiler",
       desc: "Müşterinin e-postasını, WhatsApp mesajını ya da kendi notlarınızı yapıştırın. Eksik bilgi olursa agent size sorar; uydurmaz.",
-      el: h(
-        "div",
-        { class: "nc-info-step" },
-        h("label", { for: "nc-info", class: "sr-only" }, "Müşteriden gelen bilgiler"),
-        info,
-        found.el,
-        infoGuide(info, () => found.draw()),
-      ),
+      el: h("div", { class: "nc-info-step" }, h("label", { for: "nc-info", class: "sr-only" }, "Müşteriden gelen bilgiler"), info, found.el, guide),
       fields: [],
       sub: () => (info.value.trim() ? `${info.value.trim().length.toLocaleString(locale())} karakter` : "Boş"),
     },
@@ -278,10 +271,21 @@ export function renderNew() {
   const pricing = pricingFields(country, lang, currency, kind);
   const { deadline } = pricing;
   const media = mediaPicker(() => refresh());
-  const found = infoFound(info);
+  const found = infoFound(info, kind.value);
+  const guide = infoGuide(info, () => found.draw(), kind.value);
+  const placeholders = {
+    showcase: info.placeholder,
+    ecommerce:
+      "Ör: Seramik mağazası, Kupa Dükkanı. Sırlı kupa 320 TL, tabak seti 1.200 TL. Türkiye'ye kargo 3 günde, 14 gün iade. Kupa Dükkanı Ltd. Şti., İzmir.",
+  };
+  kind.onChange(() => {
+    info.placeholder = placeholders[kind.value()] ?? placeholders.showcase;
+    found.draw();
+    guide.redraw();
+  });
   const totalLine = h("p", { class: "nc-total", "aria-live": "polite" });
 
-  const f = { name, slug, industry, info, country, lang, kind, hosting, pkg, library, pricing, deadline, media, found, totalLine, currency };
+  const f = { name, slug, industry, info, country, lang, kind, hosting, pkg, library, pricing, deadline, media, found, guide, totalLine, currency };
   const steps = wizardSteps(f);
 
   let current = 0;
@@ -454,27 +458,123 @@ export const INFO_TEMPLATE = [
   "Alan adı: ",
 ].join("\n");
 
-export function infoGuide(textarea, onChange) {
+export const SHOP_INFO_GROUPS = [
+  {
+    title: "Mağaza",
+    need: true,
+    items: ["Mağazanın tam adı (sitede nasıl görünecekse)", "Ne satıyor, kime; hangi şehirden", "Nereye gönderiyor: yalnız Türkiye mi, yurt dışı da mı"],
+  },
+  {
+    title: "Ürünler",
+    need: true,
+    items: [
+      "Kategoriler (ör. kupalar, tabaklar, setler)",
+      'Birkaç örnek ürün: ad, fiyat, seçenekler (ör. "Sırlı kupa ₺320, mavi/yeşil")',
+      "Stok tutuluyor mu; ürünlerin tamamı sonra müşterinin yönetim ekranından da eklenebilir",
+    ],
+  },
+  {
+    title: "Kargo ve iade",
+    need: true,
+    items: [
+      "Kargo ücreti, varsa ücretsiz kargo sınırı",
+      "Sipariş en geç kaç günde ulaşır (en fazla 30 gün)",
+      "İade süresi (en az 14 gün), iade adresi, iade kargosunu kim öder, anlaşmalı kargo",
+    ],
+  },
+  {
+    title: "Şirket bilgileri",
+    need: true,
+    items: [
+      "Şirket unvanı (ör. ... Ltd. Şti.)",
+      "MERSİS numarası ya da vergi dairesi ve numarası",
+      "Kayıtlı adres. Bunlar olmadan satış sözleşmesi yazılamaz ve sipariş alınamaz.",
+    ],
+  },
+  {
+    title: "İletişim",
+    need: true,
+    items: ["E-posta ve telefon", "WhatsApp numarası (buton istenirse)", "Instagram ve diğer sosyal medya"],
+  },
+  {
+    title: "Hikâye ve his",
+    need: true,
+    items: ["Nasıl başladılar, ürünlerinin farkı ne (2–3 cümle)", "Sitenin havası: sade, sıcak, premium, eğlenceli…"],
+  },
+  {
+    title: "Görünüm",
+    need: false,
+    items: ["Logo ve ürün fotoğrafları: soldaki 3. adımda seç", "Marka renkleri ya da sevdikleri/sevmedikleri mağaza siteleri"],
+  },
+  {
+    title: "Ek bilgiler",
+    need: false,
+    items: [
+      "Müşteri yorumları (ad + yorum, izinli), sık sorulan sorular",
+      "Kullanmak istedikleri ödeme firması (iyzico, PayTR…). Anahtarları buraya yazmayın: panelde Yönetim Ekranı → Ödeme bölümüne girilir.",
+      "Alan adı varsa adı ve kimin yönettiği",
+    ],
+  },
+];
+
+export const SHOP_INFO_TEMPLATE = [
+  "Mağaza adı: ",
+  "Ne satıyor / kime / şehir: ",
+  "Nereye gönderiyor: ",
+  "Kategoriler: ",
+  "Örnek ürünler (ad, fiyat, seçenekler; her satıra bir tane):",
+  "- ",
+  "- ",
+  "- ",
+  "Stok tutuluyor mu: ",
+  "Kargo ücreti ve ücretsiz kargo sınırı: ",
+  "En geç teslim süresi (gün): ",
+  "İade süresi (gün), iade adresi, iade kargosunu kim öder: ",
+  "Şirket unvanı: ",
+  "MERSİS ya da vergi dairesi ve no: ",
+  "Kayıtlı adres: ",
+  "E-posta: ",
+  "Telefon: ",
+  "WhatsApp: ",
+  "Sosyal medya: ",
+  "Hikâye (nasıl başladı, farkı ne): ",
+  "Sitenin havası: ",
+  "Renkler / beğendiği siteler: ",
+  "Müşteri yorumları: ",
+  "Sık sorulan sorular: ",
+  "Ödeme firması (varsa; anahtar yazmayın): ",
+  "Alan adı: ",
+].join("\n");
+
+const INFO_BY_KIND = { ecommerce: { groups: SHOP_INFO_GROUPS, template: SHOP_INFO_TEMPLATE } };
+export const infoFor = (kind) => INFO_BY_KIND[kind] ?? { groups: INFO_GROUPS, template: INFO_TEMPLATE };
+
+export function infoGuide(textarea, onChange, kindOf = () => "showcase") {
   const fill = () => {
-    textarea.value = textarea.value.trim() ? `${textarea.value.trimEnd()}\n\n${INFO_TEMPLATE}` : INFO_TEMPLATE;
+    const { template } = infoFor(kindOf());
+    textarea.value = textarea.value.trim() ? `${textarea.value.trimEnd()}\n\n${template}` : template;
     onChange?.(textarea.value);
     textarea.focus();
   };
-  return h(
+  const groups = h("div", { class: "info-groups" });
+  const draw = () =>
+    groups.replaceChildren(
+      ...infoFor(kindOf()).groups.map((g) =>
+        h("div", {}, h("p", { class: "info-title", text: `${g.need ? "★ " : ""}${g.title}` }), h("ul", {}, ...g.items.map((i) => h("li", { text: i })))),
+      ),
+    );
+  draw();
+  const el = h(
     "details",
-    { class: "info-guide" },
+    { class: "info-guide", ontoggle: draw },
     h("summary", { text: "Neler yazabilirim? (liste ve doldurulacak şablon)" }),
     h("p", {
       class: "small muted",
       text: "Sıra, dil ve biçim önemli değil; Türkçe yazabilirsin; agent site metinlerini sitenin dilinde yazar. ★ olanlar olmadan site bitmez: eksikse agent sana kısa sorularla sorar. Uydurma bilgi eklenmez.",
     }),
-    h(
-      "div",
-      { class: "info-groups" },
-      ...INFO_GROUPS.map((g) =>
-        h("div", {}, h("p", { class: "info-title", text: `${g.need ? "★ " : ""}${g.title}` }), h("ul", {}, ...g.items.map((i) => h("li", { text: i })))),
-      ),
-    ),
+    groups,
     h("button", { class: "btn", type: "button", onclick: fill }, "Boş şablonu kutuya ekle"),
   );
+  el.redraw = draw;
+  return el;
 }
