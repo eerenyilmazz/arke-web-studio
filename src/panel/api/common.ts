@@ -34,6 +34,7 @@ export interface ApiDeps {
   readonly factory: FactoryConfig;
   readonly jobs: JobRunner;
   readonly preview: PreviewServer;
+  readonly appPreview?: import("../app-preview.js").AppPreview;
   readonly gate: ApprovalGate;
   readonly verifyCloudflare?: (account: { token: string; accountId: string }) => Promise<{ ok: boolean; message: string }>;
   readonly factoryRoot?: string;

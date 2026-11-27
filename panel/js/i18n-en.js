@@ -1,5 +1,12 @@
 export const EN = {
   exact: {
+    "Mağaza bu bilgisayarda deneme veritabanıyla çalışıyor; gerçek siteye dokunmaz. ":
+      "The shop runs on this computer with a test database; it does not touch the real site. ",
+    "Yönetim ekranını aç": "Open the admin screen",
+    "Ürün eklemek için önce Müşteri Bilgileri → Yönetim Ekranı'ndan bir yönetim parolası belirleyin.":
+      "To add products, first set an admin password under Client details → Admin screen.",
+    " ve oradan ürün ekleyin. Ödemeler test ödeme sayfasından yapılır, para çekilmez.":
+      " and add products there. Payments go through the test payment page; no money is taken.",
     "Şirket adına fatura isteyen alıcılara fatura bilgisi sorulsun mu": "Whether buyers can ask for an invoice in a company's name",
     "Kargo ücreti": "Delivery charge",
     "Gönderim bölgesi (yurt içi / yurt dışı)": "Where the shop delivers (within the country / abroad)",

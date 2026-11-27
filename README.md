@@ -8,7 +8,7 @@
 <br>
 
 [![CI](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/eerenyilmazz/arke-web-studio/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.4.30-d6a584)
+![Version](https://img.shields.io/badge/version-2.4.31-d6a584)
 ![Tests](https://img.shields.io/badge/tests-vitest%20%2B%20Playwright-2f7a4f)
 ![Node](https://img.shields.io/badge/node-%E2%89%A5%2022.23-3c873a)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)

@@ -70,6 +70,9 @@ per site: every client runs the same tested engine.
     reports it with `mode(keys)`; one without it counts as live.
   - The order page (`rules/parts.md`, "Order result") shows paid only from the server's status.
   - Payment event records are deleted with the orders' retention period.
+- **Trying a shop before publishing:** the panel's preview runs the shop's own Worker on the operator's computer
+  (`wrangler dev`, a local test database and the factory's test payment page), so products can be added in its admin
+  screen and orders placed without Cloudflare. Its data is thrown away with the preview folder.
 - **Before going live** a test-mode payment is made and a person approves it (ROADMAP 2.9):
   - The operator publishes the preview, places an order there like a buyer and pays it in test mode. The preview's
     database is the preview's own, so test orders never reach the live shop's sales or stock.

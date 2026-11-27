@@ -16,6 +16,7 @@ import { clientPaths } from "../lib/core/paths.js";
 import { saveUnsavedVersions, snapshot } from "../lib/client/versions.js";
 import { JobRunner, type SpawnFn } from "./jobs.js";
 import { PreviewServer } from "./preview.js";
+import { AppPreview } from "./app-preview.js";
 import { serveFile } from "./static.js";
 import { startAutoPull } from "./portal.js";
 
@@ -37,6 +38,7 @@ export interface PanelOptions {
   readonly gitRunner?: ApiDeps["gitRunner"];
   readonly paymentRunner?: ApiDeps["paymentRunner"];
   readonly paymentProviders?: ApiDeps["paymentProviders"];
+  readonly appPreview?: AppPreview;
 }
 
 export interface Panel {
@@ -83,11 +85,13 @@ export function createPanel(opts: PanelOptions): Panel {
     [opts.factory.clientsRoot, opts.factory.inboxDir],
   );
   const preview = new PreviewServer(opts.previewPort);
+  const appPreview = opts.appPreview ?? new AppPreview({ port: opts.previewPort + 1 });
   const gate = new ApprovalGate(opts.approvalCode);
   const deps: ApiDeps = {
     factory: opts.factory,
     jobs,
     preview,
+    appPreview,
     gate,
     ...(opts.verifyCloudflare ? { verifyCloudflare: opts.verifyCloudflare } : {}),
     ...(opts.factoryRoot ? { factoryRoot: opts.factoryRoot } : {}),
@@ -139,6 +143,7 @@ export function createPanel(opts: PanelOptions): Panel {
     close: () => {
       server.close();
       preview.close();
+      appPreview.stop();
     },
   };
 }

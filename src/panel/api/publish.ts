@@ -165,10 +165,14 @@ async function startUnpublish(deps: ApiDeps, req: IncomingMessage, res: ServerRe
   sendJson(res, 202, serialiseJob(job));
 }
 
-function showPreview(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug]: string[]): void {
-  const paths = clientPaths(deps.factory.clientsRoot, assertSlug(slug!));
+async function showPreview(deps: ApiDeps, _req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
+  const s = assertSlug(slug!);
+  const paths = clientPaths(deps.factory.clientsRoot, s);
   if (!existsSync(path.join(paths.distDir, "index.html"))) throw new HttpError(409, "Henüz build yok. Önce build alın.");
-  sendJson(res, 200, { url: deps.preview.show(paths.distDir) });
+  const staticUrl = deps.preview.show(paths.distDir);
+  if (!deps.appPreview?.isApp(deps.factory, s)) return sendJson(res, 200, { url: staticUrl, app: false });
+  const r = await deps.appPreview.show(deps.factory, s).catch(() => ({ app: false as const, reason: "Mağaza parçaları bu bilgisayarda başlatılamadı." }));
+  sendJson(res, 200, r.app ? { url: r.url, app: true, adminPassword: r.adminPassword } : { url: staticUrl, app: false, notice: r.reason });
 }
 
 async function startRollback(deps: ApiDeps, req: IncomingMessage, res: ServerResponse, [slug]: string[]): Promise<void> {
