@@ -282,6 +282,7 @@ describe("failure messages", () => {
   it("explains the usage limit in Turkish", async () => {
     const { failureText } = await import("../src/panel/jobs.js");
     expect(failureText("You've hit your session limit · resets 6:50pm (Europe/Istanbul)", "success")).toMatch(/kullanım limitin doldu \(sıfırlanma: 6:50pm/);
+    expect(failureText("You've hit your 5-hour limit · resets 4:20pm (Europe/Istanbul)", "success")).toMatch(/kullanım limitin doldu \(sıfırlanma: 4:20pm/);
     expect(failureText(undefined, "error_max_turns")).toMatch(/adım sınırı/);
   });
 });
