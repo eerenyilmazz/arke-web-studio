@@ -403,6 +403,11 @@ describe("ready-made parts: installing into a client", () => {
     expect(fileProblems("index.html", page('<form data-arke-inquiry><input name="name"></form>'), null, true)).toEqual([]);
     expect(fileProblems("index.html", page('<form data-arke-inquiry action="https://evil.example"></form>'), null, true)).not.toEqual([]);
     expect(fileProblems("index.html", page("<form data-arke-inquiry></form>"), null, false)).not.toEqual([]);
+    const checkout = '<form data-arke-checkout-form data-arke-next="/siparis/"><input name="name"></form>';
+    expect(fileProblems("odeme/index.html", page(checkout), null, true)).toEqual([]);
+    expect(fileProblems("odeme/index.html", page('<form data-arke-checkout-form action="/api/checkout"></form>'), null, true)).toEqual([]);
+    expect(fileProblems("odeme/index.html", page('<form data-arke-checkout-form action="https://evil.example"></form>'), null, true)).not.toEqual([]);
+    expect(fileProblems("odeme/index.html", page(checkout), null, false)).not.toEqual([]);
   });
 
   it("lets the Worker answer its own paths before any page file", () => {

@@ -2,6 +2,14 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.28: The checkout form passes the site check
+
+- The site check refused the shop's own checkout form (`data-arke-checkout-form`) as a form that posts nowhere, so a
+  shop's build could never pass. On app sites it is now allowed with no action or `/api/checkout`, like the enquiry
+  form; anywhere else, or posting to another address, it is still refused.
+- `get_client_status` → `privacy` now gives `ordersKeptDays`, and `rules/privacy.md` says how a shop's notice covers
+  orders, so the agent no longer has to leave the order retention out of the KVKK notice.
+
 ## 2.4.27: The usage limit message
 
 - A job stopped by Claude's 5-hour or weekly limit ("You've hit your 5-hour limit") now says that the usage limit
