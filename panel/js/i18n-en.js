@@ -1,5 +1,39 @@
 export const EN = {
   exact: {
+    "Ör: Seramik mağazası, Kupa Dükkanı. Sırlı kupa 320 TL, tabak seti 1.200 TL. Türkiye'ye kargo 3 günde, 14 gün iade. Kupa Dükkanı Ltd. Şti., İzmir.":
+      "E.g. Ceramics shop, Kupa Dükkanı. Glazed mug ₺320, plate set ₺1,200. Delivery in 3 days, 14-day returns. Kupa Dükkanı Ltd, İzmir.",
+    Mağaza: "Shop",
+    Ürünler: "Products",
+    "Kargo ve iade": "Shipping and returns",
+    "Şirket bilgileri": "Company details",
+    "Mağazanın tam adı (sitede nasıl görünecekse)": "The shop's full name (as it should appear on the site)",
+    "Ne satıyor, kime; hangi şehirden": "What it sells, to whom, from which city",
+    "Nereye gönderiyor: yalnız Türkiye mi, yurt dışı da mı": "Where it ships: only within the country, or abroad too",
+    "Kategoriler (ör. kupalar, tabaklar, setler)": "Categories (e.g. mugs, plates, sets)",
+    'Birkaç örnek ürün: ad, fiyat, seçenekler (ör. "Sırlı kupa ₺320, mavi/yeşil")':
+      'A few sample products: name, price, options (e.g. "Glazed mug ₺320, blue/green")',
+    "Stok tutuluyor mu; ürünlerin tamamı sonra müşterinin yönetim ekranından da eklenebilir":
+      "Whether stock is tracked; all products can also be added later from the client's admin screen",
+    "Kargo ücreti, varsa ücretsiz kargo sınırı": "Shipping cost and any free-shipping threshold",
+    "Sipariş en geç kaç günde ulaşır (en fazla 30 gün)": "The longest time an order takes to arrive (at most 30 days)",
+    "İade süresi (en az 14 gün), iade adresi, iade kargosunu kim öder, anlaşmalı kargo":
+      "Return period (at least 14 days), return address, who pays for return shipping, contracted carrier",
+    "Şirket unvanı (ör. ... Ltd. Şti.)": "Registered company name (e.g. ... Ltd)",
+    "MERSİS numarası ya da vergi dairesi ve numarası": "Company number or tax office and tax number",
+    "Kayıtlı adres. Bunlar olmadan satış sözleşmesi yazılamaz ve sipariş alınamaz.":
+      "Registered address. Without these the terms of sale cannot be written and no orders can be taken.",
+    "Instagram ve diğer sosyal medya": "Instagram and other social media",
+    "Nasıl başladılar, ürünlerinin farkı ne (2–3 cümle)": "How they started and what makes their products different (2–3 sentences)",
+    "Sitenin havası: sade, sıcak, premium, eğlenceli…": "The site's feel: simple, warm, premium, playful…",
+    "Logo ve ürün fotoğrafları: soldaki 3. adımda seç": "Logo and product photos: choose them in step 3 on the left",
+    "Marka renkleri ya da sevdikleri/sevmedikleri mağaza siteleri": "Brand colours, or shop sites they like or dislike",
+    "Müşteri yorumları (ad + yorum, izinli), sık sorulan sorular": "Customer reviews (name + review, with permission), frequently asked questions",
+    "Kullanmak istedikleri ödeme firması (iyzico, PayTR…). Anahtarları buraya yazmayın: panelde Yönetim Ekranı → Ödeme bölümüne girilir.":
+      "The payment provider they want to use (iyzico, PayTR…). Do not write the keys here: they go in the panel under Admin screen → Payment.",
+    "Ürünler ve fiyatlar": "Products and prices",
+    "Kargo ve teslim": "Shipping and delivery",
+    İade: "Returns",
+    "Şirket unvanı ve vergi no": "Company name and tax number",
     "Test anahtarları": "Test keys",
     "Canlı anahtarlar": "Live keys",
     "Önizleme sitesi bunlarla çalışır; test ödemesi bunlarla yapılır, gerçek para çekilmez.":

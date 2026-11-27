@@ -2,6 +2,15 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.26: A shop's own intake in the new-client form
+
+- **The information step follows the kind:** for an online shop, "Neler yazabilirim?" and its fill-in template ask for
+  the shop, its products and prices, shipping and returns, and the company details the terms of sale need. The
+  template also says where the payment keys go instead (never in the text). Showcase sites keep their own list.
+- **What the text holds** shows the shop's facts (products and prices, shipping, returns, company name and tax number)
+  instead of opening hours and services, and the box's example is a shop.
+- The client's edit page uses the same list for a shop.
+
 ## 2.4.25: Online shops open in the panel
 
 Plan 2, step 2.11: Plan 2 is done. An online shop can be made from the panel, built, published on its preview and

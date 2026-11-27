@@ -333,6 +333,19 @@ export function mediaPicker(onChange) {
   return { el, logo: () => logo, photos: () => photos };
 }
 
+const PHONE = /(\+?\d[\d\s().-]{7,}\d)/;
+const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
+const PRICE = /(₺|£|€|\$|\bTL\b|\bGBP\b|\bEUR\b)\s?\d|\d\s?(₺|£|€|TL)/i;
+
+const SHOP_FOUND = [
+  ["Telefon", PHONE],
+  ["E-posta", EMAIL],
+  ["Ürünler ve fiyatlar", PRICE],
+  ["Kargo ve teslim", /kargo|teslim|gönderi|shipping|delivery/i],
+  ["İade", /iade|cayma|return/i],
+  ["Şirket unvanı ve vergi no", /ltd|şti|a\.ş|mersis|vergi|vat|company (no|number)/i],
+];
+
 const FOUND = [
   ["Telefon", /(\+?\d[\d\s().-]{7,}\d)/],
   ["E-posta", /[^\s@]+@[^\s@]+\.[a-z]{2,}/i],
@@ -342,13 +355,13 @@ const FOUND = [
   ["Hizmetler", /(^|\n)\s*[-•*]\s*\S|hizmet|services?/i],
 ];
 
-export function infoFound(textarea) {
+export function infoFound(textarea, kindOf = () => "showcase") {
   const list = h("ul", { class: "nc-found", "aria-label": "Metinde görünenler" });
   const count = h("span", { class: "muted small" });
   const draw = () => {
     const text = textarea.value;
     list.replaceChildren(
-      ...FOUND.map(([label, re]) => {
+      ...(kindOf() === "ecommerce" ? SHOP_FOUND : FOUND).map(([label, re]) => {
         const ok = re.test(text);
         return h("li", { class: ok ? "ok" : "" }, h("span", { class: "nc-found-mark", "aria-hidden": "true" }, ok ? svg(ICON.check, 12, 3) : null), label);
       }),
