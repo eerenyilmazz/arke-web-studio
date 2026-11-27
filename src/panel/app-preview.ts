@@ -78,57 +78,10 @@ export class AppPreview {
     const dir = localPreviewDir(s);
     const persist = path.join(dir, "state");
     mkdirSync(persist, { recursive: true });
-    const assetsDir = path.resolve(
-      dir,
-      preparePublishDir(dir, paths.distDir, { target: "preview", app: true, formAction: effectiveFormAction(paths.factoryDir), siteUrl: null }),
-    );
-    const plan = appPlanFor(
-      PRODUCTS[readProductRecord(paths).product],
-      readProductRecord(paths),
-      config.business.country,
-      sellerFacts(config as unknown as Record<string, unknown>),
-    );
-    const wrangler = appWranglerConfig({
-      workerName: `arke-${s}-local`,
-      compatibilityDate: WRANGLER_COMPAT_DATE,
-      plan,
-      resources: { database: { name: LOCAL_DB, id: LOCAL_DB_ID } },
-      assetsDir,
-      paymentVars: { ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on" },
-    }) as ReturnType<typeof appWranglerConfig> & {
-      d1_databases?: Array<Record<string, unknown>>;
-      r2_buckets?: Array<{ binding: string; bucket_name: string }>;
-    };
-    const configFile = path.join(dir, "wrangler.json");
-    writeFileSync(
-      configFile,
-      `${JSON.stringify(
-        {
-          ...wrangler,
-          main: path.join(paths.root, APP_ENTRY),
-          ...(wrangler.d1_databases
-            ? { d1_databases: wrangler.d1_databases.map((d) => ({ ...d, migrations_dir: path.join(paths.root, MIGRATIONS_DIR) })) }
-            : {}),
-          ...(wrangler.r2_buckets ? { r2_buckets: wrangler.r2_buckets.map((b) => ({ binding: b.binding, bucket_name: b.bucket_name })) } : {}),
-        },
-        null,
-        2,
-      )}\n`,
-    );
-    const devVars = path.join(dir, ".dev.vars");
-    writeFileSync(
-      devVars,
-      DEV_SECRETS.filter((k) => secrets[k])
-        .map((k) => `${k}=${JSON.stringify(secrets[k])}`)
-        .join("\n"),
-    );
-    try {
-      chmodSync(devVars, 0o600);
-    } catch {}
-
+    const { configFile, database } = writeLocalSetup(dir, paths, config, s, secrets);
     const env = { WRANGLER_SEND_METRICS: "false", CI: "1" };
     const local = ["--config", configFile, "--persist-to", persist];
-    if (plan.database) {
+    if (database) {
       const migrated = await (this.opts.run ?? run)(process.execPath, [wranglerJs, "d1", "migrations", "apply", LOCAL_DB, "--local", ...local], {
         cwd: dir,
         timeoutMs: MIGRATE_TIMEOUT_MS,
@@ -136,14 +89,23 @@ export class AppPreview {
       });
       if (migrated.code !== 0) return { app: false, reason: "Mağazanın deneme veritabanı bu bilgisayarda kurulamadı." };
     }
+    return this.startDev(wranglerJs, dir, local, env, s, hash, adminPassword);
+  }
+
+  private async startDev(
+    wranglerJs: string,
+    dir: string,
+    local: readonly string[],
+    env: Readonly<Record<string, string>>,
+    s: string,
+    hash: string,
+    adminPassword: boolean,
+  ): Promise<AppPreviewResult> {
     const spawn = this.opts.spawn ?? ((cmd, args, o) => nodeSpawn(cmd, [...args], { ...o, stdio: "ignore" }));
     const child = spawn(
       process.execPath,
       [wranglerJs, "dev", ...local, "--ip", "127.0.0.1", "--port", String(this.opts.port), "--show-interactive-dev-session=false"],
-      {
-        cwd: dir,
-        env: { ...process.env, ...env },
-      },
+      { cwd: dir, env: { ...process.env, ...env } },
     );
     this.child = child;
     let exited = false;
@@ -173,4 +135,59 @@ export class AppPreview {
     this.running = null;
     child?.kill();
   }
+}
+
+function writeLocalSetup(
+  dir: string,
+  paths: ReturnType<typeof loadValidClient>["paths"],
+  config: ReturnType<typeof loadValidClient>["config"],
+  s: string,
+  secrets: Readonly<Record<string, string>>,
+): { configFile: string; database: boolean } {
+  const assetsDir = path.resolve(
+    dir,
+    preparePublishDir(dir, paths.distDir, { target: "preview", app: true, formAction: effectiveFormAction(paths.factoryDir), siteUrl: null }),
+  );
+  const plan = appPlanFor(
+    PRODUCTS[readProductRecord(paths).product],
+    readProductRecord(paths),
+    config.business.country,
+    sellerFacts(config as unknown as Record<string, unknown>),
+  );
+  const wrangler = appWranglerConfig({
+    workerName: `arke-${s}-local`,
+    compatibilityDate: WRANGLER_COMPAT_DATE,
+    plan,
+    resources: { database: { name: LOCAL_DB, id: LOCAL_DB_ID } },
+    assetsDir,
+    paymentVars: { ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on" },
+  }) as ReturnType<typeof appWranglerConfig> & {
+    d1_databases?: Array<Record<string, unknown>>;
+    r2_buckets?: Array<{ binding: string; bucket_name: string }>;
+  };
+  const configFile = path.join(dir, "wrangler.json");
+  writeFileSync(
+    configFile,
+    `${JSON.stringify(
+      {
+        ...wrangler,
+        main: path.join(paths.root, APP_ENTRY),
+        ...(wrangler.d1_databases ? { d1_databases: wrangler.d1_databases.map((d) => ({ ...d, migrations_dir: path.join(paths.root, MIGRATIONS_DIR) })) } : {}),
+        ...(wrangler.r2_buckets ? { r2_buckets: wrangler.r2_buckets.map((b) => ({ binding: b.binding, bucket_name: b.bucket_name })) } : {}),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  const devVars = path.join(dir, ".dev.vars");
+  writeFileSync(
+    devVars,
+    DEV_SECRETS.filter((k) => secrets[k])
+      .map((k) => `${k}=${JSON.stringify(secrets[k])}`)
+      .join("\n"),
+  );
+  try {
+    chmodSync(devVars, 0o600);
+  } catch {}
+  return { configFile, database: plan.database };
 }
