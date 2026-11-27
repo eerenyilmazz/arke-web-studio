@@ -2,6 +2,18 @@
 
 Newest release first. For installation and usage, see `README.md`.
 
+## 2.4.30: Shops work in the panel's own preview
+
+- **The local preview runs a shop's backend (`src/panel/app-preview.ts`):** for an app site the panel starts the
+  client's own Worker on this computer with Cloudflare's `wrangler dev` and a test database, so products, the basket,
+  checkout with the test payment page and the admin screen can be tried before publishing. Nothing reaches Cloudflare
+  or the real site. The test database, the local settings and the admin password stay outside the client folder
+  (next to the panel's accounts), away from the agent. The preview says what works there, links the admin screen,
+  and says plainly when the backend could not start.
+- **Shop fact lines:** words around a delivery or return fact go in a `data-arke-shop-line` wrapper that stays
+  hidden until the fact is filled, so a half sentence ("En geç içinde kargoda") never shows (`rules/parts.md`).
+- **Admin screen:** the "Kargo ve fatura" card no longer shows the word "null", and its checkbox sits with its label.
+
 ## 2.4.29: Delivery charge, delivery region and company invoices
 
 The shop's own choices, asked from the client in the form and changeable by the shop owner in the admin screen.

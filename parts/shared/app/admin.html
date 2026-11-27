@@ -593,16 +593,16 @@ fieldset{border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px
       say(t("shopSaved"));
       await loadShopSettings();
     });
-    $("shop-settings").replaceChildren(
+    $("shop-settings").replaceChildren(...[
       el("h2", { text: t("shopSettings") }),
       s.shippingFee == null ? el("p", { class: "err", text: t("shopMissing") }) : null,
       el("form", { class: "stack", onsubmit: save },
         el("label", { for: "shop-fee" }, `${t("shippingFee")} (${cur})`, fee),
         el("p", { class: "muted", text: t("shippingFeeHint") }),
         el("label", { for: "shop-free-over" }, `${t("freeOver")} (${cur})`, freeOver),
-        el("label", { class: "row", for: "shop-invoice" }, invoice, t("corporateInvoice")),
+        el("label", { class: "check", for: "shop-invoice" }, invoice, " ", el("span", { text: t("corporateInvoice") })),
         el("p", { class: "muted", text: `${t(s.shipTo === "international" ? "shipAbroad" : "shipDomestic")} ${t("shipNote")}` }),
-        el("div", { class: "row" }, el("button", { type: "submit", class: "primary", text: t("save") }))));
+        el("div", { class: "row" }, el("button", { type: "submit", class: "primary", text: t("save") })))].filter(Boolean));
     $("shop-settings").hidden = false;
   }
 
