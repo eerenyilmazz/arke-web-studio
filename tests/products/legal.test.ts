@@ -59,7 +59,10 @@ describe("legal pages: what the shop shows", () => {
 describe("legal pages: the buyer accepts before ordering", () => {
   it("needs the current version, and keeps the filled texts with the order", async () => {
     const s = await shop();
-    expect(await s.checkout(s.lines, { ...BUYER, accept: undefined })).toMatchObject({ status: 400, body: { error: "Satış koşullarını onaylamanız gerekiyor." } });
+    expect(await s.checkout(s.lines, { ...BUYER, accept: undefined })).toMatchObject({
+      status: 400,
+      body: { error: "Satış koşullarını onaylamanız gerekiyor." },
+    });
     const stale = await s.checkout(s.lines, { ...BUYER, accept: "tr-2026-11-00000000" });
     expect(stale.status).toBe(409);
     expect(stale.body.basket).toBeUndefined();

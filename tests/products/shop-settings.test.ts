@@ -71,7 +71,10 @@ describe("shop settings: the delivery charge", () => {
     });
     expect((await shop.basket(shop.lines(1))).body).toMatchObject({ delivery: 4900, total: 29900 });
     expect((await shop.basket(shop.lines(2))).body).toMatchObject({ delivery: 0, total: 50000 });
-    expect(await shop.admin("PUT", "/api/admin/shop-settings", { shippingFee: 0, freeShippingOver: 50000 })).toMatchObject({ shippingFee: 0, freeShippingOver: null });
+    expect(await shop.admin("PUT", "/api/admin/shop-settings", { shippingFee: 0, freeShippingOver: 50000 })).toMatchObject({
+      shippingFee: 0,
+      freeShippingOver: null,
+    });
     expect((await shop.checkout(shop.lines(1))).body).toMatchObject({ delivery: 0, total: 25000 });
   });
 });

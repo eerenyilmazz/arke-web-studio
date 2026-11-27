@@ -101,7 +101,9 @@ describe("end to end: an online shop from the panel to a paid test order", () =>
       const before = await app();
       expect(before.parts).toEqual(expect.arrayContaining(["catalog", "cart", "payments", "legal-pages"]));
       expect(before.sale.market).toBe("tr");
-      expect(before.sale.missing.map((m) => m.fact)).toEqual(expect.arrayContaining(["companyName", "registration", "returnAddress", "deliveryDays", "shipping", "shipTo"]));
+      expect(before.sale.missing.map((m) => m.fact)).toEqual(
+        expect.arrayContaining(["companyName", "registration", "returnAddress", "deliveryDays", "shipping", "shipTo"]),
+      );
       expect(before.payment).toEqual(expect.objectContaining({ providers: [], provider: null }));
 
       const paths = clientPaths(factory.clientsRoot, SLUG);
@@ -126,7 +128,14 @@ describe("end to end: an online shop from the panel to a paid test order", () =>
       expect(wrangler.name).toBe(`arke-${SLUG}-preview`);
       expect(wrangler.vars).toMatchObject({ ARKE_PAYMENT_PROVIDER: "test", ARKE_PAYMENT_TEST: "on", ARKE_PRIVACY_LAW: "KVKK" });
       const seller = JSON.parse(wrangler.vars.ARKE_SELLER!) as Record<string, unknown>;
-      expect(seller).toMatchObject({ companyName: "Kupa Dükkanı Ltd. Şti.", country: "TR", deliveryDays: 3, shippingFee: 7900, freeShippingOver: 100000, shipTo: "domestic" });
+      expect(seller).toMatchObject({
+        companyName: "Kupa Dükkanı Ltd. Şti.",
+        country: "TR",
+        deliveryDays: 3,
+        shippingFee: 7900,
+        freeShippingOver: 100000,
+        shipTo: "domestic",
+      });
 
       worker = localD1(path.join(paths.root, "app", "migrations"));
       const secrets = readClientSecrets(SLUG);

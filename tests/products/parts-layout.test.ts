@@ -71,9 +71,15 @@ describe("where the ready-made parts live", () => {
   it("installs a part from a kind folder only on that kind, from its own folder", () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "arke-parts-basket-"));
     installParts({ root, factoryDir: path.join(root, ".factory") } as never, PRODUCTS.ecommerce);
-    expect(readFileSync(path.join(root, "app", "parts", "basket.js"), "utf8")).toBe(readFileSync(path.join(PARTS_DIR, "ecommerce", "app", "basket.js"), "utf8"));
-    expect(readFileSync(path.join(root, "site", "js", "arke-basket.js"), "utf8")).toBe(readFileSync(path.join(PARTS_DIR, "ecommerce", "site", "arke-basket.js"), "utf8"));
-    expect(readFileSync(path.join(root, "app", "worker.js"), "utf8")).toContain("parts: [catalog, basket, orders, shop, payments, orderNotices, notifications, legal]");
+    expect(readFileSync(path.join(root, "app", "parts", "basket.js"), "utf8")).toBe(
+      readFileSync(path.join(PARTS_DIR, "ecommerce", "app", "basket.js"), "utf8"),
+    );
+    expect(readFileSync(path.join(root, "site", "js", "arke-basket.js"), "utf8")).toBe(
+      readFileSync(path.join(PARTS_DIR, "ecommerce", "site", "arke-basket.js"), "utf8"),
+    );
+    expect(readFileSync(path.join(root, "app", "worker.js"), "utf8")).toContain(
+      "parts: [catalog, basket, orders, shop, payments, orderNotices, notifications, legal]",
+    );
     expect(PRODUCTS.restaurant.parts).toContain("cart");
   });
 

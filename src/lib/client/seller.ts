@@ -73,10 +73,10 @@ type Draft = Record<string, unknown>;
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
-const int = (v: unknown, min: number, max: number): number | null => (Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : null);
+const int = (v: unknown, min: number, max: number): number | null =>
+  Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : null;
 const MAX_AMOUNT = 1_000_000;
-const toMinor = (v: unknown): number | null =>
-  typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_AMOUNT ? Math.round(v * 100) : null;
+const toMinor = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_AMOUNT ? Math.round(v * 100) : null);
 
 export function sellerFacts(draft: Draft): SellerFacts {
   const business = obj(draft.business);

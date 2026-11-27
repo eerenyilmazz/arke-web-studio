@@ -45,7 +45,10 @@ export const QUESTIONS_TR: Readonly<Record<string, { text: string; hint?: string
   "shop-shipping": {
     text: "Kargo ücreti ne kadar? Kargo her zaman ücretsiz mi, her siparişe sabit bir ücret mi, yoksa sabit ücret olup belli bir tutarın üzerinde ücretsiz mi (hangi tutar)?",
   },
-  "shop-ship-to": { text: "Nereye gönderim yapıyorsunuz: yalnızca Türkiye içine mi, yurt dışına da mı?", choices: ["Yalnızca Türkiye içine", "Yurt dışına da"] },
+  "shop-ship-to": {
+    text: "Nereye gönderim yapıyorsunuz: yalnızca Türkiye içine mi, yurt dışına da mı?",
+    choices: ["Yalnızca Türkiye içine", "Yurt dışına da"],
+  },
   "shop-invoice": {
     text: "Sipariş formunda alıcı şirket adına fatura isteyebilsin mi (şirket unvanı, vergi dairesi, vergi numarası)?",
     choices: ["Evet", "Hayır"],
