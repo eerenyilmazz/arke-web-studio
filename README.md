@@ -60,21 +60,21 @@ Cloudflare account.
 <tr>
 <td width="33%" valign="top">
 
-### 🧭 Plan first, then the site
+### Plan first, then the site
 The agent researches the business, brings back its findings with sources and proposes a **design plan**: concept,
 palette, typefaces, pages and a signature motion. Not a single page is written until the operator approves it.
 
 </td>
 <td width="33%" valign="top">
 
-### 🔒 Humans approve and publish
+### Humans approve and publish
 Approvals need a **one-time code** shown only in the terminal and are bound to a fingerprint of the content. The agent
 cannot approve, publish or touch any account.
 
 </td>
 <td width="33%" valign="top">
 
-### 🧪 20+ checks on every build
+### 20+ checks on every build
 Security, contrast, SEO, language, currency, legal pages and signature motion, plus phone and desktop screenshots. A
 quality report ships with every version.
 
@@ -83,21 +83,21 @@ quality report ships with every version.
 <tr>
 <td valign="top">
 
-### ✏️ Quick Edit
+### Quick Edit
 Colours, pages, services and prices, copy, contact details, forms and images: the panel writes simple changes itself
 without spending agent credits. Every change is versioned and can be rolled back.
 
 </td>
 <td valign="top">
 
-### 🌍 Built for the market
+### Built for the market
 Türkiye, the UK, Ireland, Germany, the Netherlands and the US: language, spelling, currency, date format, legal pages
 and the **KVKK / UK GDPR / GDPR** profile all follow the client's country.
 
 </td>
 <td valign="top">
 
-### ☁️ Your own Cloudflare account
+### Your own Cloudflare account
 Preview and live sites run on separate Workers; app sites get D1, R2 and secrets. The free plan is enough, and the
 token is stored encrypted.
 
@@ -638,6 +638,10 @@ installs update from the panel.
 When asking for support, generate a status report with `npm run report -- ~/`; it contains no secrets.
 
 ---
+
+## Contributing and security
+
+Contributions require the owner's written permission; see [`CONTRIBUTING.md`](CONTRIBUTING.md). Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md); never in a public issue.
 
 ## License
 
