@@ -32,16 +32,16 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "wrangler": "^4.167.0",
+    "wrangler": "^4.173.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@types/node": "^22.20.5",
-    "impeccable": "4.10.0",
-    "playwright-core": "^1.56.0",
-    "tsx": "^4.23.15",
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "^22.20.8",
+    "impeccable": "4.13.16",
+    "playwright-core": "^1.66.0",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.4"
+    "vitest": "^5.1.2"
   }
 }
